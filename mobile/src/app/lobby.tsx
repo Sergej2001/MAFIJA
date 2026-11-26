@@ -16,7 +16,7 @@ import { Colors } from '../constants/colors';
 import { AppButton } from '../components/ui/AppButton';
 import { useRoom } from '../stores/RoomContext';
 import { useLanguage } from '../i18n/LanguageContext';
-import { useRoomPolling } from '../hooks/useRoomPolling';
+import { useRoomWebSocket } from '../hooks/useRoomWebSocket';
 import {
   ApiError,
   roomService,
@@ -29,7 +29,7 @@ export default function LobbyScreen() {
   const { session, clearSession } = useRoom();
   const { t } = useLanguage();
 
-  const { connectionError } = useRoomPolling();
+  const { connectionError } = useRoomWebSocket();
 
   const [leaving, setLeaving] = useState(false);
 

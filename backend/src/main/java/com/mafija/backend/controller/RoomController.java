@@ -5,6 +5,7 @@ import com.mafija.backend.dto.JoinRoomRequest;
 import com.mafija.backend.dto.RoomResponse;
 import com.mafija.backend.dto.RoomSessionResponse;
 import com.mafija.backend.service.RoomService;
+import com.mafija.backend.websocket.RoomWebSocketHandler;
 
 import jakarta.validation.Valid;
 
@@ -17,8 +18,14 @@ public class RoomController {
 
     private final RoomService roomService;
 
-    public RoomController(RoomService roomService) {
+    private final RoomWebSocketHandler roomWebSocketHandler;
+
+    public RoomController(
+            RoomService roomService,
+            RoomWebSocketHandler roomWebSocketHandler
+    ) {
         this.roomService = roomService;
+        this.roomWebSocketHandler = roomWebSocketHandler;
     }
 
     @PostMapping
@@ -26,7 +33,14 @@ public class RoomController {
     public RoomSessionResponse createRoom(
             @Valid @RequestBody CreateRoomRequest request
     ) {
-        return roomService.createRoom(request);
+        RoomSessionResponse response =
+                roomService.createRoom(request);
+
+        roomWebSocketHandler.notifyRoomUpdated(
+                response.room().code()
+        );
+
+        return response;
     }
 
     @PostMapping("/{code}/join")
@@ -34,7 +48,12 @@ public class RoomController {
             @PathVariable String code,
             @Valid @RequestBody JoinRoomRequest request
     ) {
-        return roomService.joinRoom(code, request);
+        RoomSessionResponse response =
+                roomService.joinRoom(code, request);
+
+        roomWebSocketHandler.notifyRoomUpdated(code);
+
+        return response;
     }
 
     @GetMapping("/{code}")
@@ -55,5 +74,7 @@ public class RoomController {
             String sessionToken
     ) {
         roomService.leaveRoom(code, sessionToken);
+
+        roomWebSocketHandler.notifyRoomUpdated(code);
     }
 }

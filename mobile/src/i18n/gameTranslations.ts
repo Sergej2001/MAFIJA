@@ -1,0 +1,173 @@
+export const gameTranslations = {
+  sr: {
+    starting: 'Pokretanje partije...',
+    startError: 'Nije moguće pokrenuti partiju.',
+    hostOnly: 'Samo organizator može pokrenuti partiju.',
+    secretRole: 'Tvoja tajna uloga',
+    keepSecret: 'Ne pokazuj svoju ulogu drugim igračima!',
+    ready: 'Spreman sam',
+    confirming: 'Potvrđivanje...',
+    readyPlayers: 'Spremni igrači',
+    waiting: 'Čekamo ostale igrače...',
+    waitingDescription:
+      'Igra počinje kada svi potvrde svoju ulogu.',
+    teammates: 'Tvoji saveznici',
+    partner: 'Tvoj partner',
+    night: 'Noć',
+    citySleeps: 'Grad je zaspao...',
+    nightDescription:
+      'Sačekaj početak noćnih akcija.',
+    loading: 'Učitavanje partije...',
+    retry: 'Pokušaj ponovo',
+
+    teams: {
+      MAFIA: 'Tim mafije',
+      TOWN: 'Tim civila',
+      NEUTRAL: 'Neutralni tim',
+    },
+
+    roles: {
+      MAFIOSO: {
+        name: 'Mafijaš',
+        description:
+          'Zajedno sa ostalim članovima mafije biraš žrtvu tokom noći. Tvoj cilj je da mafija preuzme kontrolu nad gradom.',
+        icon: '🔫',
+      },
+
+      SILENCER: {
+        name: 'Kurva',
+        description:
+          'Član si mafije. Svake noći možeš da ućutkaš jednog igrača tokom naredne diskusije. Ako tvoj partner bude izglasan, postaješ običan mafijaš.',
+        icon: '🤫',
+      },
+
+      CIVILIAN: {
+        name: 'Civil',
+        description:
+          'Nemaš posebne noćne sposobnosti. Posmatraj ostale igrače, diskutuj i pokušaj da otkriješ mafiju.',
+        icon: '👤',
+      },
+
+      DOCTOR: {
+        name: 'Doktor',
+        description:
+          'Svake noći biraš jednog igrača kojeg želiš da zaštitiš od napada mafije.',
+        icon: '🩺',
+      },
+
+      DETECTIVE: {
+        name: 'Detektiv',
+        description:
+          'Svake noći možeš da istražiš jednog igrača i saznaš da li pripada mafiji.',
+        icon: '🔎',
+      },
+
+      BODYGUARD: {
+        name: 'Telohranitelj',
+        description:
+          'Možeš da zaštitiš drugog igrača i žrtvuješ sebe ukoliko on bude napadnut.',
+        icon: '🛡️',
+      },
+
+      MAYOR: {
+        name: 'Gradonačelnik',
+        description:
+          'Imaš posebnu moć koja ti omogućava dvostruki glas tokom glasanja.',
+        icon: '🏛️',
+      },
+
+      JESTER: {
+        name: 'Luda',
+        description:
+          'Tvoj cilj je da ubediš ostale igrače da glasaju za tvoju eliminaciju. Pobeđuješ ako budeš izglasan.',
+        icon: '🃏',
+      },
+    },
+  },
+
+  en: {
+    starting: 'Starting game...',
+    startError: 'Unable to start the game.',
+    hostOnly: 'Only the host can start the game.',
+    secretRole: 'Your secret role',
+    keepSecret: 'Do not reveal your role to other players!',
+    ready: 'I am ready',
+    confirming: 'Confirming...',
+    readyPlayers: 'Ready players',
+    waiting: 'Waiting for other players...',
+    waitingDescription:
+      'The game begins when everyone confirms their role.',
+    teammates: 'Your teammates',
+    partner: 'Your partner',
+    night: 'Night',
+    citySleeps: 'The city has fallen asleep...',
+    nightDescription:
+      'Wait for the night actions to begin.',
+    loading: 'Loading game...',
+    retry: 'Try again',
+
+    teams: {
+      MAFIA: 'Mafia team',
+      TOWN: 'Town team',
+      NEUTRAL: 'Neutral team',
+    },
+
+    roles: {
+      MAFIOSO: {
+        name: 'Mafioso',
+        description:
+          'Choose a victim every night with the other mafia members. Your goal is to take control of the city.',
+        icon: '🔫',
+      },
+
+      SILENCER: {
+        name: 'Silencer',
+        description:
+          'You are a mafia member. Every night you can silence one player during the next discussion. If your partner is voted out, you become a regular mafioso.',
+        icon: '🤫',
+      },
+
+      CIVILIAN: {
+        name: 'Civilian',
+        description:
+          'You have no special night abilities. Observe other players, discuss and try to discover the mafia.',
+        icon: '👤',
+      },
+
+      DOCTOR: {
+        name: 'Doctor',
+        description:
+          'Every night you can choose one player to protect from a mafia attack.',
+        icon: '🩺',
+      },
+
+      DETECTIVE: {
+        name: 'Detective',
+        description:
+          'Every night you can investigate one player and discover whether they belong to the mafia.',
+        icon: '🔎',
+      },
+
+      BODYGUARD: {
+        name: 'Bodyguard',
+        description:
+          'Protect another player by sacrificing yourself if that player is attacked.',
+        icon: '🛡️',
+      },
+
+      MAYOR: {
+        name: 'Mayor',
+        description:
+          'Your special ability allows you to have a double vote during voting.',
+        icon: '🏛️',
+      },
+
+      JESTER: {
+        name: 'Jester',
+        description:
+          'Convince other players to eliminate you. You win if you are voted out.',
+        icon: '🃏',
+      },
+    },
+  },
+} as const;

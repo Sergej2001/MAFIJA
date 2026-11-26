@@ -1,0 +1,102 @@
+package com.mafija.backend.service;
+
+import com.mafija.backend.model.GameMode;
+import com.mafija.backend.model.Role;
+
+import org.springframework.stereotype.Service;
+
+import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+@Service
+public class RoleAssignmentService {
+
+    private final SecureRandom random =
+            new SecureRandom();
+
+    public List<Role> generateRoles(
+            int playerCount,
+            GameMode gameMode
+    ) {
+
+        if (playerCount < 4 || playerCount > 20) {
+            throw new IllegalArgumentException(
+                    "Player count must be between 4 and 20"
+            );
+        }
+
+        if (gameMode == null) {
+            throw new IllegalArgumentException(
+                    "Game mode is required"
+            );
+        }
+
+        List<Role> roles = new ArrayList<>();
+
+        int mafiaCount = calculateMafiaCount(playerCount);
+
+        boolean extended =
+                gameMode == GameMode.EXTENDED;
+
+        // Silencer requires at least two mafia members.
+        if (extended && mafiaCount >= 2) {
+            roles.add(Role.SILENCER);
+            mafiaCount--;
+        }
+
+        // Add regular mafia members.
+        for (int i = 0; i < mafiaCount; i++) {
+            roles.add(Role.MAFIOSO);
+        }
+
+        // Basic town roles.
+        roles.add(Role.DOCTOR);
+        roles.add(Role.DETECTIVE);
+
+        // Extended roles.
+        if (extended && playerCount >= 8) {
+            roles.add(Role.BODYGUARD);
+        }
+
+        if (extended && playerCount >= 12) {
+            roles.add(Role.JESTER);
+        }
+
+        if (extended && playerCount >= 14) {
+            roles.add(Role.MAYOR);
+        }
+
+        // Fill remaining positions with civilians.
+        while (roles.size() < playerCount) {
+            roles.add(Role.CIVILIAN);
+        }
+
+        // Randomize the role order.
+        Collections.shuffle(roles, random);
+
+        return List.copyOf(roles);
+    }
+
+    private int calculateMafiaCount(int playerCount) {
+
+        if (playerCount < 6) {
+            return 1;
+        }
+
+        if (playerCount < 11) {
+            return 2;
+        }
+
+        if (playerCount < 15) {
+            return 3;
+        }
+
+        if (playerCount < 19) {
+            return 4;
+        }
+
+        return 5;
+    }
+}

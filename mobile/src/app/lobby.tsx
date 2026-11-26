@@ -17,39 +17,66 @@ import { AppButton } from '../components/ui/AppButton';
 import { useRoom } from '../stores/RoomContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useRoomWebSocket } from '../hooks/useRoomWebSocket';
+import { gameTranslations } from '../i18n/gameTranslations';
+
 import {
   ApiError,
   roomService,
 } from '../services/roomService';
+
 import { getApiErrorMessage } from '../services/apiError';
 
 export default function LobbyScreen() {
+
   const router = useRouter();
 
-  const { session, clearSession } = useRoom();
-  const { t } = useLanguage();
+  const {
+    session,
+    clearSession,
+    setSession,
+  } = useRoom();
 
-  const { connectionError } = useRoomWebSocket();
+  const { t, language } = useLanguage();
 
-  const [leaving, setLeaving] = useState(false);
+  const g = gameTranslations[language];
+
+  const { connectionError } =
+    useRoomWebSocket();
+
+  const [leaving, setLeaving] =
+    useState(false);
+
+  const [starting, setStarting] =
+    useState(false);
 
   if (!session) {
     return <Redirect href="/" />;
   }
 
-  const { room, playerId, sessionToken } = session;
+  if (session.room.status === 'IN_PROGRESS') {
+    return <Redirect href="/game" />;
+  }
+
+  const {
+    room,
+    playerId,
+    sessionToken,
+  } = session;
 
   const currentPlayer = room.players.find(
     (player) => player.id === playerId
   );
 
-  const isHost = currentPlayer?.host ?? false;
+  const isHost =
+    currentPlayer?.host ?? false;
 
   const canStart =
+    isHost &&
     room.players.length >= 4 &&
     room.status === 'WAITING' &&
     !connectionError &&
-    !leaving;
+    !leaving &&
+    !starting;
 
   const emptySlots = Math.max(
     0,
@@ -58,6 +85,7 @@ export default function LobbyScreen() {
   );
 
   async function shareRoomCode() {
+
     try {
       await Share.share({
         message: `MAFIJA — ${room.code}`,
@@ -71,23 +99,83 @@ export default function LobbyScreen() {
   }
 
   function returnHome() {
+
     clearSession();
     router.replace('/');
   }
 
+  async function startGame() {
+
+    if (!canStart) return;
+
+    setStarting(true);
+
+    try {
+
+      const updatedRoom =
+        await roomService.startGame(
+          room.code,
+          sessionToken
+        );
+
+      setSession((current) => {
+
+        if (
+          !current ||
+          current.playerId !== playerId ||
+          current.room.code !== room.code
+        ) {
+          return current;
+        }
+
+        return {
+          ...current,
+          room: updatedRoom,
+        };
+      });
+
+    } catch (error) {
+
+      const message =
+        error instanceof ApiError &&
+        error.status === 403
+          ? g.hostOnly
+          : error instanceof ApiError &&
+              error.status === 409
+            ? g.startError
+            : getApiErrorMessage(
+                error,
+                t.network
+              );
+
+      Alert.alert(
+        t.network.error,
+        message
+      );
+
+    } finally {
+
+      setStarting(false);
+    }
+  }
+
   async function leaveRoom() {
-    if (leaving) return;
+
+    if (leaving || starting) return;
 
     setLeaving(true);
 
     try {
+
       await roomService.leaveRoom(
         room.code,
         sessionToken
       );
 
       returnHome();
+
     } catch (error) {
+
       if (
         error instanceof ApiError &&
         (error.status === 404 ||
@@ -99,26 +187,35 @@ export default function LobbyScreen() {
 
       Alert.alert(
         t.network.error,
-        getApiErrorMessage(error, t.network)
+        getApiErrorMessage(
+          error,
+          t.network
+        )
       );
+
     } finally {
+
       setLeaving(false);
     }
   }
 
   function handleLeaveRoom() {
-    if (leaving) return;
+
+    if (leaving || starting) return;
 
     Alert.alert(
       t.lobby.leaveTitle,
+
       isHost
         ? t.lobby.leaveHostConfirmation
         : t.lobby.leaveConfirmation,
+
       [
         {
           text: t.lobby.cancel,
           style: 'cancel',
         },
+
         {
           text: t.lobby.leave,
           style: 'destructive',
@@ -132,9 +229,11 @@ export default function LobbyScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
+
       <ScrollView
         contentContainerStyle={styles.content}
       >
+
         <Text style={styles.title}>
           {t.lobby.title}
         </Text>
@@ -146,6 +245,7 @@ export default function LobbyScreen() {
         )}
 
         <View style={styles.codeCard}>
+
           <Text style={styles.label}>
             {t.lobby.roomCode}
           </Text>
@@ -162,11 +262,13 @@ export default function LobbyScreen() {
             title={t.lobby.share}
             variant="text"
             onPress={shareRoomCode}
-            disabled={leaving}
+            disabled={leaving || starting}
           />
+
         </View>
 
         <View style={styles.sectionHeader}>
+
           <Text style={styles.sectionTitle}>
             {t.lobby.players}
           </Text>
@@ -175,10 +277,13 @@ export default function LobbyScreen() {
             {room.players.length}/
             {room.settings.maxPlayers}
           </Text>
+
         </View>
 
         <View style={styles.playerList}>
+
           {room.players.map((player) => (
+
             <View
               key={player.id}
               style={[
@@ -187,7 +292,9 @@ export default function LobbyScreen() {
                   styles.currentPlayerCard,
               ]}
             >
+
               <View style={styles.avatar}>
+
                 <Text style={styles.avatarText}>
                   {player.host
                     ? '♛'
@@ -195,9 +302,11 @@ export default function LobbyScreen() {
                         .charAt(0)
                         .toUpperCase()}
                 </Text>
+
               </View>
 
               <View style={styles.playerInfo}>
+
                 <Text style={styles.playerName}>
                   {player.nickname}
 
@@ -211,21 +320,26 @@ export default function LobbyScreen() {
                     {t.lobby.host}
                   </Text>
                 )}
+
               </View>
 
               <Text style={styles.joined}>
                 ✓
               </Text>
+
             </View>
+
           ))}
 
           {Array.from(
             { length: emptySlots },
             (_, index) => (
+
               <View
                 key={`empty-${index}`}
                 style={styles.emptyCard}
               >
+
                 <Text style={styles.emptyIcon}>
                   +
                 </Text>
@@ -233,12 +347,16 @@ export default function LobbyScreen() {
                 <Text style={styles.emptyText}>
                   {t.lobby.emptySlot}
                 </Text>
+
               </View>
+
             )
           )}
+
         </View>
 
         <View style={styles.settingsCard}>
+
           <Text style={styles.description}>
             {t.lobby.gameMode}:{' '}
             {room.settings.gameMode === 'CLASSIC'
@@ -251,19 +369,21 @@ export default function LobbyScreen() {
             {room.settings.discussionTime}{' '}
             {t.createRoom.seconds}
           </Text>
+
         </View>
 
         {isHost ? (
+
           <>
+
             <AppButton
-              title={t.lobby.startGame}
-              disabled={!canStart}
-              onPress={() =>
-                Alert.alert(
-                  t.lobby.startGame,
-                  t.common.comingSoon
-                )
+              title={
+                starting
+                  ? g.starting
+                  : t.lobby.startGame
               }
+              disabled={!canStart}
+              onPress={startGame}
             />
 
             {room.players.length < 4 && (
@@ -271,11 +391,15 @@ export default function LobbyScreen() {
                 {t.lobby.minPlayers}
               </Text>
             )}
+
           </>
+
         ) : (
+
           <Text style={styles.waitingText}>
             {t.lobby.waitingForHost}
           </Text>
+
         )}
 
         <AppButton
@@ -286,14 +410,17 @@ export default function LobbyScreen() {
           }
           variant="text"
           onPress={handleLeaveRoom}
-          disabled={leaving}
+          disabled={leaving || starting}
         />
+
       </ScrollView>
+
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+
   container: {
     flex: 1,
     backgroundColor: Colors.background,
@@ -431,8 +558,8 @@ const styles = StyleSheet.create({
   },
 
   emptyText: {
-    color: Colors.textSecondary,
     fontSize: 15,
+    color: Colors.textSecondary,
     opacity: 0.6,
   },
 
@@ -444,8 +571,8 @@ const styles = StyleSheet.create({
   },
 
   waitingText: {
-    color: Colors.textSecondary,
     fontSize: 14,
+    color: Colors.textSecondary,
     textAlign: 'center',
   },
 

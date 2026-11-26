@@ -10,6 +10,11 @@ import type {
   RoomSession,
 } from '../types/room';
 
+import type {
+  GameState,
+  PrivateRole,
+} from '../types/game';
+
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
@@ -68,6 +73,7 @@ async function request<T>(
 }
 
 export const roomService = {
+
   createRoom(data: CreateRoomRequest) {
     return request<RoomSession>('/rooms', {
       method: 'POST',
@@ -98,6 +104,64 @@ export const roomService = {
   ) {
     return request<void>(
       `/rooms/${code}/leave`,
+      {
+        method: 'POST',
+        headers: {
+          'X-Session-Token': sessionToken,
+        },
+      }
+    );
+  },
+
+  startGame(
+    code: string,
+    sessionToken: string
+  ) {
+    return request<Room>(
+      `/rooms/${code}/game/start`,
+      {
+        method: 'POST',
+        headers: {
+          'X-Session-Token': sessionToken,
+        },
+      }
+    );
+  },
+
+  getGame(
+    code: string,
+    sessionToken: string
+  ) {
+    return request<GameState>(
+      `/rooms/${code}/game`,
+      {
+        headers: {
+          'X-Session-Token': sessionToken,
+        },
+      }
+    );
+  },
+
+  getMyRole(
+    code: string,
+    sessionToken: string
+  ) {
+    return request<PrivateRole>(
+      `/rooms/${code}/game/my-role`,
+      {
+        headers: {
+          'X-Session-Token': sessionToken,
+        },
+      }
+    );
+  },
+
+  confirmRole(
+    code: string,
+    sessionToken: string
+  ) {
+    return request<GameState>(
+      `/rooms/${code}/game/ready`,
       {
         method: 'POST',
         headers: {

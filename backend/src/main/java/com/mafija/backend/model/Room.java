@@ -13,6 +13,7 @@ public class Room {
     private final RoomSettings settings;
     private final List<Player> players;
     private final Instant createdAt;
+    private GameState gameState;
 
     private RoomStatus status;
 
@@ -77,7 +78,31 @@ public class Room {
                 )
                 .findFirst();
     }
+        public synchronized GameState getGameState() {
+    return gameState;
+}
 
+    public synchronized void startGame(List<Role> roles) {
+
+        if (status != RoomStatus.WAITING) {
+            throw new IllegalStateException(
+                    "Game has already started"
+            );
+        }
+
+        if (players.size() < 4) {
+            throw new IllegalStateException(
+                    "At least four players are required"
+            );
+        }
+
+        this.gameState = new GameState(
+                List.copyOf(players),
+                roles
+        );
+
+        this.status = RoomStatus.IN_PROGRESS;
+    }
     public synchronized void addPlayer(Player player) {
         if (status != RoomStatus.WAITING) {
             throw new IllegalStateException(

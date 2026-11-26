@@ -1,0 +1,29 @@
+package com.mafija.backend.model;
+
+public enum Role {
+
+    MAFIOSO(Team.MAFIA),
+    SILENCER(Team.MAFIA),
+
+    CIVILIAN(Team.TOWN),
+    DOCTOR(Team.TOWN),
+    DETECTIVE(Team.TOWN),
+    BODYGUARD(Team.TOWN),
+    MAYOR(Team.TOWN),
+
+    JESTER(Team.NEUTRAL);
+
+    private final Team team;
+
+    Role(Team team) {
+        this.team = team;
+    }
+
+    public Team getTeam() {
+        return team;
+    }
+
+    public boolean isMafia() {
+        return team == Team.MAFIA;
+    }
+}

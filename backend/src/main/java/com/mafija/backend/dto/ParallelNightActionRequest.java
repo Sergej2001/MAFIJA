@@ -1,0 +1,27 @@
+package com.mafija.backend.dto;
+
+import com.mafija.backend.model.ParallelNightActionType;
+
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+
+import java.util.UUID;
+
+public record ParallelNightActionRequest(
+
+        @NotNull
+        ParallelNightActionType actionType,
+
+        @NotNull
+        UUID targetId,
+
+        @NotNull
+        @Min(1)
+        Integer round,
+
+        @NotNull
+        @Min(1)
+        Integer mafiaVotingRound
+
+) {
+}

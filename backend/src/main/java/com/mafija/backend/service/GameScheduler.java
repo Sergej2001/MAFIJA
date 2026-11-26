@@ -2,7 +2,6 @@ package com.mafija.backend.service;
 
 import com.mafija.backend.model.GamePhase;
 import com.mafija.backend.model.GameState;
-import com.mafija.backend.model.NightStage;
 import com.mafija.backend.model.Room;
 
 import com.mafija.backend.repository.RoomRepository;
@@ -29,10 +28,10 @@ public class GameScheduler {
     private final Map<String, Room> activeRooms =
             new ConcurrentHashMap<>();
 
-    private final NightActionService nightActionService;
+    private final ParallelNightActionService parallelNightActionService;
 
-    private final NightResolutionService
-            nightResolutionService;
+    private final ParallelNightResolutionService
+            parallelNightResolutionService;
 
     private final DayPhaseService dayPhaseService;
 
@@ -41,18 +40,18 @@ public class GameScheduler {
     private final RoomRepository roomRepository;
 
     public GameScheduler(
-            NightActionService nightActionService,
-            NightResolutionService nightResolutionService,
+            ParallelNightActionService parallelNightActionService,
+            ParallelNightResolutionService parallelNightResolutionService,
             DayPhaseService dayPhaseService,
             RoomWebSocketHandler webSocketHandler,
             RoomRepository roomRepository
     ) {
 
-        this.nightActionService =
-                nightActionService;
+        this.parallelNightActionService =
+                parallelNightActionService;
 
-        this.nightResolutionService =
-                nightResolutionService;
+        this.parallelNightResolutionService =
+                parallelNightResolutionService;
 
         this.dayPhaseService =
                 dayPhaseService;
@@ -175,22 +174,22 @@ public class GameScheduler {
 
         GameState game = room.getGameState();
 
-        if (game.getNightState() == null) {
+        if (game == null
+                || game.getPhase() != GamePhase.NIGHT) {
 
             return false;
         }
 
         boolean changed =
-                nightActionService
-                        .processTimeout(room);
+                parallelNightActionService.processDeadline(room);
 
-        if (game.getNightState().getStage()
-                == NightStage.COMPLETED) {
+        if (game.getParallelNightState() != null
+                && game.getParallelNightState().isCompleted()) {
 
-            nightResolutionService
-                    .resolveNight(room);
+            boolean resolved =
+                    parallelNightResolutionService.resolveNight(room);
 
-            changed = true;
+            return changed || resolved;
         }
 
         return changed;

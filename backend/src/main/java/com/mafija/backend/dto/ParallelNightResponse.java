@@ -1,0 +1,53 @@
+package com.mafija.backend.dto;
+
+import com.mafija.backend.model.ParallelNightActionType;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+public record ParallelNightResponse(
+
+        int round,
+
+        boolean alive,
+
+        boolean canAct,
+
+        Instant deadline,
+
+        Instant serverTime,
+
+        int mafiaVotingRound,
+
+        List<ActionResponse> actions,
+
+        Map<UUID, UUID> mafiaVotes
+
+) {
+
+    public ParallelNightResponse {
+
+        actions = List.copyOf(actions);
+
+        mafiaVotes = Map.copyOf(mafiaVotes);
+    }
+
+    public record ActionResponse(
+
+            ParallelNightActionType actionType,
+
+            List<NightPlayerResponse> availableTargets,
+
+            UUID selectedTargetId
+
+    ) {
+
+        public ActionResponse {
+
+            availableTargets =
+                    List.copyOf(availableTargets);
+        }
+    }
+}

@@ -3,14 +3,12 @@ package com.mafija.backend.controller;
 import com.mafija.backend.dto.*;
 
 import com.mafija.backend.service.NightGameService;
-
-import com.mafija.backend.websocket.RoomWebSocketHandler;
+import com.mafija.backend.service.ParallelNightGameService;
 
 import jakarta.validation.Valid;
 
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
-
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -19,24 +17,24 @@ public class NightGameController {
 
     private final NightGameService nightGameService;
 
-    private final RoomWebSocketHandler webSocketHandler;
+    private final ParallelNightGameService parallelNightGameService;
 
     public NightGameController(
+
             NightGameService nightGameService,
-            RoomWebSocketHandler webSocketHandler
+
+            ParallelNightGameService parallelNightGameService
+
     ) {
 
-        this.nightGameService =
-                nightGameService;
+        this.nightGameService = nightGameService;
 
-        this.webSocketHandler =
-                webSocketHandler;
+        this.parallelNightGameService =
+                parallelNightGameService;
     }
 
     @GetMapping("/night")
-
-    public ResponseEntity<NightActionResponse>
-    getNightAction(
+    public ResponseEntity<ParallelNightResponse> getNightAction(
 
             @PathVariable String code,
 
@@ -44,23 +42,24 @@ public class NightGameController {
                     value = "X-Session-Token",
                     required = false
             )
-            String sessionToken
+            String token
+
     ) {
 
         return ResponseEntity.ok()
+
                 .cacheControl(CacheControl.noStore())
+
                 .body(
-                        nightGameService.getNightAction(
+                        parallelNightGameService.getNightAction(
                                 code,
-                                sessionToken
+                                token
                         )
                 );
     }
 
     @PostMapping("/night/action")
-
-    public ResponseEntity<NightActionResponse>
-    submitNightAction(
+    public ResponseEntity<ParallelNightResponse> submitNightAction(
 
             @PathVariable String code,
 
@@ -68,30 +67,29 @@ public class NightGameController {
                     value = "X-Session-Token",
                     required = false
             )
-            String sessionToken,
+            String token,
 
             @Valid
-            @RequestBody NightActionRequest request
+            @RequestBody
+            ParallelNightActionRequest request
+
     ) {
 
-        NightActionResponse response =
-                nightGameService.submitNightAction(
-                        code,
-                        sessionToken,
-                        request
-                );
-
-        webSocketHandler.notifyRoomUpdated(code);
-
         return ResponseEntity.ok()
+
                 .cacheControl(CacheControl.noStore())
-                .body(response);
+
+                .body(
+                        parallelNightGameService.submitNightAction(
+                                code,
+                                token,
+                                request
+                        )
+                );
     }
 
     @GetMapping("/night/result")
-
-    public ResponseEntity<NightResultResponse>
-    getNightResult(
+    public ResponseEntity<NightResultResponse> getNightResult(
 
             @PathVariable String code,
 
@@ -99,23 +97,24 @@ public class NightGameController {
                     value = "X-Session-Token",
                     required = false
             )
-            String sessionToken
+            String token
+
     ) {
 
         return ResponseEntity.ok()
+
                 .cacheControl(CacheControl.noStore())
+
                 .body(
                         nightGameService.getNightResult(
                                 code,
-                                sessionToken
+                                token
                         )
                 );
     }
 
     @GetMapping("/night/investigation")
-
-    public ResponseEntity<InvestigationResponse>
-    getInvestigation(
+    public ResponseEntity<InvestigationResponse> getInvestigation(
 
             @PathVariable String code,
 
@@ -123,15 +122,18 @@ public class NightGameController {
                     value = "X-Session-Token",
                     required = false
             )
-            String sessionToken
+            String token
+
     ) {
 
         return ResponseEntity.ok()
+
                 .cacheControl(CacheControl.noStore())
+
                 .body(
                         nightGameService.getInvestigation(
                                 code,
-                                sessionToken
+                                token
                         )
                 );
     }

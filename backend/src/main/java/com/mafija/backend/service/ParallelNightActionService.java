@@ -1,0 +1,269 @@
+package com.mafija.backend.service;
+
+import com.mafija.backend.model.*;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+
+@Service
+public class ParallelNightActionService {
+
+    private final ParallelNightRulesService rulesService;
+
+    public ParallelNightActionService(
+            ParallelNightRulesService rulesService
+    ) {
+
+        this.rulesService = rulesService;
+    }
+
+    public void submitAction(
+
+            Room room,
+
+            Player actor,
+
+            ParallelNightActionType actionType,
+
+            UUID targetId,
+
+            int round,
+
+            int mafiaVotingRound
+
+    ) {
+
+        synchronized (room) {
+
+            GameState game = room.getGameState();
+
+            if (game == null) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Game has not started"
+                );
+            }
+
+            if (game.getPhase() != GamePhase.NIGHT) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Night phase is not active"
+                );
+            }
+
+            ParallelNightState night =
+                    game.getParallelNightState();
+
+            if (night == null || night.isCompleted()) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Night is not active"
+                );
+            }
+
+            if (round != game.getRound()
+                    || round != night.getRound()) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Invalid game round"
+                );
+            }
+
+            if (mafiaVotingRound
+                    != night.getMafiaVotingRound()) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Invalid night voting round"
+                );
+            }
+
+            if (night.isExpired()) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Night action time has expired"
+                );
+            }
+
+            List<Player> players =
+                    room.getPlayers();
+
+            Player roomActor = players.stream()
+
+                    .filter(player ->
+                            actor != null
+                            && player.getId().equals(
+                                    actor.getId()
+                            )
+                    )
+
+                    .findFirst()
+
+                    .orElseThrow(() ->
+                            new ResponseStatusException(
+                                    HttpStatus.FORBIDDEN,
+                                    "Player does not belong to room"
+                            )
+                    );
+
+            if (!roomActor.isAlive()) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Eliminated players cannot perform actions"
+                );
+            }
+
+            if (actionType == null || targetId == null) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Action type and target are required"
+                );
+            }
+
+            if (!rulesService
+                    .getAvailableActions(game, roomActor)
+                    .contains(actionType)) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Action is not allowed for this role"
+                );
+            }
+
+            if (!rulesService.isActionAllowed(
+
+                    game,
+
+                    night,
+
+                    roomActor,
+
+                    actionType,
+
+                    targetId,
+
+                    players
+
+            )) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Invalid action target"
+                );
+            }
+
+            try {
+
+                night.submitAction(
+
+                        roomActor.getId(),
+
+                        actionType,
+
+                        targetId,
+
+                        round,
+
+                        mafiaVotingRound
+                );
+
+            } catch (IllegalStateException exception) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        exception.getMessage()
+                );
+
+            } catch (IllegalArgumentException exception) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        exception.getMessage()
+                );
+            }
+        }
+    }
+
+    public boolean processDeadline(Room room) {
+
+        synchronized (room) {
+
+            GameState game = room.getGameState();
+
+            if (game == null
+                    || game.getPhase() != GamePhase.NIGHT) {
+
+                return false;
+            }
+
+            ParallelNightState night =
+                    game.getParallelNightState();
+
+            if (night == null
+                    || night.isCompleted()
+                    || !night.isExpired()) {
+
+                return false;
+            }
+
+            var eligibleMafia = room.getPlayers()
+                    .stream()
+
+                    .filter(Player::isAlive)
+
+                    .filter(player -> {
+
+                        Role role = game.getPlayerRole(
+                                player.getId()
+                        );
+
+                        return role != null
+                                && role.isMafia();
+                    })
+
+                    .map(Player::getId)
+
+                    .collect(
+                            java.util.stream.Collectors.toSet()
+                    );
+
+            var eligibleTargets = room.getPlayers()
+                    .stream()
+
+                    .filter(Player::isAlive)
+
+                    .filter(player -> {
+
+                        Role role = game.getPlayerRole(
+                                player.getId()
+                        );
+
+                        return Objects.nonNull(role)
+                                && !role.isMafia();
+                    })
+
+                    .map(Player::getId)
+
+                    .collect(
+                            java.util.stream.Collectors.toSet()
+                    );
+
+            return night.resolveDeadline(
+                    eligibleMafia,
+                    eligibleTargets
+            );
+        }
+    }
+}

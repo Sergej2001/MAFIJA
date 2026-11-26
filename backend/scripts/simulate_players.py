@@ -18,6 +18,17 @@ BOT_NAMES = [
     "Petar"
 ]
 
+bots = []
+
+completed_actions = set()
+
+scheduled_actions = {}
+
+
+def log(message):
+
+    print(message, flush=True)
+
 
 def request(
     path,
@@ -85,11 +96,6 @@ def request(
         )
 
     return status, result
-
-
-def log(message):
-
-    print(message, flush=True)
 
 
 def get_room():
@@ -160,8 +166,8 @@ def action_is_due(
     if key not in scheduled_actions:
 
         scheduled_actions[key] = (
-            time.monotonic() +
-            random.uniform(
+            time.monotonic()
+            + random.uniform(
                 minimum,
                 maximum
             )
@@ -170,39 +176,27 @@ def action_is_due(
         return False
 
     return (
-        time.monotonic() >=
-        scheduled_actions[key]
+        time.monotonic()
+        >= scheduled_actions[key]
     )
 
 
-def choose_night_target(state):
+def choose_night_target(action):
 
-    targets = state["availableTargets"]
+    targets = action["availableTargets"]
 
     if not targets:
 
         return None
 
-    if state["actionType"] == "MAFIA_KILL":
+    if action["actionType"] == "MAFIA_KILL":
 
-        vote_counts = state.get(
-            "mafiaVoteCounts",
-            {}
-        )
-
-        # Mafia bots follow existing votes.
-        # If nobody voted, use the same
-        # deterministic target selection.
+        # Mafia bots use the same selection
+        # strategy to avoid unnecessary ties.
 
         return sorted(
             targets,
-            key=lambda target: (
-                -vote_counts.get(
-                    target["id"],
-                    0
-                ),
-                target["id"]
-            )
+            key=lambda target: target["id"]
         )[0]
 
     return random.choice(targets)
@@ -216,7 +210,7 @@ def process_night(game):
 
         state = get_night(bot)
 
-        if not state:
+        if state is None:
 
             continue
 
@@ -232,67 +226,81 @@ def process_night(game):
 
             continue
 
-        action_type = state["actionType"]
+        voting_round = state[
+            "mafiaVotingRound"
+        ]
 
-        if not action_type:
+        # Each player can have multiple
+        # actions during the same night.
 
-            continue
+        for action in state["actions"]:
 
-        if (
-            action_type == "MAFIA_KILL"
-            and state.get("selectedTargetId")
-        ):
+            action_type = action[
+                "actionType"
+            ]
 
-            continue
-
-        key = (
-            "NIGHT",
-            bot["id"],
-            round_number,
-            action_type,
-            state["mafiaVotingRound"],
-            state["deadline"]
-        )
-
-        if not action_is_due(
-            key,
-            minimum=3,
-            maximum=6
-        ):
-
-            continue
-
-        target = choose_night_target(
-            state
-        )
-
-        if target is None:
-
-            continue
-
-        status, _ = request(
-            f"/{code}/game/night/action",
-            method="POST",
-            token=bot["token"],
-            data={
-                "actionType": action_type,
-                "targetId": target["id"],
-                "round": round_number,
-                "mafiaVotingRound":
-                    state["mafiaVotingRound"]
-            },
-            expected=(200, 409)
-        )
-
-        completed_actions.add(key)
-
-        if status == 200:
-
-            log(
-                f'[NIGHT ACTION] '
-                f'{bot["nickname"]} '
-                f'completed an action.'
+            key = (
+                "NIGHT",
+                bot["id"],
+                round_number,
+                voting_round,
+                action_type
             )
+
+            if not action_is_due(
+                key,
+                minimum=3,
+                maximum=10
+            ):
+
+                continue
+
+            target = choose_night_target(
+                action
+            )
+
+            if target is None:
+
+                continue
+
+            status, response = request(
+
+                f"/{code}/game/night/action",
+
+                method="POST",
+
+                token=bot["token"],
+
+                data={
+
+                    "actionType":
+                        action_type,
+
+                    "targetId":
+                        target["id"],
+
+                    "round":
+                        round_number,
+
+                    "mafiaVotingRound":
+                        voting_round
+                },
+
+                expected=(200, 409)
+            )
+
+            completed_actions.add(key)
+
+            if status == 409:
+
+                break
+
+            if status == 200:
+
+                # Do not expose private roles
+                # or actions in the terminal.
+
+                state = response
 
 
 def process_day_results(game):
@@ -329,12 +337,17 @@ def process_day_results(game):
             continue
 
         status, _ = request(
+
             f"/{code}/game/day/confirm",
+
             method="POST",
+
             token=bot["token"],
+
             data={
                 "round": round_number
             },
+
             expected=(200, 409)
         )
 
@@ -396,18 +409,26 @@ def process_voting(game):
         )
 
         status, _ = request(
+
             f"/{code}/game/day/vote",
+
             method="POST",
+
             token=bot["token"],
+
             data={
+
                 "round": round_number,
+
                 "targetId": (
                     None
                     if target is None
                     else target["id"]
                 ),
+
                 "skip": skip
             },
+
             expected=(200, 409)
         )
 
@@ -425,8 +446,11 @@ def process_voting(game):
 def print_night_results():
 
     status, result = request(
+
         f"/{code}/game/night/result",
+
         token=bots[0]["token"],
+
         expected=(200, 409)
     )
 
@@ -462,8 +486,11 @@ def print_night_results():
 def print_vote_results():
 
     status, result = request(
+
         f"/{code}/game/day/vote-result",
+
         token=bots[0]["token"],
+
         expected=(200, 409)
     )
 
@@ -504,7 +531,9 @@ def print_vote_results():
 def print_game_result():
 
     _, result = request(
+
         f"/{code}/game/result",
+
         token=bots[0]["token"]
     )
 
@@ -559,8 +588,11 @@ def confirm_bot_roles():
     for bot in bots:
 
         request(
+
             f"/{code}/game/ready",
+
             method="POST",
+
             token=bot["token"]
         )
 
@@ -575,9 +607,11 @@ def run_simulation():
 
     previous_phase_key = None
 
+    previous_night_window = None
+
     deadline = (
-        time.monotonic() +
-        MAX_GAME_DURATION
+        time.monotonic()
+        + MAX_GAME_DURATION
     )
 
     while time.monotonic() < deadline:
@@ -607,7 +641,16 @@ def run_simulation():
 
             log("===================================")
 
-            if phase == "DAY_RESULTS":
+            if phase == "NIGHT":
+
+                previous_night_window = None
+
+                log(
+                    "All players have "
+                    "simultaneous night actions."
+                )
+
+            elif phase == "DAY_RESULTS":
 
                 print_night_results()
 
@@ -630,7 +673,35 @@ def run_simulation():
 
         elif phase == "NIGHT":
 
-            process_night(game)
+            state = get_night(bots[0])
+
+            if state is not None:
+
+                night_window = (
+                    state["round"],
+                    state["mafiaVotingRound"]
+                )
+
+                if (
+                    night_window
+                    != previous_night_window
+                ):
+
+                    log(
+                        f'Night window: '
+                        f'{state["mafiaVotingRound"]}'
+                    )
+
+                    log(
+                        f'Deadline: '
+                        f'{state["deadline"]}'
+                    )
+
+                    previous_night_window = (
+                        night_window
+                    )
+
+                process_night(game)
 
         elif phase == "DAY_RESULTS":
 
@@ -662,7 +733,7 @@ def run_simulation():
 
 
 log("\n===================================")
-log("MAFIJA - FULL PLAYER SIMULATOR")
+log("MAFIJA - PARALLEL NIGHT SIMULATOR")
 log("===================================\n")
 
 code = input(
@@ -695,32 +766,45 @@ if room["settings"]["maxPlayers"] < 6:
         "Room must support at least six players."
     )
 
-bots = []
-
-completed_actions = set()
-
-scheduled_actions = {}
-
 log("\nAdding simulated players...\n")
+
+used_names = {
+    player["nickname"].casefold()
+    for player in room["players"]
+}
 
 for name in BOT_NAMES:
 
+    nickname = name
+
+    if nickname.casefold() in used_names:
+
+        nickname = f"{name} Bot"
+
     _, result = request(
+
         f"/{code}/join",
+
         method="POST",
+
         data={
-            "nickname": name
+            "nickname": nickname
         }
     )
 
     bots.append({
-        "nickname": name,
+
+        "nickname": nickname,
+
         "id": result["playerId"],
+
         "token": result["sessionToken"]
     })
 
+    used_names.add(nickname.casefold())
+
     log(
-        f'[JOINED] {name}'
+        f'[JOINED] {nickname}'
     )
 
 log("\nAll five simulated players joined.")

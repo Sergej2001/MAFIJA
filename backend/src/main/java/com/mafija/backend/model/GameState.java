@@ -22,6 +22,12 @@ public class GameState {
 
     private NightState nightState;
 
+    private ParallelNightState parallelNightState;
+
+    public synchronized ParallelNightState getParallelNightState() {
+        return parallelNightState;
+    }
+
     private NightResult nightResult;
 
     private InvestigationResult investigationResult;
@@ -204,6 +210,7 @@ public class GameState {
     private void startNight() {
 
         nightState = new NightState(round);
+        parallelNightState = new ParallelNightState(round);
 
         nightResult = null;
 
@@ -382,4 +389,47 @@ public class GameState {
             );
         }
     }
+
+    public synchronized void completeParallelNight(
+            NightResult result,
+            InvestigationResult investigation
+    ) {
+
+        if (phase != GamePhase.NIGHT) {
+            throw new IllegalStateException(
+                    "Night phase is not active"
+            );
+        }
+
+        if (parallelNightState == null
+                || !parallelNightState.isCompleted()) {
+
+            throw new IllegalStateException(
+                    "Parallel night is not completed"
+            );
+        }
+
+        if (result == null || result.round() != round) {
+            throw new IllegalArgumentException(
+                    "Invalid night result round"
+            );
+        }
+
+        if (investigation != null
+                && investigation.round() != round) {
+
+            throw new IllegalArgumentException(
+                    "Invalid investigation round"
+            );
+        }
+
+        this.nightResult = result;
+
+        this.investigationResult = investigation;
+
+        this.dayState = new DayState(round);
+
+        this.phase = GamePhase.DAY_RESULTS;
+    }
+
 }

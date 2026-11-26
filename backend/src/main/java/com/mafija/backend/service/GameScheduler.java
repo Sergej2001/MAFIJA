@@ -34,6 +34,8 @@ public class GameScheduler {
     private final NightResolutionService
             nightResolutionService;
 
+    private final DayPhaseService dayPhaseService;
+
     private final RoomWebSocketHandler webSocketHandler;
 
     private final RoomRepository roomRepository;
@@ -41,6 +43,7 @@ public class GameScheduler {
     public GameScheduler(
             NightActionService nightActionService,
             NightResolutionService nightResolutionService,
+            DayPhaseService dayPhaseService,
             RoomWebSocketHandler webSocketHandler,
             RoomRepository roomRepository
     ) {
@@ -50,6 +53,9 @@ public class GameScheduler {
 
         this.nightResolutionService =
                 nightResolutionService;
+
+        this.dayPhaseService =
+                dayPhaseService;
 
         this.webSocketHandler =
                 webSocketHandler;
@@ -78,7 +84,7 @@ public class GameScheduler {
 
             try {
 
-                boolean changed = false;
+                boolean changed;
 
                 synchronized (room) {
 
@@ -90,11 +96,10 @@ public class GameScheduler {
                         continue;
                     }
 
-                    GameState game = room.getGameState();
+                    GameState game =
+                            room.getGameState();
 
-                    if (game == null ||
-                            game.getPhase()
-                                    == GamePhase.GAME_OVER) {
+                    if (game == null) {
 
                         activeRooms.remove(code, room);
 
@@ -102,26 +107,50 @@ public class GameScheduler {
                     }
 
                     if (game.getPhase()
-                            != GamePhase.NIGHT) {
+                            == GamePhase.GAME_OVER) {
+
+                        activeRooms.remove(code, room);
 
                         continue;
                     }
 
-                    if (game.getNightState() == null) {
+                    GamePhase previousPhase =
+                            game.getPhase();
 
-                        continue;
+                    changed = switch (
+                            game.getPhase()
+                    ) {
+
+                        case NIGHT ->
+                                processNight(room);
+
+                        case DAY_RESULTS,
+                             DISCUSSION,
+                             VOTING,
+                             VOTE_RESULTS ->
+
+                                dayPhaseService
+                                        .processDay(room);
+
+                        default -> false;
+                    };
+
+                    if (previousPhase
+                            != game.getPhase()) {
+
+                        logger.info(
+                                "Room {}: {} -> {}, round {}",
+                                code,
+                                previousPhase,
+                                game.getPhase(),
+                                game.getRound()
+                        );
                     }
 
-                    changed = nightActionService
-                            .processTimeout(room);
+                    if (game.getPhase()
+                            == GamePhase.GAME_OVER) {
 
-                    if (game.getNightState().getStage()
-                            == NightStage.COMPLETED) {
-
-                        nightResolutionService
-                                .resolveNight(room);
-
-                        changed = true;
+                        activeRooms.remove(code, room);
                     }
                 }
 
@@ -140,5 +169,30 @@ public class GameScheduler {
                 );
             }
         }
+    }
+
+    private boolean processNight(Room room) {
+
+        GameState game = room.getGameState();
+
+        if (game.getNightState() == null) {
+
+            return false;
+        }
+
+        boolean changed =
+                nightActionService
+                        .processTimeout(room);
+
+        if (game.getNightState().getStage()
+                == NightStage.COMPLETED) {
+
+            nightResolutionService
+                    .resolveNight(room);
+
+            changed = true;
+        }
+
+        return changed;
     }
 }

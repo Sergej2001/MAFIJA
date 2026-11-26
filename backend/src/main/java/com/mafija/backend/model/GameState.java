@@ -26,21 +26,28 @@ public class GameState {
 
     private InvestigationResult investigationResult;
 
+    private DayState dayState;
+
+    private GameResult gameResult;
+
     public GameState(
             List<Player> players,
             List<Role> roles
     ) {
 
         if (players.size() != roles.size()) {
+
             throw new IllegalArgumentException(
                     "Players and roles count must match"
             );
         }
 
         this.phase = GamePhase.ROLE_REVEAL;
+
         this.round = 1;
 
         this.playerRoles = new HashMap<>();
+
         this.readyPlayers = new HashSet<>();
 
         for (int i = 0; i < players.size(); i++) {
@@ -58,6 +65,7 @@ public class GameState {
     private UUID assignSilencerPartner() {
 
         if (!playerRoles.containsValue(Role.SILENCER)) {
+
             return null;
         }
 
@@ -84,20 +92,24 @@ public class GameState {
     }
 
     public synchronized GamePhase getPhase() {
+
         return phase;
     }
 
     public synchronized int getRound() {
+
         return round;
     }
 
     public synchronized Role getPlayerRole(
             UUID playerId
     ) {
+
         return playerRoles.get(playerId);
     }
 
     public synchronized UUID getSilencerPartnerId() {
+
         return silencerPartnerId;
     }
 
@@ -114,29 +126,45 @@ public class GameState {
     public synchronized boolean isPlayerReady(
             UUID playerId
     ) {
+
         return readyPlayers.contains(playerId);
     }
 
     public synchronized int getReadyPlayerCount() {
+
         return readyPlayers.size();
     }
 
     public synchronized int getPlayerCount() {
+
         return playerRoles.size();
     }
 
     public synchronized NightState getNightState() {
+
         return nightState;
     }
 
     public synchronized NightResult getNightResult() {
+
         return nightResult;
+    }
+
+    public synchronized DayState getDayState() {
+
+        return dayState;
+    }
+
+    public synchronized GameResult getGameResult() {
+
+        return gameResult;
     }
 
     public synchronized InvestigationResult
     getInvestigationResult(UUID playerId) {
 
         if (investigationResult == null) {
+
             return null;
         }
 
@@ -161,6 +189,7 @@ public class GameState {
         }
 
         if (phase != GamePhase.ROLE_REVEAL) {
+
             return;
         }
 
@@ -180,6 +209,8 @@ public class GameState {
 
         investigationResult = null;
 
+        dayState = null;
+
         phase = GamePhase.NIGHT;
     }
 
@@ -188,12 +219,7 @@ public class GameState {
             InvestigationResult investigation
     ) {
 
-        if (phase != GamePhase.NIGHT) {
-
-            throw new IllegalStateException(
-                    "Game is not in night phase"
-            );
-        }
+        ensurePhase(GamePhase.NIGHT);
 
         if (nightState == null ||
                 nightState.getStage()
@@ -204,7 +230,8 @@ public class GameState {
             );
         }
 
-        if (result == null || result.round() != round) {
+        if (result == null ||
+                result.round() != round) {
 
             throw new IllegalArgumentException(
                     "Invalid night result"
@@ -215,7 +242,95 @@ public class GameState {
 
         this.investigationResult = investigation;
 
+        this.dayState = new DayState(round);
+
         this.phase = GamePhase.DAY_RESULTS;
+    }
+
+    public synchronized void startDiscussion(
+            int durationSeconds
+    ) {
+
+        ensurePhase(GamePhase.DAY_RESULTS);
+
+        dayState.startDiscussion(durationSeconds);
+
+        phase = GamePhase.DISCUSSION;
+    }
+
+    public synchronized void startVoting() {
+
+        ensurePhase(GamePhase.DISCUSSION);
+
+        if (!dayState.isExpired()) {
+
+            throw new IllegalStateException(
+                    "Discussion time has not expired"
+            );
+        }
+
+        dayState.startVoting();
+
+        phase = GamePhase.VOTING;
+    }
+
+    public synchronized void completeVoting(
+            VoteResult result
+    ) {
+
+        ensurePhase(GamePhase.VOTING);
+
+        dayState.completeVoting(result);
+
+        phase = GamePhase.VOTE_RESULTS;
+    }
+
+    public synchronized void startNextNight() {
+
+        ensurePhase(GamePhase.VOTE_RESULTS);
+
+        if (!dayState.isExpired()) {
+
+            throw new IllegalStateException(
+                    "Vote results are still being displayed"
+            );
+        }
+
+        if (gameResult != null) {
+
+            throw new IllegalStateException(
+                    "The game already has a winner"
+            );
+        }
+
+        round++;
+
+        startNight();
+    }
+
+    public synchronized void finishGame(
+            GameResult result
+    ) {
+
+        if (phase != GamePhase.DAY_RESULTS &&
+                phase != GamePhase.VOTE_RESULTS) {
+
+            throw new IllegalStateException(
+                    "Game cannot finish in current phase"
+            );
+        }
+
+        if (result == null ||
+                result.round() != round) {
+
+            throw new IllegalArgumentException(
+                    "Invalid game result"
+            );
+        }
+
+        this.gameResult = result;
+
+        this.phase = GamePhase.GAME_OVER;
     }
 
     public synchronized boolean updateSilencerRole(
@@ -223,17 +338,20 @@ public class GameState {
     ) {
 
         if (silencerPartnerId == null) {
+
             return false;
         }
 
         boolean partnerAlive = players.stream()
                 .anyMatch(player ->
+
                         player.getId().equals(
                                 silencerPartnerId
                         ) && player.isAlive()
                 );
 
         if (partnerAlive) {
+
             return false;
         }
 
@@ -251,5 +369,17 @@ public class GameState {
         }
 
         return changed;
+    }
+
+    private void ensurePhase(
+            GamePhase expected
+    ) {
+
+        if (phase != expected) {
+
+            throw new IllegalStateException(
+                    "Action is not available in current phase"
+            );
+        }
     }
 }

@@ -1,0 +1,12 @@
+package com.mafija.backend.model;
+
+public enum Winner {
+
+    MAFIA,
+
+    TOWN,
+
+    JESTER,
+
+    DRAW
+}

@@ -1,39 +1,27 @@
-import { useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   Pressable,
-  Alert,
 } from 'react-native';
+
+import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Colors } from '../constants/colors';
-import {
-  Language,
-  translations,
-} from '../i18n/translations';
+import { AppButton } from '../components/ui/AppButton';
+import { useLanguage } from '../i18n/LanguageContext';
 
 export default function HomeScreen() {
-  const [language, setLanguage] =
-    useState<Language>('sr');
+  const router = useRouter();
 
-  const t = translations[language].home;
-
-  const showComingSoon = (title: string) => {
-    Alert.alert(
-      title,
-      language === 'sr'
-        ? 'Uskoro dostupno.'
-        : 'Coming soon.'
-    );
-  };
+  const { language, setLanguage, t } = useLanguage();
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <View style={styles.languageSelector}>
-          {(['sr', 'en'] as Language[]).map((item) => (
+          {(['sr', 'en'] as const).map((item) => (
             <Pressable
               key={item}
               onPress={() => setLanguage(item)}
@@ -57,7 +45,9 @@ export default function HomeScreen() {
         </View>
 
         <Pressable
-          onPress={() => showComingSoon(t.settings)}
+          accessibilityLabel={t.home.settings}
+          accessibilityRole="button"
+          onPress={() => router.push('/settings')}
         >
           <Text style={styles.settings}>⚙</Text>
         </Pressable>
@@ -67,41 +57,31 @@ export default function HomeScreen() {
         <Text style={styles.logo}>♠</Text>
 
         <Text style={styles.title}>
-          {t.title}
+          {t.home.title}
         </Text>
 
         <Text style={styles.subtitle}>
-          {t.subtitle}
+          {t.home.subtitle}
         </Text>
       </View>
 
       <View style={styles.actions}>
-        <Pressable
-          style={styles.primaryButton}
-          onPress={() => showComingSoon(t.createGame)}
-        >
-          <Text style={styles.buttonText}>
-            {t.createGame}
-          </Text>
-        </Pressable>
+        <AppButton
+          title={t.home.createGame}
+          onPress={() => router.push('/create-room')}
+        />
 
-        <Pressable
-          style={styles.secondaryButton}
-          onPress={() => showComingSoon(t.joinGame)}
-        >
-          <Text style={styles.buttonText}>
-            {t.joinGame}
-          </Text>
-        </Pressable>
+        <AppButton
+          title={t.home.joinGame}
+          variant="secondary"
+          onPress={() => router.push('/join-room')}
+        />
 
-        <Pressable
-          style={styles.rulesButton}
-          onPress={() => showComingSoon(t.howToPlay)}
-        >
-          <Text style={styles.rulesText}>
-            {t.howToPlay}
-          </Text>
-        </Pressable>
+        <AppButton
+          title={t.home.howToPlay}
+          variant="text"
+          onPress={() => router.push('/rules')}
+        />
       </View>
 
       <Text style={styles.version}>
@@ -186,39 +166,6 @@ const styles = StyleSheet.create({
   actions: {
     gap: 14,
     paddingBottom: 24,
-  },
-
-  primaryButton: {
-    backgroundColor: Colors.primary,
-    paddingVertical: 20,
-    borderRadius: 16,
-    alignItems: 'center',
-  },
-
-  secondaryButton: {
-    backgroundColor: Colors.surface,
-    paddingVertical: 20,
-    borderRadius: 16,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-
-  buttonText: {
-    color: Colors.text,
-    fontSize: 18,
-    fontWeight: '700',
-  },
-
-  rulesButton: {
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-
-  rulesText: {
-    color: Colors.textSecondary,
-    fontSize: 16,
-    fontWeight: '500',
   },
 
   version: {

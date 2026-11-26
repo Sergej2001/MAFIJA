@@ -10,6 +10,13 @@ import java.util.UUID;
 
 public class GameState {
 
+    private final UUID gameId = UUID.randomUUID();
+
+    public UUID getGameId() {
+        return gameId;
+    }
+
+
     private GamePhase phase;
 
     private int round;

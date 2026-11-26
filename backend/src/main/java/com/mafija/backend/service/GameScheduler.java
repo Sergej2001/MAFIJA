@@ -108,10 +108,11 @@ public class GameScheduler {
                     if (game.getPhase()
                             == GamePhase.GAME_OVER) {
 
+                        changed = room.markGameFinished();
+
                         activeRooms.remove(code, room);
 
-                        continue;
-                    }
+                    } else {
 
                     GamePhase previousPhase =
                             game.getPhase();
@@ -149,7 +150,12 @@ public class GameScheduler {
                     if (game.getPhase()
                             == GamePhase.GAME_OVER) {
 
+                        room.markGameFinished();
+
+                        changed = true;
+
                         activeRooms.remove(code, room);
+                    }
                     }
                 }
 

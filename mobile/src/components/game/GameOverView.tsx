@@ -1,32 +1,31 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import {
   View,
   Text,
   StyleSheet,
-  ActivityIndicator,
 } from 'react-native';
 
-import { router } from 'expo-router';
-
 import { Colors } from '../../constants/colors';
+
 import { AppButton } from '../ui/AppButton';
 
 import { useRoom } from '../../stores/RoomContext';
-import { useLanguage } from '../../i18n/LanguageContext';
 
-import { dayTranslations } from '../../i18n/dayTranslations';
+import {
+  useLanguage,
+} from '../../i18n/LanguageContext';
 
-import { dayService } from '../../services/dayService';
-import { getDayApiErrorMessage } from '../../services/dayApiError';
+import {
+  rematchService,
+} from '../../services/rematchService';
 
-import type {
-  GameResult,
-  Winner,
-} from '../../types/day';
+import GameOverResultView from './GameOverResultView';
 
 interface Props {
+
   roomCode: string;
+
   sessionToken: string;
 }
 
@@ -34,297 +33,172 @@ export default function GameOverView({
   roomCode,
   sessionToken,
 }: Props) {
-  const { session, clearSession } = useRoom();
+
+  const { session, updateRoom } = useRoom();
+
   const { language } = useLanguage();
 
-  const d = dayTranslations[language];
-
-  const [result, setResult] =
-    useState<GameResult | null>(null);
+  const [resetting, setResetting] =
+    useState(false);
 
   const [error, setError] =
-    useState<unknown>(null);
+    useState(false);
 
-  const [refreshKey, setRefreshKey] =
-    useState(0);
+  const isSerbian = language === 'sr';
 
-  useEffect(() => {
-    let active = true;
+  const player = session?.room.players.find(
+    player => player.id === session.playerId
+  );
 
-    async function loadResult() {
-      try {
-        const data =
-          await dayService.getGameResult(
-            roomCode,
-            sessionToken
-          );
+  const isHost = player?.host === true;
 
-        if (!active) return;
+  const finished =
+    session?.room.status === 'FINISHED';
 
-        setResult(data);
-        setError(null);
-      } catch (error) {
-        if (active) {
-          setError(error);
-        }
-      }
+  async function returnToLobby() {
+
+    if (!isHost || !finished || resetting) {
+      return;
     }
 
-    void loadResult();
+    setResetting(true);
 
-    return () => {
-      active = false;
-    };
-  }, [roomCode, sessionToken, refreshKey]);
+    setError(false);
 
-  const winnerInfo: Record<
-    Winner,
-    {
-      title: string;
-      description: string;
-      icon: string;
-      color: string;
+    try {
+
+      const gameId =
+        await rematchService.getGameId(
+          roomCode,
+          sessionToken
+        );
+
+      const room =
+        await rematchService.resetGame(
+          roomCode,
+          sessionToken,
+          gameId
+        );
+
+      updateRoom(room);
+
+    } catch (error) {
+
+      console.warn(
+        'Unable to reset game',
+        error
+      );
+
+      setError(true);
+
+    } finally {
+
+      setResetting(false);
     }
-  > = {
-    MAFIA: {
-      title: d.mafiaWins,
-      description: d.mafiaWinsDescription,
-      icon: '🔫',
-      color: Colors.mafia,
-    },
-
-    TOWN: {
-      title: d.townWins,
-      description: d.townWinsDescription,
-      icon: '🛡️',
-      color: Colors.success,
-    },
-
-    JESTER: {
-      title: d.jesterWins,
-      description: d.jesterWinsDescription,
-      icon: '🃏',
-      color: Colors.neutral,
-    },
-
-    DRAW: {
-      title: d.draw,
-      description: d.drawDescription,
-      icon: '⚖️',
-      color: Colors.textSecondary,
-    },
-  };
-
-  const info =
-    result ? winnerInfo[result.winner] : null;
-
-  const hasWon =
-    result?.winners.some(
-      player => player.id === session?.playerId
-    ) ?? false;
-
-  function goToMainMenu() {
-    clearSession();
-    router.replace('/');
   }
 
   return (
+
     <View style={styles.container}>
 
-      <Text style={styles.title}>
-        {d.gameOver.toUpperCase()}
-      </Text>
+      <View style={styles.rematchCard}>
 
-      {error != null && (
-        <View style={styles.card}>
-          <Text style={styles.error}>
-            {getDayApiErrorMessage(error, d)}
-          </Text>
+        <Text style={styles.title}>
+          {isSerbian
+            ? '🔄 Nova partija'
+            : '🔄 Play again'}
+        </Text>
+
+        <Text style={styles.description}>
+
+          {isHost
+
+            ? isSerbian
+              ? 'Vrati sve igrače u istu sobu i pokreni novu partiju.'
+              : 'Return everyone to the same room and start a new game.'
+
+            : isSerbian
+              ? 'Sačekaj da host vrati sve igrače u sobu.'
+              : 'Wait for the host to return everyone to the lobby.'}
+
+        </Text>
+
+        {isHost && (
 
           <AppButton
-            title={d.retry}
-            variant="text"
+
+            title={
+
+              resetting
+
+                ? isSerbian
+                  ? 'Vraćanje u sobu...'
+                  : 'Returning to lobby...'
+
+                : isSerbian
+                  ? 'Nazad u sobu'
+                  : 'Back to lobby'
+            }
+
+            disabled={resetting || !finished}
+
             onPress={() => {
-              setRefreshKey(
-                previous => previous + 1
-              );
+              void returnToLobby();
             }}
           />
-        </View>
-      )}
+        )}
 
-      {!result || !info ? (
-        <ActivityIndicator
-          size="large"
-          color={Colors.gold}
-        />
-      ) : (
-        <>
-          <View
-            style={[
-              styles.winnerCard,
-              { borderColor: info.color },
-            ]}
-          >
-            <Text style={styles.icon}>
-              {info.icon}
-            </Text>
+        {error && (
 
-            <Text
-              style={[
-                styles.winnerTitle,
-                { color: info.color },
-              ]}
-            >
-              {info.title}
-            </Text>
+          <Text style={styles.error}>
 
-            <Text style={styles.description}>
-              {info.description}
-            </Text>
-          </View>
+            {isSerbian
+              ? 'Povratak nije uspeo. Pokušaj ponovo.'
+              : 'Unable to return. Try again.'}
 
-          {result.winner !== 'DRAW' && (
-            <View style={styles.card}>
-              <Text
-                style={[
-                  styles.personalResult,
-                  {
-                    color: hasWon
-                      ? Colors.success
-                      : Colors.error,
-                  },
-                ]}
-              >
-                {hasWon ? '🏆' : '💔'}{' '}
-                {hasWon ? d.youWon : d.youLost}
-              </Text>
-            </View>
-          )}
+          </Text>
+        )}
 
-          {result.winners.length > 0 && (
-            <View style={styles.card}>
-              <Text style={styles.heading}>
-                {d.winners}
-              </Text>
+      </View>
 
-              {result.winners.map(player => (
-                <View
-                  key={player.id}
-                  style={styles.playerRow}
-                >
-                  <Text style={styles.medal}>🏅</Text>
+      <GameOverResultView
 
-                  <Text style={styles.playerName}>
-                    {player.nickname}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          )}
+        roomCode={roomCode}
 
-          <View style={styles.card}>
-            <Text style={styles.description}>
-              {d.roundsPlayed}
-            </Text>
-
-            <Text style={styles.roundCount}>
-              {result.round}
-            </Text>
-          </View>
-        </>
-      )}
-
-      <AppButton
-        title={d.mainMenu}
-        onPress={goToMainMenu}
+        sessionToken={sessionToken}
       />
+
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+
   container: {
     flex: 1,
-    gap: 20,
+    gap: 16,
+  },
+
+  rematchCard: {
+    backgroundColor: Colors.surface,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: Colors.gold,
+    padding: 18,
+    gap: 14,
   },
 
   title: {
     color: Colors.gold,
-    fontSize: 30,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-
-  winnerCard: {
-    borderWidth: 2,
-    backgroundColor: Colors.surface,
-    borderRadius: 25,
-    padding: 26,
-    gap: 20,
-    alignItems: 'center',
-  },
-
-  icon: {
-    fontSize: 90,
-  },
-
-  winnerTitle: {
-    fontSize: 30,
-    fontWeight: '900',
+    fontSize: 23,
+    fontWeight: '800',
     textAlign: 'center',
   },
 
   description: {
     color: Colors.textSecondary,
-    fontSize: 16,
-    lineHeight: 24,
-    textAlign: 'center',
-  },
-
-  card: {
-    backgroundColor: Colors.surface,
-    padding: 20,
-    borderRadius: 18,
-    gap: 14,
-  },
-
-  personalResult: {
-    fontSize: 22,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-
-  heading: {
-    color: Colors.gold,
-    fontSize: 21,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-
-  playerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.surfaceLight,
-    padding: 12,
-    gap: 12,
-    borderRadius: 12,
-  },
-
-  medal: {
-    fontSize: 25,
-  },
-
-  playerName: {
-    color: Colors.text,
-    fontSize: 18,
-    fontWeight: '700',
-  },
-
-  roundCount: {
-    color: Colors.gold,
-    fontSize: 35,
-    fontWeight: '900',
+    fontSize: 15,
+    lineHeight: 22,
     textAlign: 'center',
   },
 

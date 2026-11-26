@@ -10,11 +10,11 @@ public class Room {
 
     private final UUID id;
     private final String code;
-    private final RoomSettings settings;
+    private RoomSettings settings;
     private final List<Player> players;
     private final Instant createdAt;
-    private GameState gameState;
 
+    private GameState gameState;
     private RoomStatus status;
 
     public Room(
@@ -22,6 +22,7 @@ public class Room {
             RoomSettings settings,
             Player host
     ) {
+
         this.id = UUID.randomUUID();
         this.code = code;
         this.settings = settings;
@@ -40,7 +41,7 @@ public class Room {
         return code;
     }
 
-    public RoomSettings getSettings() {
+    public synchronized RoomSettings getSettings() {
         return settings;
     }
 
@@ -56,7 +57,9 @@ public class Room {
         return status;
     }
 
-    public synchronized void setStatus(RoomStatus status) {
+    public synchronized void setStatus(
+            RoomStatus status
+    ) {
         this.status = status;
     }
 
@@ -71,46 +74,149 @@ public class Room {
     public synchronized Optional<Player> findPlayerByToken(
             String sessionToken
     ) {
+
         return players.stream()
+
                 .filter(player ->
                         player.getSessionToken()
                                 .equals(sessionToken)
                 )
+
                 .findFirst();
     }
-        public synchronized GameState getGameState() {
-    return gameState;
-}
 
-    public synchronized void startGame(List<Role> roles) {
+    public synchronized GameState getGameState() {
+        return gameState;
+    }
+
+    public synchronized void startGame(
+            List<Role> roles
+    ) {
 
         if (status != RoomStatus.WAITING) {
+
             throw new IllegalStateException(
                     "Game has already started"
             );
         }
 
         if (players.size() < 4) {
+
             throw new IllegalStateException(
                     "At least four players are required"
             );
         }
 
-        this.gameState = new GameState(
+        GameState newGame = new GameState(
                 List.copyOf(players),
                 roles
         );
 
+        for (Player player : players) {
+
+            player.setAlive(true);
+        }
+
+        this.gameState = newGame;
+
         this.status = RoomStatus.IN_PROGRESS;
     }
-    public synchronized void addPlayer(Player player) {
+
+    public synchronized boolean markGameFinished() {
+
+        if (status == RoomStatus.FINISHED) {
+
+            return false;
+        }
+
+        if (status != RoomStatus.IN_PROGRESS
+                || gameState == null
+                || gameState.getPhase() != GamePhase.GAME_OVER) {
+
+            return false;
+        }
+
+        this.status = RoomStatus.FINISHED;
+
+        return true;
+    }
+
+    public synchronized void resetGame() {
+
+        if (gameState == null
+                || gameState.getPhase() != GamePhase.GAME_OVER) {
+
+            throw new IllegalStateException(
+                    "Only a finished game can be reset"
+            );
+        }
+
+        for (Player player : players) {
+
+            player.setAlive(true);
+        }
+
+        this.gameState = null;
+
+        this.status = RoomStatus.WAITING;
+    }
+
+    public synchronized void updateSettings(
+            RoomSettings newSettings
+    ) {
+
         if (status != RoomStatus.WAITING) {
+
+            throw new IllegalStateException(
+                    "Settings can only be changed between games"
+            );
+        }
+
+        if (newSettings == null
+                || newSettings.maxPlayers() < 4
+                || newSettings.maxPlayers() > 20
+                || newSettings.gameMode() == null) {
+
+            throw new IllegalArgumentException(
+                    "Invalid room settings"
+            );
+        }
+
+        if (newSettings.maxPlayers() < players.size()) {
+
+            throw new IllegalArgumentException(
+                    "Maximum players cannot be lower than current player count"
+            );
+        }
+
+        int discussionTime =
+                newSettings.discussionTime();
+
+        if (discussionTime != 60
+                && discussionTime != 120
+                && discussionTime != 180) {
+
+            throw new IllegalArgumentException(
+                    "Invalid discussion time"
+            );
+        }
+
+        this.settings = newSettings;
+    }
+
+    public synchronized void addPlayer(
+            Player player
+    ) {
+
+        if (status != RoomStatus.WAITING) {
+
             throw new IllegalStateException(
                     "Game has already started"
             );
         }
 
         if (isFull()) {
+
             throw new IllegalStateException(
                     "Room is full"
             );
@@ -119,13 +225,17 @@ public class Room {
         players.add(player);
     }
 
-    public synchronized void removePlayer(UUID playerId) {
+    public synchronized void removePlayer(
+            UUID playerId
+    ) {
 
         boolean removed = players.removeIf(
-                player -> player.getId().equals(playerId)
+                player ->
+                        player.getId().equals(playerId)
         );
 
         if (!removed || players.isEmpty()) {
+
             return;
         }
 
@@ -133,6 +243,7 @@ public class Room {
                 .anyMatch(Player::isHost);
 
         if (!hostExists) {
+
             players.getFirst().setHost(true);
         }
     }

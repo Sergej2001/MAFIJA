@@ -1,0 +1,85 @@
+import {
+  API_BASE_URL,
+  API_TIMEOUT,
+} from '../constants/api';
+
+import type {
+  CreateRoomRequest,
+  JoinRoomRequest,
+  Room,
+  RoomSession,
+} from '../types/room';
+
+export class ApiError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+async function request<T>(
+  endpoint: string,
+  options: RequestInit = {}
+): Promise<T> {
+  const controller = new AbortController();
+
+  const timeout = setTimeout(
+    () => controller.abort(),
+    API_TIMEOUT
+  );
+
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}${endpoint}`,
+      {
+        ...options,
+        signal: controller.signal,
+        headers: {
+          'Content-Type': 'application/json',
+          ...options.headers,
+        },
+      }
+    );
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => null);
+
+      throw new ApiError(
+        response.status,
+        error?.detail ||
+          error?.message ||
+          `HTTP ${response.status}`
+      );
+    }
+
+    return (await response.json()) as T;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export const roomService = {
+  createRoom(data: CreateRoomRequest) {
+    return request<RoomSession>('/rooms', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  joinRoom(code: string, data: JoinRoomRequest) {
+    return request<RoomSession>(
+      `/rooms/${code}/join`,
+      {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }
+    );
+  },
+
+  getRoom(code: string) {
+    return request<Room>(`/rooms/${code}`);
+  },
+};

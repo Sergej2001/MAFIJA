@@ -1,13 +1,20 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
+import { useRouter } from 'expo-router';
 
 import { AppScreen } from '../components/ui/AppScreen';
 import { AppButton } from '../components/ui/AppButton';
 import { AppInput } from '../components/ui/AppInput';
+
 import { useLanguage } from '../i18n/LanguageContext';
+import { useRoom } from '../stores/RoomContext';
+import { roomService } from '../services/roomService';
+import { getApiErrorMessage } from '../services/apiError';
 
 export default function JoinRoomScreen() {
   const { t } = useLanguage();
+  const router = useRouter();
+  const { setSession } = useRoom();
 
   const [nickname, setNickname] = useState('');
   const [roomCode, setRoomCode] = useState('');
@@ -15,10 +22,16 @@ export default function JoinRoomScreen() {
   const [nameError, setNameError] = useState('');
   const [codeError, setCodeError] = useState('');
 
-  function handleJoinRoom() {
+  const [loading, setLoading] = useState(false);
+
+  async function handleJoinRoom() {
+    if (loading) return;
+
+    const name = nickname.trim();
+
     const validName =
-      nickname.trim().length >= 2 &&
-      nickname.trim().length <= 20;
+      name.length >= 2 &&
+      name.length <= 20;
 
     const validCode = /^\d{6}$/.test(roomCode);
 
@@ -34,10 +47,27 @@ export default function JoinRoomScreen() {
       return;
     }
 
-    Alert.alert(
-      t.joinRoom.join,
-      t.common.comingSoon
-    );
+    setLoading(true);
+
+    try {
+      const session = await roomService.joinRoom(
+        roomCode,
+        {
+          nickname: name,
+        }
+      );
+
+      setSession(session);
+
+      router.replace('/lobby');
+    } catch (error) {
+      Alert.alert(
+        t.network.error,
+        getApiErrorMessage(error, t.network)
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -50,6 +80,7 @@ export default function JoinRoomScreen() {
         placeholder={t.common.nicknamePlaceholder}
         value={nickname}
         maxLength={20}
+        editable={!loading}
         error={nameError}
         onChangeText={(value) => {
           setNickname(value);
@@ -63,6 +94,7 @@ export default function JoinRoomScreen() {
         value={roomCode}
         keyboardType="number-pad"
         maxLength={6}
+        editable={!loading}
         error={codeError}
         onChangeText={(value) => {
           setRoomCode(value.replace(/\D/g, ''));
@@ -71,8 +103,13 @@ export default function JoinRoomScreen() {
       />
 
       <AppButton
-        title={t.joinRoom.join}
+        title={
+          loading
+            ? t.network.loading
+            : t.joinRoom.join
+        }
         onPress={handleJoinRoom}
+        disabled={loading}
       />
     </AppScreen>
   );

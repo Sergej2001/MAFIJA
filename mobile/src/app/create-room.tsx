@@ -1,5 +1,4 @@
 import { useState } from 'react';
-
 import {
   View,
   Text,
@@ -8,17 +7,24 @@ import {
   Alert,
 } from 'react-native';
 
+import { useRouter } from 'expo-router';
+
 import { AppScreen } from '../components/ui/AppScreen';
 import { AppButton } from '../components/ui/AppButton';
 import { AppInput } from '../components/ui/AppInput';
 
 import { Colors } from '../constants/colors';
 import { useLanguage } from '../i18n/LanguageContext';
+import { useRoom } from '../stores/RoomContext';
+import { roomService } from '../services/roomService';
+import { getApiErrorMessage } from '../services/apiError';
 
 type GameMode = 'classic' | 'extended';
 
 export default function CreateRoomScreen() {
   const { t } = useLanguage();
+  const router = useRouter();
+  const { setSession } = useRoom();
 
   const [nickname, setNickname] = useState('');
   const [maxPlayers, setMaxPlayers] = useState(8);
@@ -27,8 +33,11 @@ export default function CreateRoomScreen() {
     useState<GameMode>('extended');
 
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  function handleCreateRoom() {
+  async function handleCreateRoom() {
+    if (loading) return;
+
     const name = nickname.trim();
 
     if (name.length < 2 || name.length > 20) {
@@ -37,11 +46,30 @@ export default function CreateRoomScreen() {
     }
 
     setError('');
+    setLoading(true);
 
-    Alert.alert(
-      t.createRoom.create,
-      t.common.comingSoon
-    );
+    try {
+      const session = await roomService.createRoom({
+        nickname: name,
+        maxPlayers,
+        discussionTime,
+        gameMode:
+          gameMode === 'classic'
+            ? 'CLASSIC'
+            : 'EXTENDED',
+      });
+
+      setSession(session);
+
+      router.replace('/lobby');
+    } catch (error) {
+      Alert.alert(
+        t.network.error,
+        getApiErrorMessage(error, t.network)
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -54,6 +82,7 @@ export default function CreateRoomScreen() {
         placeholder={t.common.nicknamePlaceholder}
         value={nickname}
         maxLength={20}
+        editable={!loading}
         error={error}
         onChangeText={(value) => {
           setNickname(value);
@@ -68,8 +97,13 @@ export default function CreateRoomScreen() {
 
         <View style={styles.counter}>
           <Pressable
-            style={styles.counterButton}
-            disabled={maxPlayers <= 4}
+            accessibilityRole="button"
+            style={[
+              styles.counterButton,
+              (maxPlayers <= 4 || loading) &&
+                styles.disabledButton,
+            ]}
+            disabled={maxPlayers <= 4 || loading}
             onPress={() =>
               setMaxPlayers((value) =>
                 Math.max(4, value - 1)
@@ -84,8 +118,13 @@ export default function CreateRoomScreen() {
           </Text>
 
           <Pressable
-            style={styles.counterButton}
-            disabled={maxPlayers >= 20}
+            accessibilityRole="button"
+            style={[
+              styles.counterButton,
+              (maxPlayers >= 20 || loading) &&
+                styles.disabledButton,
+            ]}
+            disabled={maxPlayers >= 20 || loading}
             onPress={() =>
               setMaxPlayers((value) =>
                 Math.min(20, value + 1)
@@ -106,6 +145,12 @@ export default function CreateRoomScreen() {
           {[60, 120, 180].map((time) => (
             <Pressable
               key={time}
+              accessibilityRole="button"
+              accessibilityState={{
+                selected: discussionTime === time,
+                disabled: loading,
+              }}
+              disabled={loading}
               onPress={() => setDiscussionTime(time)}
               style={[
                 styles.option,
@@ -137,6 +182,12 @@ export default function CreateRoomScreen() {
             (mode) => (
               <Pressable
                 key={mode}
+                accessibilityRole="button"
+                accessibilityState={{
+                  selected: gameMode === mode,
+                  disabled: loading,
+                }}
+                disabled={loading}
                 onPress={() => setGameMode(mode)}
                 style={[
                   styles.option,
@@ -160,8 +211,13 @@ export default function CreateRoomScreen() {
       </View>
 
       <AppButton
-        title={t.createRoom.create}
+        title={
+          loading
+            ? t.network.loading
+            : t.createRoom.create
+        }
         onPress={handleCreateRoom}
+        disabled={loading}
       />
     </AppScreen>
   );
@@ -234,5 +290,9 @@ const styles = StyleSheet.create({
 
   selectedText: {
     color: Colors.gold,
+  },
+
+  disabledButton: {
+    opacity: 0.4,
   },
 });

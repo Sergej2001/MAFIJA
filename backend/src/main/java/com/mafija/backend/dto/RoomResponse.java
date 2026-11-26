@@ -1,0 +1,30 @@
+package com.mafija.backend.dto;
+
+import com.mafija.backend.model.Room;
+import com.mafija.backend.model.RoomSettings;
+import com.mafija.backend.model.RoomStatus;
+
+import java.util.List;
+import java.util.UUID;
+
+public record RoomResponse(
+        UUID id,
+        String code,
+        RoomStatus status,
+        RoomSettings settings,
+        List<PlayerResponse> players
+) {
+
+    public static RoomResponse from(Room room) {
+        return new RoomResponse(
+                room.getId(),
+                room.getCode(),
+                room.getStatus(),
+                room.getSettings(),
+                room.getPlayers()
+                        .stream()
+                        .map(PlayerResponse::from)
+                        .toList()
+        );
+    }
+}

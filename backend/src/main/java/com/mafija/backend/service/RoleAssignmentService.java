@@ -40,8 +40,8 @@ public class RoleAssignmentService {
         boolean extended =
                 gameMode == GameMode.EXTENDED;
 
-        // Silencer requires at least two mafia members.
-        if (extended && mafiaCount >= 2) {
+        // Silencer is introduced from eight players.
+        if (extended && playerCount >= 8 && mafiaCount >= 2) {
             roles.add(Role.SILENCER);
             mafiaCount--;
         }
@@ -51,20 +51,24 @@ public class RoleAssignmentService {
             roles.add(Role.MAFIOSO);
         }
 
-        // Basic town roles.
-        roles.add(Role.DOCTOR);
+        // Detective is available in every game.
         roles.add(Role.DETECTIVE);
+
+        // Doctor is introduced from five players.
+        if (playerCount >= 5) {
+            roles.add(Role.DOCTOR);
+        }
 
         // Extended roles.
         if (extended && playerCount >= 8) {
             roles.add(Role.BODYGUARD);
         }
 
-        if (extended && playerCount >= 12) {
+        if (extended && playerCount >= 10) {
             roles.add(Role.JESTER);
         }
 
-        if (extended && playerCount >= 14) {
+        if (extended && playerCount >= 11) {
             roles.add(Role.MAYOR);
         }
 

@@ -23,19 +23,25 @@ import java.util.UUID;
 @Service
 public class GameService {
 
+    private final GameScheduler gameScheduler;
     private final RoomRepository roomRepository;
 
     private final RoleAssignmentService
             roleAssignmentService;
 
-    public GameService(
-            RoomRepository roomRepository,
-            RoleAssignmentService roleAssignmentService
-    ) {
-        this.roomRepository = roomRepository;
-        this.roleAssignmentService =
-                roleAssignmentService;
-    }
+   public GameService(
+        RoomRepository roomRepository,
+        RoleAssignmentService roleAssignmentService,
+        GameScheduler gameScheduler
+) {
+
+    this.roomRepository = roomRepository;
+
+    this.roleAssignmentService =
+            roleAssignmentService;
+
+    this.gameScheduler = gameScheduler;
+}
 
     public RoomResponse startGame(
             String code,
@@ -157,33 +163,39 @@ public class GameService {
     }
 
     public GameResponse confirmRole(
-            String code,
-            String sessionToken
-    ) {
+        String code,
+        String sessionToken
+) {
 
-        Room room = findRoom(code);
+    Room room = findRoom(code);
 
-        synchronized (room) {
+    synchronized (room) {
 
-            ensureRoomExists(code, room);
+        ensureRoomExists(code, room);
 
-            Player player =
-                    authenticate(room, sessionToken);
+        Player player =
+                authenticate(room, sessionToken);
 
-            GameState gameState =
-                    requireGameState(room);
+        GameState gameState =
+                requireGameState(room);
+
+        if (gameState.getPhase()
+                == GamePhase.ROLE_REVEAL) {
+
+            gameState.markPlayerReady(
+                    player.getId()
+            );
 
             if (gameState.getPhase()
-                    == GamePhase.ROLE_REVEAL) {
+                    == GamePhase.NIGHT) {
 
-                gameState.markPlayerReady(
-                        player.getId()
-                );
+                gameScheduler.registerRoom(room);
             }
-
-            return GameResponse.from(gameState);
         }
+
+        return GameResponse.from(gameState);
     }
+}
 
     private Room findRoom(String code) {
 

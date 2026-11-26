@@ -20,6 +20,12 @@ public class GameState {
 
     private final UUID silencerPartnerId;
 
+    private NightState nightState;
+
+    private NightResult nightResult;
+
+    private InvestigationResult investigationResult;
+
     public GameState(
             List<Player> players,
             List<Role> roles
@@ -38,6 +44,7 @@ public class GameState {
         this.readyPlayers = new HashSet<>();
 
         for (int i = 0; i < players.size(); i++) {
+
             playerRoles.put(
                     players.get(i).getId(),
                     roles.get(i)
@@ -63,6 +70,7 @@ public class GameState {
                 .toList();
 
         if (mafiaPlayers.isEmpty()) {
+
             throw new IllegalStateException(
                     "Silencer requires a mafia partner"
             );
@@ -83,7 +91,9 @@ public class GameState {
         return round;
     }
 
-    public synchronized Role getPlayerRole(UUID playerId) {
+    public synchronized Role getPlayerRole(
+            UUID playerId
+    ) {
         return playerRoles.get(playerId);
     }
 
@@ -115,11 +125,36 @@ public class GameState {
         return playerRoles.size();
     }
 
+    public synchronized NightState getNightState() {
+        return nightState;
+    }
+
+    public synchronized NightResult getNightResult() {
+        return nightResult;
+    }
+
+    public synchronized InvestigationResult
+    getInvestigationResult(UUID playerId) {
+
+        if (investigationResult == null) {
+            return null;
+        }
+
+        if (!investigationResult.detectiveId()
+                .equals(playerId)) {
+
+            return null;
+        }
+
+        return investigationResult;
+    }
+
     public synchronized void markPlayerReady(
             UUID playerId
     ) {
 
         if (!playerRoles.containsKey(playerId)) {
+
             throw new IllegalArgumentException(
                     "Player is not part of this game"
             );
@@ -132,7 +167,89 @@ public class GameState {
         readyPlayers.add(playerId);
 
         if (readyPlayers.size() == playerRoles.size()) {
-            phase = GamePhase.NIGHT;
+
+            startNight();
         }
+    }
+
+    private void startNight() {
+
+        nightState = new NightState(round);
+
+        nightResult = null;
+
+        investigationResult = null;
+
+        phase = GamePhase.NIGHT;
+    }
+
+    public synchronized void completeNight(
+            NightResult result,
+            InvestigationResult investigation
+    ) {
+
+        if (phase != GamePhase.NIGHT) {
+
+            throw new IllegalStateException(
+                    "Game is not in night phase"
+            );
+        }
+
+        if (nightState == null ||
+                nightState.getStage()
+                        != NightStage.COMPLETED) {
+
+            throw new IllegalStateException(
+                    "Night actions are not completed"
+            );
+        }
+
+        if (result == null || result.round() != round) {
+
+            throw new IllegalArgumentException(
+                    "Invalid night result"
+            );
+        }
+
+        this.nightResult = result;
+
+        this.investigationResult = investigation;
+
+        this.phase = GamePhase.DAY_RESULTS;
+    }
+
+    public synchronized boolean updateSilencerRole(
+            List<Player> players
+    ) {
+
+        if (silencerPartnerId == null) {
+            return false;
+        }
+
+        boolean partnerAlive = players.stream()
+                .anyMatch(player ->
+                        player.getId().equals(
+                                silencerPartnerId
+                        ) && player.isAlive()
+                );
+
+        if (partnerAlive) {
+            return false;
+        }
+
+        boolean changed = false;
+
+        for (Map.Entry<UUID, Role> entry :
+                playerRoles.entrySet()) {
+
+            if (entry.getValue() == Role.SILENCER) {
+
+                entry.setValue(Role.MAFIOSO);
+
+                changed = true;
+            }
+        }
+
+        return changed;
     }
 }

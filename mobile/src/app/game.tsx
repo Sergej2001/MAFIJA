@@ -14,10 +14,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Colors } from '../constants/colors';
 import { AppButton } from '../components/ui/AppButton';
+
+import NightActionView from '../components/game/NightActionView';
+import DayResultsView from '../components/game/DayResultsView';
+
 import { useRoom } from '../stores/RoomContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useRoomWebSocket } from '../hooks/useRoomWebSocket';
+
 import { gameTranslations } from '../i18n/gameTranslations';
+
 import { roomService } from '../services/roomService';
 import { getApiErrorMessage } from '../services/apiError';
 
@@ -29,6 +35,7 @@ import type {
 export default function GameScreen() {
 
   const { session } = useRoom();
+
   const { language, t } = useLanguage();
 
   const g = gameTranslations[language];
@@ -55,13 +62,21 @@ export default function GameScreen() {
     useState(0);
 
   const room = session?.room;
+
   const sessionToken = session?.sessionToken;
 
   useEffect(() => {
 
     if (!room || !sessionToken) return;
 
+    const code = room.code;
+
+    const token = sessionToken;
+
     let active = true;
+
+    let timer:
+      ReturnType<typeof setTimeout>;
 
     async function loadGame() {
 
@@ -69,21 +84,25 @@ export default function GameScreen() {
 
         const [gameData, roleData] =
           await Promise.all([
+
             roomService.getGame(
-              room!.code,
-              sessionToken!
+              code,
+              token
             ),
 
             roomService.getMyRole(
-              room!.code,
-              sessionToken!
+              code,
+              token
             ),
+
           ]);
 
         if (!active) return;
 
         setGame(gameData);
+
         setPrivateRole(roleData);
+
         setError(null);
 
       } catch (error) {
@@ -99,19 +118,42 @@ export default function GameScreen() {
       }
     }
 
-    void loadGame();
+    async function refreshLoop() {
+
+      await loadGame();
+
+      if (active) {
+
+        timer = setTimeout(
+          refreshLoop,
+          2000
+        );
+      }
+    }
+
+    void refreshLoop();
 
     return () => {
+
       active = false;
+
+      clearTimeout(timer);
     };
 
-  }, [room, sessionToken, refreshKey, t.network]);
+  }, [
+    room,
+    sessionToken,
+    refreshKey,
+    t.network,
+  ]);
 
   if (!session) {
+
     return <Redirect href="/" />;
   }
 
   if (session.room.status === 'WAITING') {
+
     return <Redirect href="/lobby" />;
   }
 
@@ -125,15 +167,18 @@ export default function GameScreen() {
 
     try {
 
-      await roomService.confirmRole(
-        session.room.code,
-        session.sessionToken
-      );
+      const updatedGame =
+        await roomService.confirmRole(
+          session.room.code,
+          session.sessionToken
+        );
+
+      setGame(updatedGame);
 
       setConfirmed(true);
 
       setRefreshKey(
-        (previous) => previous + 1
+        previous => previous + 1
       );
 
     } catch (error) {
@@ -153,17 +198,23 @@ export default function GameScreen() {
   }
 
   if (!game || !privateRole) {
+
     return (
+
       <SafeAreaView style={styles.container}>
 
         <Stack.Screen
-          options={{ gestureEnabled: false }}
+          options={{
+            gestureEnabled: false,
+          }}
         />
 
         <View style={styles.centerContent}>
 
           {error ? (
+
             <>
+
               <Text style={styles.error}>
                 {error}
               </Text>
@@ -171,14 +222,19 @@ export default function GameScreen() {
               <AppButton
                 title={g.retry}
                 onPress={() =>
+
                   setRefreshKey(
-                    (previous) => previous + 1
+                    previous => previous + 1
                   )
                 }
               />
+
             </>
+
           ) : (
+
             <>
+
               <ActivityIndicator
                 size="large"
                 color={Colors.gold}
@@ -187,10 +243,13 @@ export default function GameScreen() {
               <Text style={styles.description}>
                 {g.loading}
               </Text>
+
             </>
+
           )}
 
         </View>
+
       </SafeAreaView>
     );
   }
@@ -205,38 +264,56 @@ export default function GameScreen() {
         ? Colors.civilian
         : Colors.neutral;
 
-  const teammates = session.room.players.filter(
-    (player) =>
-      privateRole.mafiaTeammateIds.includes(
-        player.id
-      )
-  );
+  const teammates =
+    session.room.players.filter(
 
-  const partner = session.room.players.find(
-    (player) =>
-      player.id === privateRole.partnerId
-  );
+      player =>
+        privateRole.mafiaTeammateIds.includes(
+          player.id
+        )
+    );
+
+  const partner =
+    session.room.players.find(
+
+      player =>
+        player.id === privateRole.partnerId
+    );
 
   const isReady =
     confirmed || privateRole.ready;
 
   const readyProgress =
     game.totalPlayerCount > 0
-      ? game.readyPlayerCount /
-        game.totalPlayerCount
+
+      ? Math.min(
+          1,
+          game.readyPlayerCount /
+            game.totalPlayerCount
+        )
+
       : 0;
 
   return (
+
     <SafeAreaView
       style={[
+
         styles.container,
+
         game.phase === 'NIGHT' &&
           styles.nightContainer,
+
+        game.phase === 'DAY_RESULTS' &&
+          styles.dayContainer,
+
       ]}
     >
 
       <Stack.Screen
-        options={{ gestureEnabled: false }}
+        options={{
+          gestureEnabled: false,
+        }}
       />
 
       <ScrollView
@@ -244,12 +321,15 @@ export default function GameScreen() {
       >
 
         {connectionError && (
+
           <Text style={styles.error}>
             {t.lobby.connectionLost}
           </Text>
+
         )}
 
         {error && (
+
           <View style={styles.statusCard}>
 
             <Text style={styles.error}>
@@ -260,38 +340,36 @@ export default function GameScreen() {
               title={g.retry}
               variant="text"
               onPress={() =>
+
                 setRefreshKey(
-                  (previous) => previous + 1
+                  previous => previous + 1
                 )
               }
             />
 
           </View>
+
         )}
 
         {game.phase === 'NIGHT' ? (
 
-          <View style={styles.centerContent}>
+          <NightActionView
+            key={`night-${game.round}`}
+            roomCode={session.room.code}
+            sessionToken={session.sessionToken}
+            round={game.round}
+          />
 
-            <Text style={styles.title}>
-              {g.night.toUpperCase()} {game.round}
-            </Text>
+        ) : game.phase === 'DAY_RESULTS' ? (
 
-            <Text style={styles.nightIcon}>
-              🌙
-            </Text>
+          <DayResultsView
+            key={`day-${game.round}`}
+            roomCode={session.room.code}
+            sessionToken={session.sessionToken}
+            role={privateRole.role}
+          />
 
-            <Text style={styles.nightTitle}>
-              {g.citySleeps}
-            </Text>
-
-            <Text style={styles.description}>
-              {g.nightDescription}
-            </Text>
-
-          </View>
-
-        ) : (
+        ) : game.phase === 'ROLE_REVEAL' ? (
 
           <>
 
@@ -305,8 +383,13 @@ export default function GameScreen() {
 
                 <View
                   style={[
+
                     styles.roleCard,
-                    { borderColor: teamColor },
+
+                    {
+                      borderColor: teamColor,
+                    },
+
                   ]}
                 >
 
@@ -316,8 +399,13 @@ export default function GameScreen() {
 
                   <Text
                     style={[
+
                       styles.roleName,
-                      { color: teamColor },
+
+                      {
+                        color: teamColor,
+                      },
+
                     ]}
                   >
                     {roleInfo.name.toUpperCase()}
@@ -325,8 +413,13 @@ export default function GameScreen() {
 
                   <Text
                     style={[
+
                       styles.teamName,
-                      { color: teamColor },
+
+                      {
+                        color: teamColor,
+                      },
+
                     ]}
                   >
                     {g.teams[privateRole.team]}
@@ -337,25 +430,32 @@ export default function GameScreen() {
                   </Text>
 
                   {teammates.length > 0 && (
+
                     <View style={styles.statusCard}>
 
                       <Text style={styles.label}>
                         {g.teammates}
                       </Text>
 
-                      {teammates.map((player) => (
+                      {teammates.map(player => (
+
                         <Text
                           key={player.id}
                           style={styles.playerName}
                         >
+
                           {player.nickname}
+
                         </Text>
+
                       ))}
 
                     </View>
+
                   )}
 
                   {partner && (
+
                     <View style={styles.statusCard}>
 
                       <Text style={styles.label}>
@@ -367,6 +467,7 @@ export default function GameScreen() {
                       </Text>
 
                     </View>
+
                   )}
 
                 </View>
@@ -419,8 +520,10 @@ export default function GameScreen() {
                 </Text>
 
                 <Text style={styles.playerCount}>
+
                   {game.readyPlayerCount}/
                   {game.totalPlayerCount}
+
                 </Text>
 
               </View>
@@ -429,11 +532,14 @@ export default function GameScreen() {
 
                 <View
                   style={[
+
                     styles.progressFill,
+
                     {
                       width:
                         `${readyProgress * 100}%`,
                     },
+
                   ]}
                 />
 
@@ -442,6 +548,21 @@ export default function GameScreen() {
             </View>
 
           </>
+
+        ) : (
+
+          <View style={styles.centerContent}>
+
+            <ActivityIndicator
+              size="large"
+              color={Colors.gold}
+            />
+
+            <Text style={styles.description}>
+              {t.common.comingSoon}
+            </Text>
+
+          </View>
 
         )}
 
@@ -454,160 +575,233 @@ export default function GameScreen() {
 const styles = StyleSheet.create({
 
   container: {
+
     flex: 1,
+
     backgroundColor: Colors.background,
   },
 
   nightContainer: {
+
     backgroundColor: Colors.night,
   },
 
+  dayContainer: {
+
+    backgroundColor: Colors.day,
+  },
+
   content: {
+
     flexGrow: 1,
+
     padding: 24,
+
     gap: 24,
   },
 
   centerContent: {
+
     flex: 1,
+
     justifyContent: 'center',
+
     alignItems: 'center',
+
     padding: 24,
+
     gap: 24,
   },
 
   title: {
+
     fontSize: 30,
+
     fontWeight: '800',
+
     color: Colors.gold,
+
     textAlign: 'center',
   },
 
   roleCard: {
+
     backgroundColor: Colors.surface,
+
     borderRadius: 24,
+
     borderWidth: 2,
+
     padding: 24,
+
     alignItems: 'center',
+
     gap: 18,
   },
 
   roleIcon: {
+
     fontSize: 80,
   },
 
   roleName: {
+
     fontSize: 30,
+
     fontWeight: '900',
+
     textAlign: 'center',
   },
 
   teamName: {
+
     fontSize: 18,
+
     fontWeight: '600',
   },
 
   description: {
+
     color: Colors.textSecondary,
+
     fontSize: 16,
+
     lineHeight: 25,
+
     textAlign: 'center',
   },
 
   statusCard: {
+
     backgroundColor: Colors.surfaceLight,
+
     width: '100%',
+
     borderRadius: 14,
+
     padding: 16,
+
     gap: 10,
+
     alignItems: 'center',
   },
 
   label: {
+
     fontSize: 14,
+
     color: Colors.textSecondary,
+
     fontWeight: '600',
   },
 
   playerName: {
+
     color: Colors.text,
+
     fontSize: 18,
+
     fontWeight: '700',
   },
 
   warning: {
+
     color: Colors.gold,
+
     textAlign: 'center',
+
     fontSize: 14,
   },
 
   waitingCard: {
+
     backgroundColor: Colors.surface,
+
     borderRadius: 24,
+
     alignItems: 'center',
+
     padding: 28,
+
     gap: 20,
   },
 
   readyIcon: {
+
     fontSize: 70,
+
     fontWeight: '800',
+
     color: Colors.success,
   },
 
   waitingTitle: {
+
     fontSize: 22,
+
     color: Colors.text,
+
     fontWeight: '700',
+
     textAlign: 'center',
   },
 
   progressCard: {
+
     backgroundColor: Colors.surface,
+
     borderRadius: 16,
+
     padding: 20,
+
     gap: 14,
   },
 
   progressHeader: {
+
     flexDirection: 'row',
+
     alignItems: 'center',
+
     justifyContent: 'space-between',
   },
 
   playerCount: {
+
     color: Colors.success,
+
     fontSize: 18,
+
     fontWeight: '700',
   },
 
   progressTrack: {
+
     backgroundColor: Colors.surfaceLight,
+
     height: 10,
+
     borderRadius: 10,
+
     overflow: 'hidden',
   },
 
   progressFill: {
+
     backgroundColor: Colors.success,
+
     height: '100%',
+
     borderRadius: 10,
   },
 
-  nightIcon: {
-    fontSize: 110,
-  },
-
-  nightTitle: {
-    color: Colors.text,
-    fontSize: 26,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-
   error: {
+
     color: Colors.error,
+
     fontSize: 14,
+
     textAlign: 'center',
   },
+
 });

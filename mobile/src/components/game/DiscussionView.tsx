@@ -1,0 +1,361 @@
+import { useEffect, useState } from 'react';
+
+import {
+  View,
+  Text,
+  StyleSheet,
+  ActivityIndicator,
+} from 'react-native';
+
+import { Colors } from '../../constants/colors';
+import { AppButton } from '../ui/AppButton';
+import DayTimer from './DayTimer';
+
+import { useRoom } from '../../stores/RoomContext';
+import { useLanguage } from '../../i18n/LanguageContext';
+import { useDayAction } from '../../hooks/useDayAction';
+
+import { dayTranslations } from '../../i18n/dayTranslations';
+import { getDayApiErrorMessage } from '../../services/dayApiError';
+import { roomService } from '../../services/roomService';
+
+interface Props {
+  roomCode: string;
+  sessionToken: string;
+  round: number;
+}
+
+export default function DiscussionView({
+  roomCode,
+  sessionToken,
+  round,
+}: Props) {
+  const { session } = useRoom();
+  const { language, t } = useLanguage();
+
+  const d = dayTranslations[language];
+
+  const {
+    state,
+    error,
+    remainingSeconds,
+    refresh,
+  } = useDayAction(roomCode, sessionToken);
+
+  const [silencedPlayerId, setSilencedPlayerId] =
+    useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadSilencedPlayer() {
+      try {
+        const result =
+          await roomService.getNightResult(
+            roomCode,
+            sessionToken
+          );
+
+        if (active && result.round === round) {
+          setSilencedPlayerId(
+            result.silencedPlayer?.id ?? null
+          );
+        }
+      } catch {
+        // The player's own silenced status
+        // is also available through the day API.
+      }
+    }
+
+    void loadSilencedPlayer();
+
+    return () => {
+      active = false;
+    };
+  }, [roomCode, sessionToken, round]);
+
+  const players = session?.room.players ?? [];
+
+  const alivePlayers =
+    players.filter(player => player.alive);
+
+  const eliminatedPlayers =
+    players.filter(player => !player.alive);
+
+  const discussionDuration =
+    session?.room.settings.discussionTime ?? 120;
+
+  return (
+    <View style={styles.container}>
+
+      <Text style={styles.title}>
+        {d.day.toUpperCase()} {round}
+      </Text>
+
+      <Text style={styles.icon}>💬</Text>
+
+      <Text style={styles.heading}>
+        {d.discussion}
+      </Text>
+
+      <Text style={styles.description}>
+        {d.discussionDescription}
+      </Text>
+
+      {error != null && (
+        <View style={styles.card}>
+          <Text style={styles.error}>
+            {getDayApiErrorMessage(error, d)}
+          </Text>
+
+          <AppButton
+            title={d.retry}
+            variant="text"
+            onPress={refresh}
+          />
+        </View>
+      )}
+
+      {!state ? (
+        <ActivityIndicator
+          size="large"
+          color={Colors.gold}
+        />
+      ) : (
+        <>
+          <DayTimer
+            label={d.remainingTime}
+            remainingSeconds={
+              state.phase === 'DISCUSSION'
+                ? remainingSeconds
+                : 0
+            }
+            totalSeconds={discussionDuration}
+          />
+
+          {!state.alive && (
+            <View style={styles.card}>
+              <Text style={styles.heading}>
+                👻 {d.eliminated}
+              </Text>
+
+              <Text style={styles.description}>
+                {d.eliminatedDescription}
+              </Text>
+            </View>
+          )}
+
+          {state.silenced && (
+            <View style={styles.silencedCard}>
+              <Text style={styles.icon}>🤫</Text>
+
+              <Text style={styles.warning}>
+                {d.youAreSilenced}
+              </Text>
+            </View>
+          )}
+
+          {remainingSeconds === 0 && (
+            <Text style={styles.warning}>
+              {d.discussionFinished}
+            </Text>
+          )}
+        </>
+      )}
+
+      <Text style={styles.sectionTitle}>
+        {d.alivePlayers} ({alivePlayers.length})
+      </Text>
+
+      {alivePlayers.map(player => {
+        const isSilenced =
+          player.id === silencedPlayerId ||
+          (
+            player.id === session?.playerId &&
+            state?.silenced
+          );
+
+        return (
+          <View
+            key={player.id}
+            style={styles.playerCard}
+          >
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>
+                {player.nickname.charAt(0).toUpperCase()}
+              </Text>
+            </View>
+
+            <View style={styles.playerInfo}>
+              <Text style={styles.playerName}>
+                {player.nickname}
+
+                {player.id === session?.playerId
+                  ? ` (${t.lobby.you})`
+                  : ''}
+              </Text>
+
+              {isSilenced && (
+                <Text style={styles.warning}>
+                  🤫 {d.silenced}
+                </Text>
+              )}
+            </View>
+
+            <View style={styles.aliveDot} />
+          </View>
+        );
+      })}
+
+      {eliminatedPlayers.length > 0 && (
+        <>
+          <Text style={styles.sectionTitle}>
+            {d.eliminatedPlayers} ({eliminatedPlayers.length})
+          </Text>
+
+          {eliminatedPlayers.map(player => (
+            <View
+              key={player.id}
+              style={[
+                styles.playerCard,
+                styles.deadPlayer,
+              ]}
+            >
+              <Text style={styles.deadIcon}>💀</Text>
+
+              <Text
+                style={[
+                  styles.playerName,
+                  styles.deadName,
+                ]}
+              >
+                {player.nickname}
+              </Text>
+            </View>
+          ))}
+        </>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    gap: 16,
+  },
+
+  title: {
+    fontSize: 30,
+    fontWeight: '900',
+    color: Colors.gold,
+    textAlign: 'center',
+  },
+
+  icon: {
+    fontSize: 55,
+    textAlign: 'center',
+  },
+
+  heading: {
+    color: Colors.text,
+    fontSize: 24,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+
+  description: {
+    color: Colors.textSecondary,
+    fontSize: 16,
+    lineHeight: 24,
+    textAlign: 'center',
+  },
+
+  card: {
+    backgroundColor: Colors.surface,
+    borderRadius: 18,
+    padding: 18,
+    gap: 12,
+  },
+
+  silencedCard: {
+    backgroundColor: Colors.surface,
+    borderRadius: 18,
+    borderWidth: 2,
+    borderColor: Colors.gold,
+    padding: 18,
+    gap: 12,
+  },
+
+  sectionTitle: {
+    color: Colors.text,
+    fontSize: 19,
+    fontWeight: '700',
+    marginTop: 8,
+  },
+
+  playerCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.surface,
+    borderRadius: 14,
+    padding: 14,
+    gap: 12,
+  },
+
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: Colors.surfaceLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  avatarText: {
+    color: Colors.gold,
+    fontSize: 20,
+    fontWeight: '800',
+  },
+
+  playerInfo: {
+    flex: 1,
+    gap: 4,
+  },
+
+  playerName: {
+    color: Colors.text,
+    fontSize: 17,
+    fontWeight: '700',
+  },
+
+  aliveDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: Colors.success,
+  },
+
+  deadPlayer: {
+    opacity: 0.55,
+  },
+
+  deadName: {
+    textDecorationLine: 'line-through',
+  },
+
+  deadIcon: {
+    fontSize: 25,
+  },
+
+  warning: {
+    color: Colors.gold,
+    fontSize: 14,
+    lineHeight: 22,
+  },
+
+  error: {
+    color: Colors.error,
+    textAlign: 'center',
+  },
+});

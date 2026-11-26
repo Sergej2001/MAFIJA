@@ -1,0 +1,100 @@
+import type { GamePhase } from './game';
+import type { NightPlayer } from './night';
+
+export type VoteOutcome =
+  | 'ELIMINATED'
+  | 'TIE'
+  | 'SKIPPED'
+  | 'NO_VOTES';
+
+export type Winner =
+  | 'MAFIA'
+  | 'TOWN'
+  | 'JESTER'
+  | 'DRAW';
+
+export interface DayActionState {
+
+  round: number;
+
+  phase: GamePhase;
+
+  alive: boolean;
+
+  silenced: boolean;
+
+  deadline: string | null;
+
+  serverTime: string;
+
+  confirmedPlayerCount: number;
+
+  requiredConfirmationCount: number;
+
+  confirmed: boolean;
+
+  canConfirm: boolean;
+
+  votedPlayerCount: number;
+
+  eligibleVoterCount: number;
+
+  voted: boolean;
+
+  canVote: boolean;
+
+  availableTargets: NightPlayer[];
+
+  selectedTargetId: string | null;
+
+  skipped: boolean;
+}
+
+export interface ConfirmDayRequest {
+
+  round: number;
+}
+
+export interface DayVoteRequest {
+
+  round: number;
+
+  targetId: string | null;
+
+  skip: boolean;
+}
+
+export interface CandidateResult {
+
+  playerId: string;
+
+  nickname: string;
+
+  votes: number;
+}
+
+export interface VoteResult {
+
+  round: number;
+
+  outcome: VoteOutcome;
+
+  eliminatedPlayer: NightPlayer | null;
+
+  candidates: CandidateResult[];
+
+  skipVotes: number;
+
+  totalVoters: number;
+
+  submittedVotes: number;
+}
+
+export interface GameResult {
+
+  winner: Winner;
+
+  round: number;
+
+  winners: NightPlayer[];
+}

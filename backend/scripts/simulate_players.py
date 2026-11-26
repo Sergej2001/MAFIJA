@@ -1,10 +1,14 @@
 import json
 import time
+import random
 import urllib.request
 import urllib.error
-import random
 
 BASE_URL = "http://localhost:8080/api/rooms"
+
+POLL_INTERVAL = 0.5
+
+MAX_GAME_DURATION = 3600
 
 BOT_NAMES = [
     "Nikola",
@@ -19,7 +23,8 @@ def request(
     path,
     method="GET",
     data=None,
-    token=None
+    token=None,
+    expected=(200, 201, 204)
 ):
 
     headers = {
@@ -29,10 +34,11 @@ def request(
     if token:
         headers["X-Session-Token"] = token
 
-    body = None
-
-    if data is not None:
-        body = json.dumps(data).encode("utf-8")
+    body = (
+        json.dumps(data).encode("utf-8")
+        if data is not None
+        else None
+    )
 
     req = urllib.request.Request(
         BASE_URL + path,
@@ -48,344 +54,685 @@ def request(
             timeout=10
         ) as response:
 
+            status = response.status
             content = response.read()
-
-            return (
-                response.status,
-                json.loads(content)
-                if content else None
-            )
 
     except urllib.error.HTTPError as error:
 
+        status = error.code
         content = error.read()
 
-        try:
-            result = json.loads(content)
-        except (ValueError, TypeError):
-            result = None
+    try:
 
-        return error.code, result
-
-
-def success(result):
-
-    status, data = result
-
-    if status not in (200, 201, 204):
-        raise RuntimeError(
-            f"HTTP {status}: {data}"
+        result = (
+            json.loads(content)
+            if content
+            else None
         )
 
-    return data
+    except (ValueError, TypeError):
+
+        result = content.decode(
+            "utf-8",
+            errors="replace"
+        )
+
+    if status not in expected:
+
+        raise RuntimeError(
+            f"{method} {path}: "
+            f"HTTP {status}: {result}"
+        )
+
+    return status, result
 
 
-def get_game(bot):
+def log(message):
 
-    return success(request(
+    print(message, flush=True)
+
+
+def get_room():
+
+    _, room = request(
+        f"/{code}"
+    )
+
+    return room
+
+
+def get_game():
+
+    _, game = request(
         f"/{code}/game",
-        token=bot["token"]
-    ))
+        token=bots[0]["token"]
+    )
+
+    return game
 
 
 def get_night(bot):
 
-    return success(request(
+    status, state = request(
         f"/{code}/game/night",
+        token=bot["token"],
+        expected=(200, 409)
+    )
+
+    return state if status == 200 else None
+
+
+def get_day(bot):
+
+    _, state = request(
+        f"/{code}/game/day",
         token=bot["token"]
-    ))
+    )
+
+    return state
 
 
-def choose_target(state):
+def get_living_bots():
+
+    alive_ids = {
+        player["id"]
+        for player in get_room()["players"]
+        if player["alive"]
+    }
+
+    return [
+        bot
+        for bot in bots
+        if bot["id"] in alive_ids
+    ]
+
+
+def action_is_due(
+    key,
+    minimum=2,
+    maximum=5
+):
+
+    if key in completed_actions:
+
+        return False
+
+    if key not in scheduled_actions:
+
+        scheduled_actions[key] = (
+            time.monotonic() +
+            random.uniform(
+                minimum,
+                maximum
+            )
+        )
+
+        return False
+
+    return (
+        time.monotonic() >=
+        scheduled_actions[key]
+    )
+
+
+def choose_night_target(state):
 
     targets = state["availableTargets"]
 
     if not targets:
+
         return None
 
     if state["actionType"] == "MAFIA_KILL":
 
-        vote_counts = state["mafiaVoteCounts"]
+        vote_counts = state.get(
+            "mafiaVoteCounts",
+            {}
+        )
 
-        if vote_counts:
+        # Mafia bots follow existing votes.
+        # If nobody voted, use the same
+        # deterministic target selection.
 
-            return max(
-                targets,
-                key=lambda target:
-                    vote_counts.get(
-                        target["id"],
-                        0
-                    )
+        return sorted(
+            targets,
+            key=lambda target: (
+                -vote_counts.get(
+                    target["id"],
+                    0
+                ),
+                target["id"]
             )
+        )[0]
 
     return random.choice(targets)
 
 
-print("\n==============================")
-print("MAFIJA - PLAYER SIMULATOR")
-print("==============================\n")
+def process_night(game):
 
-code = input(
-    "Unesi kod sobe sa telefona: "
-).strip()
+    round_number = game["round"]
 
-if len(code) != 6 or not code.isdigit():
-
-    raise ValueError(
-        "Kod mora imati šest cifara."
-    )
-
-room = success(request(
-    f"/{code}"
-))
-
-if room["status"] != "WAITING":
-
-    raise RuntimeError(
-        "Soba mora biti u fazi čekanja."
-    )
-
-if len(room["players"]) != 1:
-
-    raise RuntimeError(
-        "Kreiraj novu sobu sa jednim igračem."
-    )
-
-if room["settings"]["maxPlayers"] < 6:
-
-    raise RuntimeError(
-        "Soba mora imati najmanje šest mesta."
-    )
-
-
-print("\nDodavanje simuliranih igrača...\n")
-
-bots = []
-
-for name in BOT_NAMES:
-
-    result = success(request(
-        f"/{code}/join",
-        method="POST",
-        data={
-            "nickname": name
-        }
-    ))
-
-    bots.append({
-        "nickname": name,
-        "id": result["playerId"],
-        "token": result["sessionToken"],
-        "role": None
-    })
-
-    print(f"[JOINED] {name}")
-
-
-print("\nSvih pet igrača je u sobi.")
-print("Pokreni partiju na telefonu.\n")
-
-while True:
-
-    room = success(request(
-        f"/{code}"
-    ))
-
-    if room["status"] == "IN_PROGRESS":
-        break
-
-    time.sleep(1)
-
-
-print("\nPartija je pokrenuta.")
-
-print("\nSimulirani igrači potvrđuju uloge...\n")
-
-for bot in bots:
-
-    role = success(request(
-        f"/{code}/game/my-role",
-        token=bot["token"]
-    ))
-
-    bot["role"] = role["role"]
-
-    success(request(
-        f"/{code}/game/ready",
-        method="POST",
-        token=bot["token"]
-    ))
-
-    print(
-        f'[READY] {bot["nickname"]}'
-    )
-
-
-print("\nPotvrdi svoju ulogu na telefonu.\n")
-
-while True:
-
-    game = get_game(bots[0])
-
-    if game["phase"] != "ROLE_REVEAL":
-        break
-
-    time.sleep(1)
-
-
-print("\n==============================")
-print("POČETAK NOĆI")
-print("==============================\n")
-
-completed_actions = set()
-
-scheduled_actions = {}
-
-simulation_deadline = time.monotonic() + 600
-
-while True:
-
-    game = get_game(bots[0])
-
-    if game["phase"] != "NIGHT":
-
-        print(
-            f'\nNova faza: {game["phase"]}'
-        )
-
-        break
-
-    if time.monotonic() >= simulation_deadline:
-
-        raise RuntimeError(
-            "Simulacija je prekinuta nakon 10 minuta."
-        )
-
-    for bot in bots:
+    for bot in get_living_bots():
 
         state = get_night(bot)
 
+        if not state:
+
+            continue
+
+        if state["round"] != round_number:
+
+            continue
+
         if not state["alive"]:
+
             continue
 
         if not state["canAct"]:
+
             continue
 
         action_type = state["actionType"]
 
         if not action_type:
+
             continue
 
-        action_key = (
+        if (
+            action_type == "MAFIA_KILL"
+            and state.get("selectedTargetId")
+        ):
+
+            continue
+
+        key = (
+            "NIGHT",
             bot["id"],
-            state["round"],
+            round_number,
             action_type,
             state["mafiaVotingRound"],
             state["deadline"]
         )
 
-        if action_key in completed_actions:
-            continue
-
-        if action_key not in scheduled_actions:
-
-            scheduled_actions[action_key] = (
-                time.monotonic()
-                + random.uniform(3, 6)
-            )
+        if not action_is_due(
+            key,
+            minimum=3,
+            maximum=6
+        ):
 
             continue
 
-        if time.monotonic() < scheduled_actions[action_key]:
-            continue
-
-        target = choose_target(state)
+        target = choose_night_target(
+            state
+        )
 
         if target is None:
+
             continue
 
-        status, response = request(
+        status, _ = request(
             f"/{code}/game/night/action",
             method="POST",
             token=bot["token"],
             data={
                 "actionType": action_type,
                 "targetId": target["id"],
-                "round": state["round"],
+                "round": round_number,
                 "mafiaVotingRound":
                     state["mafiaVotingRound"]
-            }
+            },
+            expected=(200, 409)
         )
+
+        completed_actions.add(key)
 
         if status == 200:
 
-            completed_actions.add(
-                action_key
+            log(
+                f'[NIGHT ACTION] '
+                f'{bot["nickname"]} '
+                f'completed an action.'
             )
 
-            print(
-                f'[ACTION] {bot["nickname"]}: '
-                f'{action_type} -> '
-                f'{target["nickname"]}'
+
+def process_day_results(game):
+
+    round_number = game["round"]
+
+    for bot in get_living_bots():
+
+        state = get_day(bot)
+
+        if (
+            state["phase"] != "DAY_RESULTS"
+            or state["round"] != round_number
+        ):
+
+            return
+
+        if not state["canConfirm"]:
+
+            continue
+
+        key = (
+            "DAY_CONFIRM",
+            bot["id"],
+            round_number
+        )
+
+        if not action_is_due(
+            key,
+            minimum=2,
+            maximum=4
+        ):
+
+            continue
+
+        status, _ = request(
+            f"/{code}/game/day/confirm",
+            method="POST",
+            token=bot["token"],
+            data={
+                "round": round_number
+            },
+            expected=(200, 409)
+        )
+
+        completed_actions.add(key)
+
+        if status == 200:
+
+            log(
+                f'[CONFIRMED] '
+                f'{bot["nickname"]} '
+                f'confirmed morning results.'
             )
 
-        elif status == 409:
 
-            completed_actions.add(
-                action_key
+def process_voting(game):
+
+    round_number = game["round"]
+
+    for bot in get_living_bots():
+
+        state = get_day(bot)
+
+        if (
+            state["phase"] != "VOTING"
+            or state["round"] != round_number
+        ):
+
+            return
+
+        if not state["canVote"]:
+
+            continue
+
+        key = (
+            "DAY_VOTE",
+            bot["id"],
+            round_number
+        )
+
+        if not action_is_due(
+            key,
+            minimum=4,
+            maximum=12
+        ):
+
+            continue
+
+        targets = state["availableTargets"]
+
+        skip = (
+            not targets
+            or random.random() < 0.2
+        )
+
+        target = (
+            None
+            if skip
+            else random.choice(targets)
+        )
+
+        status, _ = request(
+            f"/{code}/game/day/vote",
+            method="POST",
+            token=bot["token"],
+            data={
+                "round": round_number,
+                "targetId": (
+                    None
+                    if target is None
+                    else target["id"]
+                ),
+                "skip": skip
+            },
+            expected=(200, 409)
+        )
+
+        completed_actions.add(key)
+
+        if status == 200:
+
+            log(
+                f'[VOTED] '
+                f'{bot["nickname"]} '
+                f'submitted a vote.'
             )
 
-            print(
-                "[SKIPPED] Akcija više nije dostupna."
-            )
 
-        else:
+def print_night_results():
 
-            raise RuntimeError(
-                f"HTTP {status}: {response}"
-            )
-
-    time.sleep(0.5)
-
-
-if game["phase"] == "DAY_RESULTS":
-
-    result = success(request(
+    status, result = request(
         f"/{code}/game/night/result",
-        token=bots[0]["token"]
-    ))
+        token=bots[0]["token"],
+        expected=(200, 409)
+    )
 
-    print("\n==============================")
-    print("JUTARNJI REZULTATI")
-    print("==============================\n")
+    if status != 200:
+
+        return
 
     eliminated = result["eliminatedPlayers"]
 
     if not eliminated:
 
-        print("Niko nije eliminisan.")
+        log("Nobody was eliminated.")
 
     else:
 
         for player in eliminated:
 
-            print(
-                f'Eliminisan: {player["nickname"]}'
+            log(
+                f'Eliminated: '
+                f'{player["nickname"]}'
             )
 
     silenced = result["silencedPlayer"]
 
     if silenced:
 
-        print(
-            f'Ućutkan: {silenced["nickname"]}'
+        log(
+            f'Silenced: '
+            f'{silenced["nickname"]}'
+        )
+
+
+def print_vote_results():
+
+    status, result = request(
+        f"/{code}/game/day/vote-result",
+        token=bots[0]["token"],
+        expected=(200, 409)
+    )
+
+    if status != 200:
+
+        return
+
+    log(
+        f'Outcome: {result["outcome"]}'
+    )
+
+    for candidate in result["candidates"]:
+
+        log(
+            f'{candidate["nickname"]}: '
+            f'{candidate["votes"]} votes'
+        )
+
+    log(
+        f'Skip votes: '
+        f'{result["skipVotes"]}'
+    )
+
+    eliminated = result["eliminatedPlayer"]
+
+    if eliminated:
+
+        log(
+            f'Eliminated: '
+            f'{eliminated["nickname"]}'
         )
 
     else:
 
-        print("Niko nije ućutkan.")
+        log("Nobody was eliminated.")
 
 
-print("\n==============================")
-print("SIMULACIJA ZAVRŠENA")
-print("==============================\n")
+def print_game_result():
+
+    _, result = request(
+        f"/{code}/game/result",
+        token=bots[0]["token"]
+    )
+
+    log("\n===================================")
+
+    log(
+        f'WINNER: {result["winner"]}'
+    )
+
+    log(
+        f'Rounds played: {result["round"]}'
+    )
+
+    log("\nWinning players:")
+
+    for player in result["winners"]:
+
+        log(
+            f' - {player["nickname"]}'
+        )
+
+    log("===================================\n")
+
+    log("FULL GAME SIMULATION COMPLETED")
+
+
+def wait_for_game_start():
+
+    log("\nStart the game on your phone.")
+
+    deadline = time.monotonic() + 600
+
+    while time.monotonic() < deadline:
+
+        room = get_room()
+
+        if room["status"] == "IN_PROGRESS":
+
+            return
+
+        time.sleep(1)
+
+    raise RuntimeError(
+        "Timeout waiting for game start."
+    )
+
+
+def confirm_bot_roles():
+
+    log("\nBots are confirming their roles...")
+
+    for bot in bots:
+
+        request(
+            f"/{code}/game/ready",
+            method="POST",
+            token=bot["token"]
+        )
+
+        log(
+            f'[READY] {bot["nickname"]}'
+        )
+
+    log("\nConfirm your role on the phone.")
+
+
+def run_simulation():
+
+    previous_phase_key = None
+
+    deadline = (
+        time.monotonic() +
+        MAX_GAME_DURATION
+    )
+
+    while time.monotonic() < deadline:
+
+        game = get_game()
+
+        phase = game["phase"]
+
+        round_number = game["round"]
+
+        phase_key = (
+            round_number,
+            phase
+        )
+
+        if phase_key != previous_phase_key:
+
+            completed_actions.clear()
+
+            scheduled_actions.clear()
+
+            log("\n===================================")
+
+            log(
+                f'ROUND {round_number} - {phase}'
+            )
+
+            log("===================================")
+
+            if phase == "DAY_RESULTS":
+
+                print_night_results()
+
+            elif phase == "DISCUSSION":
+
+                log(
+                    "Waiting for discussion "
+                    "timer to finish..."
+                )
+
+            elif phase == "VOTE_RESULTS":
+
+                print_vote_results()
+
+            previous_phase_key = phase_key
+
+        if phase == "ROLE_REVEAL":
+
+            pass
+
+        elif phase == "NIGHT":
+
+            process_night(game)
+
+        elif phase == "DAY_RESULTS":
+
+            process_day_results(game)
+
+        elif phase == "DISCUSSION":
+
+            pass
+
+        elif phase == "VOTING":
+
+            process_voting(game)
+
+        elif phase == "VOTE_RESULTS":
+
+            pass
+
+        elif phase == "GAME_OVER":
+
+            print_game_result()
+
+            return
+
+        time.sleep(POLL_INTERVAL)
+
+    raise RuntimeError(
+        "Simulation exceeded maximum duration."
+    )
+
+
+log("\n===================================")
+log("MAFIJA - FULL PLAYER SIMULATOR")
+log("===================================\n")
+
+code = input(
+    "Enter room code: "
+).strip()
+
+if len(code) != 6 or not code.isdigit():
+
+    raise ValueError(
+        "Room code must have six digits."
+    )
+
+room = get_room()
+
+if room["status"] != "WAITING":
+
+    raise RuntimeError(
+        "Room must be in WAITING status."
+    )
+
+if len(room["players"]) != 1:
+
+    raise RuntimeError(
+        "Create a new room with one player."
+    )
+
+if room["settings"]["maxPlayers"] < 6:
+
+    raise RuntimeError(
+        "Room must support at least six players."
+    )
+
+bots = []
+
+completed_actions = set()
+
+scheduled_actions = {}
+
+log("\nAdding simulated players...\n")
+
+for name in BOT_NAMES:
+
+    _, result = request(
+        f"/{code}/join",
+        method="POST",
+        data={
+            "nickname": name
+        }
+    )
+
+    bots.append({
+        "nickname": name,
+        "id": result["playerId"],
+        "token": result["sessionToken"]
+    })
+
+    log(
+        f'[JOINED] {name}'
+    )
+
+log("\nAll five simulated players joined.")
+
+try:
+
+    wait_for_game_start()
+
+    confirm_bot_roles()
+
+    run_simulation()
+
+except KeyboardInterrupt:
+
+    log("\nSimulation stopped manually.")

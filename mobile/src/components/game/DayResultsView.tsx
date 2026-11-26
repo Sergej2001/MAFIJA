@@ -1,7 +1,4 @@
-import {
-  useEffect,
-  useState,
-} from 'react';
+import { useEffect, useState } from 'react';
 
 import {
   View,
@@ -11,13 +8,13 @@ import {
 } from 'react-native';
 
 import { Colors } from '../../constants/colors';
-
 import { AppButton } from '../ui/AppButton';
 
 import { useRoom } from '../../stores/RoomContext';
-
 import { useLanguage } from '../../i18n/LanguageContext';
+import { useDayAction } from '../../hooks/useDayAction';
 
+import { dayTranslations } from '../../i18n/dayTranslations';
 import { nightTranslations } from '../../i18n/nightTranslations';
 
 import {
@@ -25,14 +22,14 @@ import {
   roomService,
 } from '../../services/roomService';
 
-import { getApiErrorMessage } from '../../services/apiError';
+import { getDayApiErrorMessage } from '../../services/dayApiError';
+
+import type { Role } from '../../types/game';
 
 import type {
   NightResult,
   InvestigationResult,
 } from '../../types/night';
-
-import type { Role } from '../../types/game';
 
 interface Props {
   roomCode: string;
@@ -45,94 +42,78 @@ export default function DayResultsView({
   sessionToken,
   role,
 }: Props) {
-
   const { session } = useRoom();
+  const { language } = useLanguage();
 
-  const { language, t } = useLanguage();
-
+  const d = dayTranslations[language];
   const n = nightTranslations[language];
+
+  const {
+    state,
+    error,
+    submitting,
+    confirmResults,
+    refresh,
+  } = useDayAction(roomCode, sessionToken);
 
   const [result, setResult] =
     useState<NightResult | null>(null);
 
-  const [
-    investigation,
-    setInvestigation,
-  ] = useState<InvestigationResult | null>(
-    null
-  );
+  const [investigation, setInvestigation] =
+    useState<InvestigationResult | null>(null);
 
-  const [error, setError] =
-    useState<string | null>(null);
+  const [resultError, setResultError] =
+    useState<unknown>(null);
+
+  const [loadingResults, setLoadingResults] =
+    useState(true);
 
   const [refreshKey, setRefreshKey] =
     useState(0);
 
   useEffect(() => {
-
     let active = true;
 
     async function loadResults() {
-
       try {
-
-        const data =
+        const nightResult =
           await roomService.getNightResult(
             roomCode,
             sessionToken
           );
 
-        if (!active) return;
-
-        setResult(data);
-
-        setError(null);
+        let detectiveResult:
+          InvestigationResult | null = null;
 
         if (role === 'DETECTIVE') {
-
           try {
-
-            const privateResult =
+            detectiveResult =
               await roomService.getInvestigation(
                 roomCode,
                 sessionToken
               );
-
-            if (active) {
-
-              setInvestigation(
-                privateResult
-              );
-            }
-
           } catch (error) {
-
             if (
-              !(
-                error instanceof ApiError &&
-                error.status === 404
-              )
+              !(error instanceof ApiError) ||
+              error.status !== 404
             ) {
               throw error;
-            }
-
-            if (active) {
-
-              setInvestigation(null);
             }
           }
         }
 
+        if (!active) return;
+
+        setResult(nightResult);
+        setInvestigation(detectiveResult);
+        setResultError(null);
       } catch (error) {
-
         if (active) {
-
-          setError(
-            getApiErrorMessage(
-              error,
-              t.network
-            )
-          );
+          setResultError(error);
+        }
+      } finally {
+        if (active) {
+          setLoadingResults(false);
         }
       }
     }
@@ -140,154 +121,129 @@ export default function DayResultsView({
     void loadResults();
 
     return () => {
-
       active = false;
     };
-
   }, [
     roomCode,
     sessionToken,
     role,
     refreshKey,
-    t.network,
   ]);
 
-  return (
+  function retry() {
+    setLoadingResults(true);
 
+    setRefreshKey(previous => previous + 1);
+
+    refresh();
+  }
+
+  const progress =
+    state && state.requiredConfirmationCount > 0
+      ? Math.min(
+          100,
+          (
+            state.confirmedPlayerCount /
+            state.requiredConfirmationCount
+          ) * 100
+        )
+      : 0;
+
+  const requestError = error ?? resultError;
+
+  return (
     <View style={styles.container}>
 
       <Text style={styles.title}>
-        {n.day.toUpperCase()} {result?.round ?? ''}
+        {d.day.toUpperCase()} {result?.round ?? state?.round ?? ''}
       </Text>
 
-      <Text style={styles.sun}>
-        ☀️
-      </Text>
+      <Text style={styles.sun}>☀️</Text>
 
       <Text style={styles.heading}>
-        {n.cityWakes}
+        {d.cityWakes}
       </Text>
 
-      {error && (
-
+      {requestError != null && (
         <View style={styles.card}>
-
           <Text style={styles.error}>
-            {error}
+            {getDayApiErrorMessage(requestError, d)}
           </Text>
 
           <AppButton
-            title={n.retry}
-            onPress={() =>
-              setRefreshKey(
-                previous => previous + 1
-              )
-            }
+            title={d.retry}
+            variant="text"
+            onPress={retry}
           />
-
         </View>
       )}
 
-      {!result && !error && (
-
+      {(loadingResults || !state) && (
         <ActivityIndicator
           size="large"
           color={Colors.gold}
         />
-
       )}
 
       {result && (
-
         <>
-
           <View style={styles.card}>
-
-            {result.eliminatedPlayers.length
-              === 0 ? (
-
+            {result.eliminatedPlayers.length === 0 ? (
               <>
+                <Text style={styles.icon}>🕊️</Text>
 
-                <Text style={styles.resultIcon}>
-                  ✓
-                </Text>
-
-                <Text style={styles.description}>
+                <Text style={styles.success}>
                   {n.nobodyEliminated}
                 </Text>
-
               </>
-
             ) : (
-
               <>
+                <Text style={styles.icon}>💀</Text>
 
-                <Text style={styles.resultIcon}>
-                  🕯️
-                </Text>
-
-                <Text style={styles.description}>
+                <Text style={styles.heading}>
                   {n.eliminatedPlayers}
                 </Text>
 
-                {result.eliminatedPlayers.map(
-                  player => (
+                {result.eliminatedPlayers.map(player => (
+                  <Text
+                    key={player.id}
+                    style={styles.playerName}
+                  >
+                    {player.nickname}
+                  </Text>
+                ))}
 
-                    <Text
-                      key={player.id}
-                      style={styles.playerName}
-                    >
-                      {player.nickname}
-                    </Text>
-                  )
-                )}
-
+                <Text style={styles.description}>
+                  {d.roleRemainsSecret}
+                </Text>
               </>
-
             )}
-
           </View>
 
           {result.silencedPlayer && (
-
             <View style={styles.card}>
+              <Text style={styles.icon}>🤫</Text>
 
-              <Text style={styles.resultIcon}>
-                🤫
+              <Text style={styles.heading}>
+                {d.silenced}
               </Text>
 
               <Text style={styles.playerName}>
                 {result.silencedPlayer.nickname}
               </Text>
 
-              <Text style={styles.warning}>
-
-                {result.silencedPlayer.id
-                  === session?.playerId
-                  ? n.youAreSilenced
-                  : n.silenced}
-
-              </Text>
-
+              {result.silencedPlayer.id ===
+                session?.playerId && (
+                  <Text style={styles.warning}>
+                    {d.youAreSilenced}
+                  </Text>
+                )}
             </View>
-
           )}
 
           {investigation && (
-
-            <View
-              style={[
-                styles.card,
-                {
-                  borderColor:
-                    Colors.civilian,
-                },
-              ]}
-            >
-
-              <Text style={styles.resultIcon}>
-                🔎
-              </Text>
+            <View style={styles.investigationCard}>
+              <Text style={styles.icon}>🔎</Text>
 
               <Text style={styles.heading}>
                 {n.investigation}
@@ -298,58 +254,111 @@ export default function DayResultsView({
               </Text>
 
               <Text
-                style={[
-                  styles.description,
-                  {
-                    color:
-                      investigation.mafia
-                        ? Colors.mafia
-                        : Colors.success,
-                  },
-                ]}
+                style={
+                  investigation.mafia
+                    ? styles.error
+                    : styles.success
+                }
               >
                 {investigation.mafia
                   ? n.isMafia
                   : n.isNotMafia}
               </Text>
-
             </View>
-
           )}
-
-          <Text style={styles.description}>
-            {n.waitingForDiscussion}
-          </Text>
-
         </>
-
       )}
 
+      {state && (
+        <>
+          {!state.alive ? (
+            <View style={styles.card}>
+              <Text style={styles.icon}>👻</Text>
+
+              <Text style={styles.heading}>
+                {d.eliminated}
+              </Text>
+
+              <Text style={styles.description}>
+                {d.eliminatedDescription}
+              </Text>
+            </View>
+          ) : state.confirmed ? (
+            <View style={styles.card}>
+              <Text style={styles.success}>
+                ✓ {d.confirmed}
+              </Text>
+
+              <Text style={styles.description}>
+                {d.waitingForPlayers}
+              </Text>
+            </View>
+          ) : state.canConfirm ? (
+            <AppButton
+              title={
+                submitting
+                  ? d.confirming
+                  : d.continue
+              }
+              disabled={
+                submitting ||
+                loadingResults ||
+                !result ||
+                requestError != null
+              }
+              onPress={() => {
+                void confirmResults();
+              }}
+            />
+          ) : null}
+
+          <View style={styles.card}>
+            <View style={styles.progressHeader}>
+              <Text style={styles.description}>
+                {d.confirmedPlayers}
+              </Text>
+
+              <Text style={styles.success}>
+                {state.confirmedPlayerCount}/
+                {state.requiredConfirmationCount}
+              </Text>
+            </View>
+
+            <View style={styles.track}>
+              <View
+                style={[
+                  styles.fill,
+                  { width: `${progress}%` },
+                ]}
+              />
+            </View>
+          </View>
+        </>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-
   container: {
     flex: 1,
-    gap: 24,
+    gap: 18,
   },
 
   title: {
-    fontSize: 32,
+    fontSize: 30,
     fontWeight: '900',
     color: Colors.gold,
     textAlign: 'center',
   },
 
   sun: {
-    fontSize: 90,
+    fontSize: 85,
     textAlign: 'center',
   },
 
   heading: {
-    fontSize: 25,
+    fontSize: 22,
     fontWeight: '800',
     color: Colors.text,
     textAlign: 'center',
@@ -358,42 +367,78 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: Colors.surface,
     borderRadius: 20,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 24,
+    padding: 20,
+    gap: 12,
     alignItems: 'center',
-    gap: 15,
   },
 
-  resultIcon: {
-    fontSize: 48,
-    color: Colors.success,
+  investigationCard: {
+    backgroundColor: Colors.surface,
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: Colors.civilian,
+    padding: 20,
+    gap: 12,
+    alignItems: 'center',
   },
 
-  description: {
-    fontSize: 16,
-    color: Colors.textSecondary,
-    lineHeight: 25,
-    textAlign: 'center',
+  icon: {
+    fontSize: 45,
   },
 
   playerName: {
     color: Colors.text,
-    fontSize: 22,
-    fontWeight: '800',
+    fontSize: 20,
+    fontWeight: '700',
+  },
+
+  description: {
+    color: Colors.textSecondary,
+    fontSize: 15,
+    lineHeight: 23,
+    textAlign: 'center',
+  },
+
+  success: {
+    color: Colors.success,
+    fontSize: 17,
+    fontWeight: '700',
     textAlign: 'center',
   },
 
   warning: {
     color: Colors.gold,
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: 15,
+    lineHeight: 23,
     textAlign: 'center',
   },
 
   error: {
     color: Colors.error,
-    fontSize: 14,
+    fontSize: 15,
+    fontWeight: '600',
     textAlign: 'center',
+  },
+
+  progressHeader: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+
+  track: {
+    height: 10,
+    width: '100%',
+    backgroundColor: Colors.surfaceLight,
+    borderRadius: 10,
+    overflow: 'hidden',
+  },
+
+  fill: {
+    height: '100%',
+    backgroundColor: Colors.success,
+    borderRadius: 10,
   },
 });

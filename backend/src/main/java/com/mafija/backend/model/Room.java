@@ -3,6 +3,7 @@ package com.mafija.backend.model;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public class Room {
@@ -62,6 +63,21 @@ public class Room {
         return players.size() >= settings.maxPlayers();
     }
 
+    public synchronized boolean isEmpty() {
+        return players.isEmpty();
+    }
+
+    public synchronized Optional<Player> findPlayerByToken(
+            String sessionToken
+    ) {
+        return players.stream()
+                .filter(player ->
+                        player.getSessionToken()
+                                .equals(sessionToken)
+                )
+                .findFirst();
+    }
+
     public synchronized void addPlayer(Player player) {
         if (status != RoomStatus.WAITING) {
             throw new IllegalStateException(
@@ -70,9 +86,29 @@ public class Room {
         }
 
         if (isFull()) {
-            throw new IllegalStateException("Room is full");
+            throw new IllegalStateException(
+                    "Room is full"
+            );
         }
 
         players.add(player);
+    }
+
+    public synchronized void removePlayer(UUID playerId) {
+
+        boolean removed = players.removeIf(
+                player -> player.getId().equals(playerId)
+        );
+
+        if (!removed || players.isEmpty()) {
+            return;
+        }
+
+        boolean hostExists = players.stream()
+                .anyMatch(Player::isHost);
+
+        if (!hostExists) {
+            players.getFirst().setHost(true);
+        }
     }
 }

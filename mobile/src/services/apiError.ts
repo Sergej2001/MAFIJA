@@ -17,6 +17,9 @@ export function getApiErrorMessage(
       case 400:
         return t.invalidRequest;
 
+      case 401:
+        return t.unauthorized;
+
       case 404:
         return t.roomNotFound;
 

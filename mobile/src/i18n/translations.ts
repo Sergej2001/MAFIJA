@@ -10,12 +10,14 @@ export const translations = {
       howToPlay: 'Kako se igra?',
       settings: 'Podešavanja',
     },
+
     common: {
       back: 'Nazad',
       nickname: 'Tvoje ime',
       nicknamePlaceholder: 'Unesi svoje ime',
       comingSoon: 'Uskoro dostupno.',
     },
+
     createRoom: {
       title: 'Kreiraj igru',
       subtitle: 'Podesi pravila svoje partije.',
@@ -28,6 +30,7 @@ export const translations = {
       invalidName: 'Ime mora imati između 2 i 20 karaktera.',
       seconds: 'sekundi',
     },
+
     joinRoom: {
       title: 'Pridruži se igri',
       subtitle: 'Unesi kod koji ti je dao organizator.',
@@ -36,41 +39,58 @@ export const translations = {
       join: 'Pridruži se',
       invalidCode: 'Kod mora sadržati 6 cifara.',
     },
+
     settings: {
       title: 'Podešavanja',
       language: 'Jezik aplikacije',
     },
+
     rules: {
       title: 'Kako se igra?',
       description: 'Otkrij ko je mafija pre nego što bude prekasno.',
     },
+
     lobby: {
-  title: 'Čekaonica',
-  roomCode: 'Kod sobe',
-  shareCode: 'Podeli kod sa prijateljima.',
-  players: 'Igrači',
-  host: 'Organizator',
-  you: 'Ti',
-  emptySlot: 'Slobodno mesto',
-  waiting: 'Čekanje igrača...',
-  waitingForHost: 'Čekanje da organizator pokrene igru.',
-  startGame: 'Pokreni partiju',
-  minPlayers: 'Potrebno je najmanje 4 igrača.',
-  leave: 'Vrati se na početnu',
-  connectionLost: 'Veza sa serverom je prekinuta.',
-  discussion: 'Vreme diskusije',
-  gameMode: 'Režim igre',
-},
-network: {
-  loading: 'Učitavanje...',
-  error: 'Greška',
-  connection: 'Nije moguće povezivanje sa serverom.',
-  roomNotFound: 'Soba nije pronađena.',
-  conflict: 'Soba je puna, igra je počela ili je ime zauzeto.',
-  invalidRequest: 'Proveri unete podatke.',
-  serverError: 'Došlo je do greške na serveru.',
-},
+      title: 'Čekaonica',
+      roomCode: 'Kod sobe',
+      shareCode: 'Podeli kod sa prijateljima.',
+      players: 'Igrači',
+      host: 'Organizator',
+      you: 'Ti',
+      emptySlot: 'Slobodno mesto',
+      waiting: 'Čekanje igrača...',
+      waitingForHost: 'Čekanje da organizator pokrene igru.',
+      startGame: 'Pokreni partiju',
+      minPlayers: 'Potrebno je najmanje 4 igrača.',
+
+      leave: 'Napusti sobu',
+      leaveTitle: 'Napuštanje sobe',
+      leaveConfirmation:
+        'Da li si siguran da želiš da napustiš sobu?',
+      leaveHostConfirmation:
+        'Ako napustiš sobu, drugi igrač će postati organizator. Ako nema drugih igrača, soba će biti obrisana.',
+
+      cancel: 'Odustani',
+      leaving: 'Napuštanje sobe...',
+      share: 'Podeli kod',
+
+      connectionLost: 'Veza sa serverom je prekinuta.',
+      discussion: 'Vreme diskusije',
+      gameMode: 'Režim igre',
+    },
+
+    network: {
+      loading: 'Učitavanje...',
+      error: 'Greška',
+      connection: 'Nije moguće povezivanje sa serverom.',
+      roomNotFound: 'Soba nije pronađena.',
+      conflict: 'Soba je puna, igra je počela ili je ime zauzeto.',
+      invalidRequest: 'Proveri unete podatke.',
+      serverError: 'Došlo je do greške na serveru.',
+      unauthorized: 'Tvoja sesija više nije važeća.',
+    },
   },
+
   en: {
     home: {
       title: 'MAFIA',
@@ -80,12 +100,14 @@ network: {
       howToPlay: 'How to play?',
       settings: 'Settings',
     },
+
     common: {
       back: 'Back',
       nickname: 'Your nickname',
       nicknamePlaceholder: 'Enter your nickname',
       comingSoon: 'Coming soon.',
     },
+
     createRoom: {
       title: 'Create game',
       subtitle: 'Configure your game rules.',
@@ -98,6 +120,7 @@ network: {
       invalidName: 'Nickname must contain 2 to 20 characters.',
       seconds: 'seconds',
     },
+
     joinRoom: {
       title: 'Join game',
       subtitle: 'Enter the code provided by the host.',
@@ -106,39 +129,55 @@ network: {
       join: 'Join room',
       invalidCode: 'Room code must contain 6 digits.',
     },
+
     settings: {
       title: 'Settings',
       language: 'Application language',
     },
+
     rules: {
       title: 'How to play?',
       description: 'Find the mafia before it is too late.',
     },
+
     lobby: {
-  title: 'Lobby',
-  roomCode: 'Room code',
-  shareCode: 'Share the code with your friends.',
-  players: 'Players',
-  host: 'Host',
-  you: 'You',
-  emptySlot: 'Empty slot',
-  waiting: 'Waiting for players...',
-  waitingForHost: 'Waiting for the host to start the game.',
-  startGame: 'Start game',
-  minPlayers: 'At least 4 players are required.',
-  leave: 'Return to home',
-  connectionLost: 'Connection to the server was lost.',
-  discussion: 'Discussion time',
-  gameMode: 'Game mode',
-},
-network: {
-  loading: 'Loading...',
-  error: 'Error',
-  connection: 'Unable to connect to the server.',
-  roomNotFound: 'Room not found.',
-  conflict: 'Room is full, game has started or nickname is taken.',
-  invalidRequest: 'Please check the entered data.',
-  serverError: 'A server error occurred.',
-},
+      title: 'Lobby',
+      roomCode: 'Room code',
+      shareCode: 'Share the code with your friends.',
+      players: 'Players',
+      host: 'Host',
+      you: 'You',
+      emptySlot: 'Empty slot',
+      waiting: 'Waiting for players...',
+      waitingForHost: 'Waiting for the host to start the game.',
+      startGame: 'Start game',
+      minPlayers: 'At least 4 players are required.',
+
+      leave: 'Leave room',
+      leaveTitle: 'Leaving room',
+      leaveConfirmation:
+        'Are you sure you want to leave this room?',
+      leaveHostConfirmation:
+        'If you leave, another player will become the host. If no players remain, the room will be deleted.',
+
+      cancel: 'Cancel',
+      leaving: 'Leaving room...',
+      share: 'Share code',
+
+      connectionLost: 'Connection to the server was lost.',
+      discussion: 'Discussion time',
+      gameMode: 'Game mode',
+    },
+
+    network: {
+      loading: 'Loading...',
+      error: 'Error',
+      connection: 'Unable to connect to the server.',
+      roomNotFound: 'Room not found.',
+      conflict: 'Room is full, game has started or nickname is taken.',
+      invalidRequest: 'Please check the entered data.',
+      serverError: 'A server error occurred.',
+      unauthorized: 'Your session is no longer valid.',
+    },
   },
 } as const;

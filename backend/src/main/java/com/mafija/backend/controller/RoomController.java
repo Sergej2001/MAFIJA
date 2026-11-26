@@ -43,4 +43,17 @@ public class RoomController {
     ) {
         return roomService.getRoom(code);
     }
+
+    @PostMapping("/{code}/leave")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void leaveRoom(
+            @PathVariable String code,
+            @RequestHeader(
+                    value = "X-Session-Token",
+                    required = false
+            )
+            String sessionToken
+    ) {
+        roomService.leaveRoom(code, sessionToken);
+    }
 }

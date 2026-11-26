@@ -190,4 +190,147 @@ class RoomServiceTest {
         assertEquals(created.room().code(), room.code());
         assertEquals(1, room.players().size());
     }
+    @Test
+void shouldGenerateUniqueSessionTokens() {
+    var created = roomService.createRoom(validRequest());
+
+    var joined = roomService.joinRoom(
+            created.room().code(),
+            new JoinRoomRequest("Nikola")
+    );
+
+    assertNotNull(created.sessionToken());
+    assertFalse(created.sessionToken().isBlank());
+
+    assertNotEquals(
+            created.sessionToken(),
+            joined.sessionToken()
+    );
+}
+
+@Test
+void shouldAllowPlayerToLeaveRoom() {
+    var created = roomService.createRoom(validRequest());
+
+    String code = created.room().code();
+
+    var joined = roomService.joinRoom(
+            code,
+            new JoinRoomRequest("Nikola")
+    );
+
+    roomService.leaveRoom(
+            code,
+            joined.sessionToken()
+    );
+
+    var room = roomService.getRoom(code);
+
+    assertEquals(1, room.players().size());
+    assertEquals(
+            "Marko",
+            room.players().getFirst().nickname()
+    );
+}
+
+@Test
+void shouldTransferHostWhenHostLeaves() {
+    var created = roomService.createRoom(validRequest());
+
+    String code = created.room().code();
+
+    roomService.joinRoom(
+            code,
+            new JoinRoomRequest("Nikola")
+    );
+
+    roomService.joinRoom(
+            code,
+            new JoinRoomRequest("Ana")
+    );
+
+    roomService.leaveRoom(
+            code,
+            created.sessionToken()
+    );
+
+    var room = roomService.getRoom(code);
+
+    assertEquals(2, room.players().size());
+    assertEquals(
+            "Nikola",
+            room.players().getFirst().nickname()
+    );
+    assertTrue(
+            room.players().getFirst().host()
+    );
+    assertFalse(
+            room.players().getLast().host()
+    );
+}
+
+@Test
+void shouldDeleteRoomWhenLastPlayerLeaves() {
+    var created = roomService.createRoom(validRequest());
+
+    String code = created.room().code();
+
+    roomService.leaveRoom(
+            code,
+            created.sessionToken()
+    );
+
+    var exception = assertThrows(
+            ResponseStatusException.class,
+            () -> roomService.getRoom(code)
+    );
+
+    assertEquals(
+            404,
+            exception.getStatusCode().value()
+    );
+}
+
+@Test
+void shouldRejectInvalidSessionToken() {
+    var created = roomService.createRoom(validRequest());
+
+    var exception = assertThrows(
+            ResponseStatusException.class,
+            () -> roomService.leaveRoom(
+                    created.room().code(),
+                    "invalid-token"
+            )
+    );
+
+    assertEquals(
+            401,
+            exception.getStatusCode().value()
+    );
+
+    assertEquals(
+            1,
+            roomService.getRoom(
+                    created.room().code()
+            ).players().size()
+    );
+}
+
+@Test
+void shouldRejectMissingSessionToken() {
+    var created = roomService.createRoom(validRequest());
+
+    var exception = assertThrows(
+            ResponseStatusException.class,
+            () -> roomService.leaveRoom(
+                    created.room().code(),
+                    null
+            )
+    );
+
+    assertEquals(
+            401,
+            exception.getStatusCode().value()
+    );
+}
 }

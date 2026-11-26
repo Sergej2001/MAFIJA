@@ -45,7 +45,9 @@ async function request<T>(
     );
 
     if (!response.ok) {
-      const error = await response.json().catch(() => null);
+      const error = await response
+        .json()
+        .catch(() => null);
 
       throw new ApiError(
         response.status,
@@ -53,6 +55,10 @@ async function request<T>(
           error?.message ||
           `HTTP ${response.status}`
       );
+    }
+
+    if (response.status === 204) {
+      return undefined as T;
     }
 
     return (await response.json()) as T;
@@ -69,7 +75,10 @@ export const roomService = {
     });
   },
 
-  joinRoom(code: string, data: JoinRoomRequest) {
+  joinRoom(
+    code: string,
+    data: JoinRoomRequest
+  ) {
     return request<RoomSession>(
       `/rooms/${code}/join`,
       {
@@ -81,5 +90,20 @@ export const roomService = {
 
   getRoom(code: string) {
     return request<Room>(`/rooms/${code}`);
+  },
+
+  leaveRoom(
+    code: string,
+    sessionToken: string
+  ) {
+    return request<void>(
+      `/rooms/${code}/leave`,
+      {
+        method: 'POST',
+        headers: {
+          'X-Session-Token': sessionToken,
+        },
+      }
+    );
   },
 };

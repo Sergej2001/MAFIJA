@@ -28,6 +28,7 @@ export interface Room {
 
 export interface RoomSession {
   playerId: string;
+  sessionToken: string;
   room: Room;
 }
 

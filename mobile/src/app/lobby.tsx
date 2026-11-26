@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import {
   View,
   Text,
@@ -15,20 +17,27 @@ import { AppButton } from '../components/ui/AppButton';
 import { useRoom } from '../stores/RoomContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useRoomPolling } from '../hooks/useRoomPolling';
+import {
+  ApiError,
+  roomService,
+} from '../services/roomService';
+import { getApiErrorMessage } from '../services/apiError';
 
 export default function LobbyScreen() {
   const router = useRouter();
 
   const { session, clearSession } = useRoom();
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
 
   const { connectionError } = useRoomPolling();
+
+  const [leaving, setLeaving] = useState(false);
 
   if (!session) {
     return <Redirect href="/" />;
   }
 
-  const { room, playerId } = session;
+  const { room, playerId, sessionToken } = session;
 
   const currentPlayer = room.players.find(
     (player) => player.id === playerId
@@ -39,11 +48,13 @@ export default function LobbyScreen() {
   const canStart =
     room.players.length >= 4 &&
     room.status === 'WAITING' &&
-    !connectionError;
+    !connectionError &&
+    !leaving;
 
   const emptySlots = Math.max(
     0,
-    room.settings.maxPlayers - room.players.length
+    room.settings.maxPlayers -
+      room.players.length
   );
 
   async function shareRoomCode() {
@@ -59,22 +70,60 @@ export default function LobbyScreen() {
     }
   }
 
-  function handleReturnHome() {
+  function returnHome() {
+    clearSession();
+    router.replace('/');
+  }
+
+  async function leaveRoom() {
+    if (leaving) return;
+
+    setLeaving(true);
+
+    try {
+      await roomService.leaveRoom(
+        room.code,
+        sessionToken
+      );
+
+      returnHome();
+    } catch (error) {
+      if (
+        error instanceof ApiError &&
+        (error.status === 404 ||
+          error.status === 401)
+      ) {
+        returnHome();
+        return;
+      }
+
+      Alert.alert(
+        t.network.error,
+        getApiErrorMessage(error, t.network)
+      );
+    } finally {
+      setLeaving(false);
+    }
+  }
+
+  function handleLeaveRoom() {
+    if (leaving) return;
+
     Alert.alert(
-      t.lobby.leave,
-      language === 'sr'
-        ? 'Za sada ćeš ostati u listi igrača na serveru. Pravo napuštanje sobe još nije implementirano.'
-        : 'You will remain in the server player list. Leaving rooms is not implemented yet.',
+      t.lobby.leaveTitle,
+      isHost
+        ? t.lobby.leaveHostConfirmation
+        : t.lobby.leaveConfirmation,
       [
         {
-          text: language === 'sr' ? 'Odustani' : 'Cancel',
+          text: t.lobby.cancel,
           style: 'cancel',
         },
         {
           text: t.lobby.leave,
+          style: 'destructive',
           onPress: () => {
-            clearSession();
-            router.replace('/');
+            void leaveRoom();
           },
         },
       ]
@@ -110,13 +159,10 @@ export default function LobbyScreen() {
           </Text>
 
           <AppButton
-            title={
-              language === 'sr'
-                ? 'Podeli kod'
-                : 'Share code'
-            }
+            title={t.lobby.share}
             variant="text"
             onPress={shareRoomCode}
+            disabled={leaving}
           />
         </View>
 
@@ -167,7 +213,9 @@ export default function LobbyScreen() {
                 )}
               </View>
 
-              <Text style={styles.joined}>✓</Text>
+              <Text style={styles.joined}>
+                ✓
+              </Text>
             </View>
           ))}
 
@@ -231,9 +279,14 @@ export default function LobbyScreen() {
         )}
 
         <AppButton
-          title={t.lobby.leave}
+          title={
+            leaving
+              ? t.lobby.leaving
+              : t.lobby.leave
+          }
           variant="text"
-          onPress={handleReturnHome}
+          onPress={handleLeaveRoom}
+          disabled={leaving}
         />
       </ScrollView>
     </SafeAreaView>

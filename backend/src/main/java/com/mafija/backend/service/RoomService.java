@@ -37,6 +37,16 @@ public class RoomService {
                 request.discussionTime()
         );
 
+        if (request.maxPlayers() < 4 ||
+                request.maxPlayers() > 20 ||
+                request.gameMode() == null) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid room settings"
+            );
+        }
+
         Player host = new Player(nickname, true);
 
         RoomSettings settings = new RoomSettings(
@@ -58,6 +68,7 @@ public class RoomService {
             if (roomRepository.save(room)) {
                 return new RoomSessionResponse(
                         host.getId(),
+                        host.getSessionToken(),
                         RoomResponse.from(room)
                 );
             }
@@ -80,6 +91,8 @@ public class RoomService {
         );
 
         synchronized (room) {
+
+            verifyRoomExists(room);
 
             if (room.getStatus() != RoomStatus.WAITING) {
                 throw new ResponseStatusException(
@@ -118,6 +131,7 @@ public class RoomService {
 
             return new RoomSessionResponse(
                     player.getId(),
+                    player.getSessionToken(),
                     RoomResponse.from(room)
             );
         }
@@ -127,7 +141,74 @@ public class RoomService {
         Room room = findRoom(code);
 
         synchronized (room) {
+            verifyRoomExists(room);
             return RoomResponse.from(room);
+        }
+    }
+
+    public void leaveRoom(
+            String code,
+            String sessionToken
+    ) {
+        Room room = findRoom(code);
+
+        synchronized (room) {
+
+            verifyRoomExists(room);
+
+            Player player = authenticatePlayer(
+                    room,
+                    sessionToken
+            );
+
+            if (room.getStatus() != RoomStatus.WAITING) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Cannot leave an active game"
+                );
+            }
+
+            room.removePlayer(player.getId());
+
+            if (room.isEmpty()) {
+                roomRepository.deleteByCode(code);
+            }
+        }
+    }
+
+    private Player authenticatePlayer(
+            Room room,
+            String sessionToken
+    ) {
+        if (sessionToken == null ||
+                sessionToken.isBlank()) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Missing session token"
+            );
+        }
+
+        return room.findPlayerByToken(sessionToken)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.UNAUTHORIZED,
+                                "Invalid session token"
+                        )
+                );
+    }
+
+    private void verifyRoomExists(Room room) {
+        boolean exists = roomRepository
+                .findByCode(room.getCode())
+                .filter(current -> current == room)
+                .isPresent();
+
+        if (!exists) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Room not found"
+            );
         }
     }
 

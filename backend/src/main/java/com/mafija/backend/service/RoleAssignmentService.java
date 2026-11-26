@@ -81,7 +81,7 @@ public class RoleAssignmentService {
 
     private int calculateMafiaCount(int playerCount) {
 
-        if (playerCount < 6) {
+        if (playerCount < 7) {
             return 1;
         }
 

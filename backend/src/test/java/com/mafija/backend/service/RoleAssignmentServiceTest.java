@@ -74,11 +74,11 @@ class RoleAssignmentServiceTest {
                 .filter(role -> role == Role.MAFIOSO)
                 .count());
 
-        assertEquals(1L, roles.stream()
+        assertEquals(0L, roles.stream()
                 .filter(role -> role == Role.SILENCER)
                 .count());
 
-        assertEquals(2L, roles.stream()
+        assertEquals(3L, roles.stream()
                 .filter(role -> role == Role.CIVILIAN)
                 .count());
 
@@ -89,6 +89,37 @@ class RoleAssignmentServiceTest {
         assertEquals(1L, roles.stream()
                 .filter(role -> role == Role.DETECTIVE)
                 .count());
+    }
+
+    @Test
+    void shouldGenerateClassicRolesForSixPlayers() {
+
+        var roles = service.generateRoles(
+                6,
+                GameMode.CLASSIC
+        );
+
+        assertEquals(6, roles.size());
+
+        assertEquals(
+                1L,
+                roles.stream()
+                        .filter(Role::isMafia)
+                        .count()
+        );
+
+        assertEquals(
+                3L,
+                roles.stream()
+                        .filter(role ->
+                                role == Role.CIVILIAN)
+                        .count()
+        );
+
+        assertTrue(roles.contains(Role.DOCTOR));
+        assertTrue(roles.contains(Role.DETECTIVE));
+
+        assertFalse(roles.contains(Role.SILENCER));
     }
 
     @Test
@@ -107,7 +138,7 @@ class RoleAssignmentServiceTest {
     void shouldIncludeSilencerWhenTwoMafiaExist() {
 
         var roles = service.generateRoles(
-                6,
+                7,
                 GameMode.EXTENDED
         );
 
@@ -125,19 +156,49 @@ class RoleAssignmentServiceTest {
     @Test
     void shouldNotIncludeSilencerWithOnlyOneMafia() {
 
-        var roles = service.generateRoles(
-                5,
-                GameMode.EXTENDED
-        );
+        for (int count = 4; count <= 6; count++) {
 
-        assertFalse(roles.contains(Role.SILENCER));
+            var roles = service.generateRoles(
+                    count,
+                    GameMode.EXTENDED
+            );
 
-        assertEquals(
-                1L,
-                roles.stream()
-                        .filter(Role::isMafia)
-                        .count()
-        );
+            assertFalse(roles.contains(Role.SILENCER));
+
+            assertEquals(
+                    1L,
+                    roles.stream()
+                            .filter(Role::isMafia)
+                            .count()
+            );
+        }
+    }
+
+    @Test
+    void shouldGenerateTwoMafiaForSevenPlayers() {
+
+        for (GameMode mode : GameMode.values()) {
+
+            var roles = service.generateRoles(
+                    7,
+                    mode
+            );
+
+            assertEquals(
+                    2L,
+                    roles.stream()
+                            .filter(Role::isMafia)
+                            .count()
+            );
+
+            assertEquals(
+                    3L,
+                    roles.stream()
+                            .filter(role ->
+                                    role == Role.CIVILIAN)
+                            .count()
+            );
+        }
     }
 
     @Test
@@ -266,7 +327,7 @@ class RoleAssignmentServiceTest {
                 );
 
                 int expectedMafiaCount =
-                        count < 6 ? 1 :
+                        count < 7 ? 1 :
                         count < 11 ? 2 :
                         count < 15 ? 3 :
                         count < 19 ? 4 : 5;

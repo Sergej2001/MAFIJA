@@ -3,9 +3,11 @@ package com.mafija.backend;
 import com.mafija.backend.model.*;
 import com.mafija.backend.repository.RoomRepository;
 import com.mafija.backend.service.DayPhaseService;
+import com.mafija.backend.service.GameScheduler;
 import com.mafija.backend.service.ParallelNightActionService;
 import com.mafija.backend.service.ParallelNightResolutionService;
 import com.mafija.backend.support.ParallelNightFixture;
+import com.mafija.backend.websocket.RoomWebSocketHandler;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,6 +56,7 @@ class ExpandedReleaseIntegrationTest {
     @Autowired ParallelNightActionService actions;
     @Autowired ParallelNightResolutionService resolution;
     @Autowired DayPhaseService day;
+    @Autowired RoomWebSocketHandler webSocketHandler;
     @LocalServerPort int port;
     @Autowired WebApplicationContext context;
     private final ObjectMapper json = new ObjectMapper();
@@ -248,6 +251,82 @@ class ExpandedReleaseIntegrationTest {
         assertFalse(revived.read("/my-role", 0).has("executionerTargetId"));
         revived.next(4);
         assertEquals(NIGHT, revived.game().getPhase());
+    }
+
+    @Test
+    void silencerReceivesPrivateTransformationNoticeAfterNightElimination() throws Exception {
+        var f = new Game(List.of(SILENCER, MAFIOSO, SHERIFF, CIVILIAN, CIVILIAN, CIVILIAN));
+        f.start(null);
+        assertFalse(f.read("/my-role", 0).has("lifecycleNotice"));
+        f.choose(new Choice(2, "SHERIFF_ATTACK", 1));
+        verifySilencerTransformation(f, DAY_RESULTS);
+
+        f.next(null);
+        assertEquals(NIGHT, f.game().getPhase());
+        var actions = f.read("/night", 0).path("actions");
+        assertEquals(1, actions.size());
+        assertEquals("MAFIA_KILL", actions.get(0).path("actionType").asText());
+        f.tick();
+        assertFalse(f.read("/session", 0).path("privateRole").has("lifecycleNotice"));
+
+        f.next(0);
+        assertEquals(GAME_OVER, f.game().getPhase());
+        UUID firstGame = f.game().getGameId();
+        f.reset();
+        f.start(null);
+        assertNotEquals(firstGame, f.game().getGameId());
+        f.tick();
+        assertEquals(SILENCER, f.role(0));
+        assertFalse(f.read("/session", 0).path("privateRole").has("lifecycleNotice"));
+    }
+
+    @Test
+    void silencerReceivesPrivateTransformationNoticeAfterDaytimeElimination() throws Exception {
+        var f = new Game(List.of(SILENCER, MAFIOSO, DETECTIVE, CIVILIAN, CIVILIAN));
+        f.start(null);
+        f.tick();
+        f.tick();
+        f.tick();
+        f.vote(2, 1);
+        verifySilencerTransformation(f, VOTE_RESULTS);
+        f.tick();
+        assertEquals(NIGHT, f.game().getPhase());
+        assertFalse(f.read("/session", 0).path("privateRole").has("lifecycleNotice"));
+        f.tick();
+        f.tick();
+        f.tick();
+        f.tick();
+        assertEquals(VOTE_RESULTS, f.game().getPhase());
+        assertFalse(f.read("/session", 0).path("privateRole").has("lifecycleNotice"));
+    }
+
+    private void verifySilencerTransformation(Game f, GamePhase results) throws Exception {
+        try (var socket = new RoomSocket(f)) {
+            assertEquals("ROOM_UPDATED", socket.messages.poll(2, TimeUnit.SECONDS));
+            var scheduler = new GameScheduler(actions, resolution, day, webSocketHandler, repository);
+            scheduler.registerRoom(f.room);
+            f.clock.advanceTo(results == DAY_RESULTS ? f.night().getDeadline() : f.game().getDayState().getDeadline());
+            scheduler.processGames();
+            assertEquals("ROOM_UPDATED", socket.messages.poll(2, TimeUnit.SECONDS));
+            assertEquals(results, f.game().getPhase());
+        }
+
+        var card = f.read("/my-role", 0);
+        var notice = card.path("lifecycleNotice");
+        assertEquals("MAFIOSO", card.path("role").asText());
+        assertTrue(card.path("partnerId").isNull());
+        assertTrue(notice.path("silencerTransformed").asBoolean());
+        assertFalse(notice.path("transformed").asBoolean());
+        assertEquals(results.name(), notice.path("phase").asText());
+        assertEquals(f.game().getRound(), notice.path("round").asInt());
+        assertEquals(notice, f.read("/session", 0).path("privateRole").path("lifecycleNotice"));
+        for (int other = 1; other < f.roles.size(); other++) {
+            assertFalse(f.read("/session", other).path("privateRole").has("lifecycleNotice"));
+        }
+        var phaseResult = f.read(results == DAY_RESULTS ? "/night/result" : "/day/vote-result", 2);
+        assertNull(phaseResult.findValue("lifecycleNotice"));
+        assertNull(phaseResult.findValue("silencerTransformed"));
+        f.assertPublicRoom();
     }
 
     @Test
@@ -590,6 +669,8 @@ class ExpandedReleaseIntegrationTest {
             var payload = json.readTree(response.getContentAsString());
             assertNoInternalFields(payload);
             assertFalse(payload.has("privateRole"));
+            assertNull(payload.findValue("lifecycleNotice"));
+            assertNull(payload.findValue("silencerTransformed"));
             for (var player : payload.path("players")) {
                 assertEquals(Set.of("id", "nickname", "host", "alive"), player.properties().stream()
                         .map(Map.Entry::getKey).collect(java.util.stream.Collectors.toSet()));

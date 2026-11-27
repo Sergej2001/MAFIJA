@@ -37,7 +37,14 @@ public class GameState {
     private UUID mimicTargetId;
     private boolean mimicTargetLocked;
     private LifeEvent mimicDeathInherited;
-    private record Transformation(int round, GamePhase phase) {}
+    private record Transformation(int round, GamePhase phase) {
+        boolean visibleDuring(int currentRound, GamePhase currentPhase) {
+            return round == currentRound && (
+                    (phase == GamePhase.NIGHT && currentPhase == GamePhase.DAY_RESULTS)
+                    || (phase == GamePhase.VOTING && currentPhase == GamePhase.VOTE_RESULTS));
+        }
+    }
+    private final Map<UUID, Transformation> silencerTransformations = new HashMap<>();
     private Transformation mimicTransformation;
     private final List<LifeEvent> lifeEvents = new ArrayList<>();
     private final Map<UUID, LifeEvent> lastDeaths = new HashMap<>();
@@ -246,9 +253,13 @@ public class GameState {
     }
 
     public synchronized boolean hasMimicNotice(UUID id) {
-        if (!id.equals(mimicId) || mimicTransformation == null || mimicTransformation.round() != round) return false;
-        return (phase == GamePhase.DAY_RESULTS && mimicTransformation.phase() == GamePhase.NIGHT)
-                || (phase == GamePhase.VOTE_RESULTS && mimicTransformation.phase() == GamePhase.VOTING);
+        return id.equals(mimicId) && mimicTransformation != null
+                && mimicTransformation.visibleDuring(round, phase);
+    }
+
+    public synchronized boolean hasSilencerTransformationNotice(UUID id) {
+        Transformation transformation = silencerTransformations.get(id);
+        return transformation != null && transformation.visibleDuring(round, phase);
     }
 
     public synchronized boolean hasRevivedNotice(UUID id) {
@@ -674,6 +685,7 @@ public class GameState {
             if (entry.getValue() == Role.SILENCER) {
 
                 entry.setValue(Role.MAFIOSO);
+                silencerTransformations.put(entry.getKey(), new Transformation(round, phase));
 
                 changed = true;
             }

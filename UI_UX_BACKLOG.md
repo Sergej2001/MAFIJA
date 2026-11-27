@@ -1,0 +1,11 @@
+# UI/UX backlog za v0.4.0-alpha
+
+Primedbe sa pojedinačnog praktičnog testiranja v0.2.0-alpha na iPhone-u.
+
+1. **Privatni istražni nalazi.** Istorija je na neočekivanom mestu i teško se pregleda. Razmotriti poseban odeljak „Moji nalazi“.
+2. **Završni prikaz uloga.** Ako se uloga igrača nije promenila, prikazati je jednom. Ako se promenila, jasno prikazati početnu ulogu, konačnu ulogu i transformaciju između njih.
+3. **Privatna kartica uloge.** Redizajnirati celu karticu „Prikaži moju ulogu“.
+4. **Kontrast jutarnjih kartica.** Povećati kontrast kartica u odnosu na bledocrvenkastu pozadinu.
+5. **Stanje sposobnosti.** Učiniti dostupne i potrošene sposobnosti vidljivijim i vizuelno ih odvojiti od opisa uloge.
+6. **Transformacije uloga.** U privatnom obaveštenju pregledno prikazati novu ulogu, tim, sposobnosti i cilj, naročito kod Mimica.
+7. **Privatna obaveštenja.** Istaknuti obaveštenja o blokiranim sposobnostima i unaprediti vizuelnu hijerarhiju svih važnih privatnih obaveštenja.

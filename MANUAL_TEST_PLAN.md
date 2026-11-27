@@ -61,7 +61,7 @@ python3 backend/scripts/simulate_role_testing.py --room "$ROOM" \
 | Doktor | CLI `DOCTOR`, botovi `MAFIOSO DETECTIVE CIVILIAN CIVILIAN` | Promeni metu sa sebe na drugog živog igrača, potvrdi i proveri sačuvani izbor posle povratka. Ishod napada zavisi od botove mete. |
 | Detektiv | `01-cleaner-detective.json` i `02-framer-detective.json` | Istraži `Partner` u 01, a `Civil` u 02. Prvi nalaz je negativan, drugi je pozitivan. |
 | Telohranitelj | CLI `BODYGUARD`, botovi `MAFIOSO DETECTIVE CIVILIAN CIVILIAN` | Izaberi drugog živog igrača. Tebe nema na listi meta. Ako napad pogodi tvoju metu i ranije zaštite izostanu, jutro prikazuje žrtvu Telohranitelja i preživljavanje mete. Determinističku žrtvu potvrdi i kroz scenario 23 kao Serijski ubica. |
-| Gradonačelnik | CLI `MAYOR`, botovi `MAFIOSO DETECTIVE DOCTOR CIVILIAN CIVILIAN` | Proveri jedan doprinos preskakanju diskusije i dva glasa uz svoju metu u rezultatu eliminacionog glasanja. Ako bot glasa za istu metu, zbir uključuje i njegov glas. |
+| Gradonačelnik | `backend/scripts/manual_test_scenarios/mayor-double-vote.json`, 4 igrača | Proveri da je Gradonačelnik živ prvog jutra. U prvom eliminacionom glasanju glasaj za `Mafia`. U rezultatu očekuj tačno dva glasa uz `Mafia`. |
 | Novinar | `04-journalist-same-team.json` i `05-journalist-different-teams.json` | U 04 izaberi `Civil` i `Doctor`, u 05 `Mafia` i `Civil`. Proveri 0/2 → 1/2 → 2/2, promenu para i potvrdu. Nalaz kaže samo isti ili različiti timovi. |
 | Tamničar | `11-mutual-blocks.json`, zatim `17-locked-runoff.json` | U 11 zatvori `Hypnotist`; nema mafijaškog napada. U 17 zatvori `Cleaner`; dodatni krug ima samo `Civil A` i `Civil B`, a posle povratka tvoj sačuvani izbor je zaključan. |
 | Šerif | `19-sheriff-correct.json` i `20-sheriff-penalty.json` | U 19 napadni `Mafia`. U 20 izaberi `Civil`. U prvom strada mafijaš, u drugom Šerif uprkos zaštiti. Proveri dugme za preskakanje pre konačnog izbora. |
@@ -70,6 +70,23 @@ python3 backend/scripts/simulate_role_testing.py --room "$ROOM" \
 | Serijski ubica | `23-shared-target-bodyguard.json`, `24-serial-shield.json` i `25-doctor-saves-shield.json` | U 23 napadni `Civil`. Telohranitelj strada jednom. U 24 ostavi izbor prazan i proveri privatnu poruku o potrošenom štitu i karticu posle hladnog starta. U 25 nema poruke, štit je dostupan. |
 | Dželat | `29-executioner-day-win.json` i `33-executioner-reconnect-rematch.json` | U 29 proveri tajnu metu i posebnu pobedu pri njenom izglasavanju. U 33 ujutru proveri privatnu transformaciju u Ludu, pobedu nakon izglasavanja i svežu ulogu/cilj u revanšu. |
 | Mimic | `40-mimic-inherits-town.json`, `41-mimic-inherits-mafia.json` i `43-mimic-revives-original.json` | Izaberi `Target`. Kartica se menja u Doktora, Mafijaša ili Sveštenika prema postavi. Samo posle ulaska u mafiju dobijaš saigrače. U 43 oživi prvobitnog Sveštenika kao Civila. |
+
+## Kratka provera Gradonačelnika
+
+U novoj sobi sa četiri mesta pokreni sledeću postavu:
+
+```sh
+cd ~/Documents/MAFIJA
+ROOM=123456
+python3 backend/scripts/simulate_role_testing.py --room "$ROOM" \
+  --config backend/scripts/manual_test_scenarios/mayor-double-vote.json
+```
+
+Zameni primer stvarnim kodom sobe, pokreni partiju i potvrdi jutarnje rezultate.
+Mafija preskače prvi napad, tako da Gradonačelnik dolazi živ do diskusije.
+U prvom eliminacionom glasanju Detektiv preskače glasanje, dok druga
+dva bota daju po jedan glas različitim igračima. Glasaj za `Mafia`
+i na ekranu rezultata proveri da je eliminisana sa tačno dva glasa.
 
 ## Oba dodatna kruga sa telefona
 
@@ -161,14 +178,26 @@ EXPO_PUBLIC_API_URL="http://${LAN_IP}:8080/api" npx expo start --lan --port 8081
 
 Odigraj jednu celu partiju u **CLASSIC** sa najmanje četiri igrača. U revanšu izaberi **EXTENDED** dok je soba u lobiju. Ako je dostupno 8 ili više ljudi, prošireni režim može dodeliti Kurvu i Telohranitelja, od 10 i Ludu, a od 11 i Gradonačelnika. Proveri većinsko preskakanje diskusije, privatne kartice, jutarnje i izborne faze, jedan planirani prekid Wi-Fi veze i kraj obe partije. Proširene razvojne uloge testiraju se u izolovanom profilu.
 
-## Evidencija
+## Evidencija pojedinačnog prolaza na iPhone-u
 
-| Oblast | iPhone | Android | Beleška |
-|---|---|---|---|
-| Svih 19 privatnih kartica i akcije po postavama | Na čekanju | Na čekanju | |
-| Srpski i engleski | Na čekanju | Na čekanju | |
-| Dodatni krugovi i ponovno povezivanje | Na čekanju | Na čekanju | |
-| Privatne poruke, transformacija i oživljavanje | Na čekanju | Na čekanju | |
-| Hladni start i prekid Wi-Fi veze kroz faze | Na čekanju | Na čekanju | |
-| Revanš sa botovima | Na čekanju | Na čekanju | |
-| Grupna CLASSIC i EXTENDED partija | Na čekanju | Na čekanju | |
+Svih **25 od 25** planiranih pojedinačnih testnih blokova prošlo je
+na iPhone-u. Gradonačelnik je u prvom prolazu više puta eliminisan pre
+glasanja. Naknadna praktična provera potvrdila je njegov dvostruki glas.
+
+U prvom prolazu zabeležena su dva nedostatka. Jutarnji rezultat koristio
+je jedninu i za više eliminisanih, a pri prelasku Kurve u Mafijaša
+nedostajala je privatna poruka. Obe ispravke su implementirane, a njihove
+ciljane praktične regresione provere ostaju na čekanju.
+
+| Oblast | Rezultat |
+|---|---|
+| Pojedinačni prolaz na iPhone-u | 25/25 prošlo, uključujući dvostruki glas Gradonačelnika. |
+| Kurva posle eliminacije partnera | Na iPhone-u su potvrđeni prelazak u Mafijaša i gubitak ućutkivanja. U testiranoj verziji nedostajalo je privatno obaveštenje. |
+| Praktična regresija jutarnjih rezultata i Kurvine privatne poruke | Na čekanju. |
+| Pojedinačni prolaz na Android uređaju | Na čekanju. |
+| Grupna CLASSIC i EXTENDED partija sa stvarnim igračima | Na čekanju. |
+
+## Ciljana provera ispravki za v0.2.0-alpha
+
+- Na jutarnjem ekranu proveri tekst za nula, jednog i više eliminisanih na srpskom i engleskom. Za nula eliminisanih prikazuje se samo poruka da niko nije eliminisan.
+- Kao Kurva proveri privatnu poruku nakon noćne i nakon dnevne eliminacije mafijaškog partnera. Ponovo otvori aplikaciju dok traje ista faza rezultata. Poruka treba da bude dostupna na istoj sesiji i da nestane u sledećoj fazi. U narednoj rundi i revanšu ne treba ponovo da se pojavi. U odvojenoj sesiji proveri da drugi igrač ne vidi poruku.

@@ -2,7 +2,7 @@
 
 MAFIJA is a mobile social deduction game for 4–20 players. Each player joins on their own phone, and the app runs the game in place of a human narrator.
 
-**Status: alpha.** The project has been tried with a real group and has automated tests for the current game flow. All 12 practical checks with the development simulator passed on iPhone. Android device checks are pending.
+**Status: alpha.** All 25 planned individual iPhone test blocks for v0.2 passed, including the Mayor’s double vote. Android, group play and device regression checks for the two fixes are pending.
 
 ## Opseg izdanja v0.2.0-alpha
 
@@ -278,13 +278,24 @@ cd backend
 ./mvnw -Dtest=ExpandedReleaseIntegrationTest test
 ```
 
+Prošlo je 520 backend i 22 frontend testa, kao i 51 razvojni i 12
+standardnih HTTP scenarija. Proširena matrica ima
+13 testova, uključujući oba toka Kurvine transformacije. Zasebna HTTP
+provera potvrdila je da Gradonačelnik preživljava prvu noć u novoj
+postavi i daje dva glasa izabranoj meti. TypeScript, ESLint, Expo export
+za iOS, Android i web i `git diff --check` su prošli.
+
 ### Rezultat praktičnog testiranja
 
-Na iPhone-u je prošlo svih **12 od 12** provera sa razvojnim simulatorom.
-Proverene su sve četiri nove uloge, izbor i promena meta, privatni nalazi,
-izvršavanje obe mafijaške akcije, ponovno otvaranje aplikacije, privremeni
-prekid Wi-Fi veze i revanš bez dupliranja botova ili prenosa starih nalaza.
-Praktična provera na Android uređaju je još u planu. Novije uloge Hipnotizera i Tamničara proverene su kroz razvojne HTTP scenarije. Provera preostalih uloga i privatnih obaveštenja na uređajima je deo završnog integracionog testiranja svih 19 uloga.
+Na iPhone-u je prošlo svih **25 od 25** pojedinačnih blokova, uključujući
+naknadnu praktičnu proveru Gradonačelnikovog dvostrukog glasa.
+Android i grupna partija sa stvarnim igračima ostaju otvoreni.
+
+Jutarnji rezultat prikazuje poruku o tajnosti uloge u jednini ili
+množini, prema broju eliminisanih. Kurva po prelasku u Mafijaša dobija
+privatno obaveštenje u jutarnjim rezultatima ili rezultatima glasanja.
+Poruka je dostupna pri ponovnom povezivanju tokom iste faze rezultata.
+Ciljane provere obe ispravke na telefonu su u planu praktičnog testiranja.
 
 ## Current limitations
 
@@ -292,6 +303,18 @@ Praktična provera na Android uređaju je još u planu. Novije uloge Hipnotizera
 - Local play requires network access to the development backend. Production hosting and persistent room storage are still planned.
 - Secure session restoration depends on the room still existing. Reopening the app and temporary Wi-Fi loss were tested on iPhone with bots. Android device checks and dedicated foreground timer resynchronization checks are pending.
 
+
+### Plan za v0.3.0-alpha
+
+Dodati opciju **Napusti sobu**. Pre implementacije definisati posledice
+dobrovoljnog izlaska iz aktivne partije po status igrača, već prihvaćene
+akcije i glasove, raspoložive sposobnosti, ciljeve i transformacije uloga,
+obračun pobednika i prenos domaćinstva. Definisati i kako sesija razlikuje
+dobrovoljni izlazak od privremenog prekida veze.
+
+### Plan za v0.4.0-alpha
+
+Primedbe sa praktičnog testiranja su u [UI/UX backlogu](UI_UX_BACKLOG.md).
 
 ### Plan pripreme javne infrastrukture
 

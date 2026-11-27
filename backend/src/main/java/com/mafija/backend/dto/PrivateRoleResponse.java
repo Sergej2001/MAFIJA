@@ -22,5 +22,6 @@ public record PrivateRoleResponse(
         @JsonInclude(JsonInclude.Include.NON_EMPTY) List<Role> reportRoles
 ) {
     public record LifecycleNotice(int round, com.mafija.backend.model.GamePhase phase,
-                                  boolean revived, boolean revivedSomeone, boolean transformed) {}
+                                  boolean revived, boolean revivedSomeone, boolean transformed,
+                                  @JsonInclude(JsonInclude.Include.NON_DEFAULT) boolean silencerTransformed) {}
 }

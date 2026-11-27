@@ -172,6 +172,7 @@ public class GameService {
         boolean revived = gameState.hasRevivedNotice(id);
         boolean revivedSomeone = gameState.hasPriestNotice(id);
         boolean transformed = gameState.hasMimicNotice(id);
+        boolean silencerTransformed = gameState.hasSilencerTransformationNotice(id);
 
         List<Role> reportRoles = new java.util.ArrayList<>();
         if (role == Role.DETECTIVE || !gameState.getDetectiveReports(id).isEmpty()) reportRoles.add(Role.DETECTIVE);
@@ -191,8 +192,10 @@ public class GameService {
                 gameState.getExecutionerTarget(id),
                 gameState.getMimicTarget(id),
                 role == Role.PRIEST ? gameState.hasRevival(id) : null,
-                revived || revivedSomeone || transformed ? new PrivateRoleResponse.LifecycleNotice(
-                        gameState.getRound(), gameState.getPhase(), revived, revivedSomeone, transformed) : null,
+                revived || revivedSomeone || transformed || silencerTransformed
+                        ? new PrivateRoleResponse.LifecycleNotice(gameState.getRound(), gameState.getPhase(),
+                                revived, revivedSomeone, transformed, silencerTransformed)
+                        : null,
                 reportRoles
         );
     }

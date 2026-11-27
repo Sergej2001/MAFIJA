@@ -53,9 +53,14 @@ to eligible teammates. Only unblocked ballots count toward the result,
 ties and candidates. Expanded games keep blockers and non-mafia
 selections locked through both runoffs.
 
-Release verification passed 507 backend tests, 21 frontend tests, all
-51 development HTTP scenarios and all 12 standard HTTP scenarios.
-Final practical device and group checks are pending.
+Release verification passed 520 backend tests, including 13 expanded
+integration tests, 22 frontend tests, and all 51 development and 12
+standard HTTP scenarios. The separate deterministic Mayor fixture
+passed over HTTP. TypeScript, ESLint, Expo export for iOS, Android and
+web, and git diff --check passed.
+All 25 planned individual iPhone blocks passed, including the Mayor’s
+double vote. Practical regression checks for the two fixes, physical
+Android testing, and real-group release checks are pending.
 
 ## Developer communication
 
@@ -763,7 +768,13 @@ Keep the current locked versions for this cleanup. In a separate change,
 recheck the recommended versions, rerun the frontend checks and exports,
 and verify navigation and the splash screen on iOS and Android.
 
-## Next priority: Multiplayer device testing
+## Next priority: Remaining release checks
+
+Follow MANUAL_TEST_PLAN.md for the two practical regression checks,
+Android testing, and the real-group session.
+The v0.3.0-alpha plan includes defining voluntary room departure during
+active play before adding the feature. Track v0.4.0-alpha design work
+in UI_UX_BACKLOG.md.
 
 - Test app restart and background/foreground transitions on iPhone and Android.
 - Test Wi-Fi loss, reconnection, session restoration, and spectator status.

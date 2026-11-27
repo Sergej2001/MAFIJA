@@ -508,6 +508,12 @@ export default function GameScreen() {
               </>
             )}
             {lifeNotice.revivedSomeone && <Text style={styles.description}>{night.revivalSuccess}</Text>}
+            {lifeNotice.silencerTransformed && (
+              <>
+                <Text style={styles.label}>{night.silencerTransformedTitle}</Text>
+                <Text style={styles.description}>{night.silencerTransformedDescription}</Text>
+              </>
+            )}
             {lifeNotice.transformed && (
               <>
                 <Text style={styles.label}>{night.mimicTransformedTitle}</Text>

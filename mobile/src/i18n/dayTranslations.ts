@@ -84,6 +84,7 @@ export const dayTranslations = {
 
     roleRemainsSecret:
       'Uloga eliminisanog igrača ostaje tajna.',
+    rolesRemainSecret: 'Uloge eliminisanih igrača ostaju tajna.',
 
     tie:
       'Glasanje je završeno nerešeno.',
@@ -243,6 +244,7 @@ export const dayTranslations = {
 
     roleRemainsSecret:
       'The eliminated player’s role remains secret.',
+    rolesRemainSecret: 'The eliminated players’ roles remain secret.',
 
     tie:
       'The vote ended in a tie.',

@@ -1,0 +1,10 @@
+{
+  "human": {"nickname": "Tester", "role": "MAYOR"},
+  "bots": [
+    {"nickname": "Mafia", "role": "MAFIOSO"},
+    {"nickname": "Detective", "role": "DETECTIVE"},
+    {"nickname": "Civil", "role": "CIVILIAN"}
+  ],
+  "firstNight": {"Mafia": {"MAFIA_KILL": []}},
+  "firstDayVotes": {"Mafia": "Civil", "Detective": null, "Civil": "Detective"}
+}

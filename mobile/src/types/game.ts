@@ -64,4 +64,5 @@ export interface LifecycleNotice {
   revived: boolean;
   revivedSomeone: boolean;
   transformed: boolean;
+  silencerTransformed?: boolean;
 }

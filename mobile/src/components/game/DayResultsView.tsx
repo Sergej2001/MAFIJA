@@ -263,7 +263,9 @@ export default function DayResultsView({
                 ))}
 
                 <Text style={styles.description}>
-                  {d.roleRemainsSecret}
+                  {result.eliminatedPlayers.length === 1
+                    ? d.roleRemainsSecret
+                    : d.rolesRemainSecret}
                 </Text>
               </>
             )}

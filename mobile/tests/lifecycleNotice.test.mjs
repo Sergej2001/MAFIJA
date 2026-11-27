@@ -20,3 +20,17 @@ test('shows a daytime transformation from a fresh private response during vote r
   assert.equal(currentLifecycleNotice(role, { gameId: 'current', round: 1, phase: 'VOTE_RESULTS' }), notice);
   assert.equal(currentLifecycleNotice(role, { gameId: 'current', round: 2, phase: 'NIGHT' }), undefined);
 });
+
+test('scopes the private Silencer notice to its results phase, round and game', () => {
+  for (const phase of ['DAY_RESULTS', 'VOTE_RESULTS']) {
+    const game = { gameId: 'current', round: 1, phase };
+    const notice = { phase, round: 1, revived: false, revivedSomeone: false, transformed: false, silencerTransformed: true };
+    const role = { gameId: 'current', lifecycleNotice: notice };
+
+    assert.equal(currentLifecycleNotice(role, game), notice);
+    assert.equal(currentLifecycleNotice(role, { ...game, phase: 'DISCUSSION' }), undefined);
+    assert.equal(currentLifecycleNotice(role, { ...game, round: 2 }), undefined);
+    assert.equal(currentLifecycleNotice(role, { ...game, gameId: 'rematch' }), undefined);
+    assert.equal(currentLifecycleNotice({ gameId: 'current' }, game), undefined);
+  }
+});

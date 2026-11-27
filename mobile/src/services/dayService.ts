@@ -6,6 +6,7 @@ import {
 import type {
   DayActionState,
   ConfirmDayRequest,
+  DiscussionSkipRequest,
   DayVoteRequest,
   VoteResult,
   GameResult,
@@ -148,6 +149,28 @@ export const dayService = {
     return request<DayActionState>(
 
       `${gamePath(roomCode)}/day/confirm`,
+
+      sessionToken,
+
+      'POST',
+
+      data
+    );
+  },
+
+  setDiscussionSkipVote(
+
+    roomCode: string,
+
+    sessionToken: string,
+
+    data: DiscussionSkipRequest
+
+  ): Promise<DayActionState> {
+
+    return request<DayActionState>(
+
+      `${gamePath(roomCode)}/day/discussion-skip`,
 
       sessionToken,
 

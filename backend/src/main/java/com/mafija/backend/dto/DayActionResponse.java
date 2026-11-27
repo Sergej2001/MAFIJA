@@ -40,7 +40,17 @@ public record DayActionResponse(
 
         UUID selectedTargetId,
 
-        boolean skipped
+        boolean skipped,
+
+        UUID gameId,
+
+        int discussionSkipVoteCount,
+
+        int requiredDiscussionSkipVotes,
+
+        boolean votedToSkipDiscussion,
+
+        boolean canVoteToSkipDiscussion
 
 ) {
 }

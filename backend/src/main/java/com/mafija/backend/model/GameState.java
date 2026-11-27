@@ -12,11 +12,6 @@ public class GameState {
 
     private final UUID gameId = UUID.randomUUID();
 
-    public UUID getGameId() {
-        return gameId;
-    }
-
-
     private GamePhase phase;
 
     private int round;
@@ -30,10 +25,6 @@ public class GameState {
     private NightState nightState;
 
     private ParallelNightState parallelNightState;
-
-    public synchronized ParallelNightState getParallelNightState() {
-        return parallelNightState;
-    }
 
     private NightResult nightResult;
 
@@ -73,6 +64,11 @@ public class GameState {
 
         this.silencerPartnerId =
                 assignSilencerPartner();
+    }
+
+    public UUID getGameId() {
+
+        return gameId;
     }
 
     private UUID assignSilencerPartner() {
@@ -158,6 +154,12 @@ public class GameState {
         return nightState;
     }
 
+    public synchronized ParallelNightState
+    getParallelNightState() {
+
+        return parallelNightState;
+    }
+
     public synchronized NightResult getNightResult() {
 
         return nightResult;
@@ -217,6 +219,7 @@ public class GameState {
     private void startNight() {
 
         nightState = new NightState(round);
+
         parallelNightState = new ParallelNightState(round);
 
         nightResult = null;
@@ -261,6 +264,45 @@ public class GameState {
         this.phase = GamePhase.DAY_RESULTS;
     }
 
+    public synchronized void completeParallelNight(
+            NightResult result,
+            InvestigationResult investigation
+    ) {
+
+        ensurePhase(GamePhase.NIGHT);
+
+        if (parallelNightState == null
+                || !parallelNightState.isCompleted()) {
+
+            throw new IllegalStateException(
+                    "Parallel night is not completed"
+            );
+        }
+
+        if (result == null || result.round() != round) {
+
+            throw new IllegalArgumentException(
+                    "Invalid night result round"
+            );
+        }
+
+        if (investigation != null
+                && investigation.round() != round) {
+
+            throw new IllegalArgumentException(
+                    "Invalid investigation round"
+            );
+        }
+
+        this.nightResult = result;
+
+        this.investigationResult = investigation;
+
+        this.dayState = new DayState(round);
+
+        this.phase = GamePhase.DAY_RESULTS;
+    }
+
     public synchronized void startDiscussion(
             int durationSeconds
     ) {
@@ -280,6 +322,26 @@ public class GameState {
 
             throw new IllegalStateException(
                     "Discussion time has not expired"
+            );
+        }
+
+        dayState.startVoting();
+
+        phase = GamePhase.VOTING;
+    }
+
+    public synchronized void startVotingAfterDiscussionSkip(
+            Set<UUID> alivePlayers
+    ) {
+
+        ensurePhase(GamePhase.DISCUSSION);
+
+        if (!dayState.hasDiscussionSkipMajority(
+                alivePlayers
+        )) {
+
+            throw new IllegalStateException(
+                    "Discussion skip majority has not been reached"
             );
         }
 
@@ -396,47 +458,4 @@ public class GameState {
             );
         }
     }
-
-    public synchronized void completeParallelNight(
-            NightResult result,
-            InvestigationResult investigation
-    ) {
-
-        if (phase != GamePhase.NIGHT) {
-            throw new IllegalStateException(
-                    "Night phase is not active"
-            );
-        }
-
-        if (parallelNightState == null
-                || !parallelNightState.isCompleted()) {
-
-            throw new IllegalStateException(
-                    "Parallel night is not completed"
-            );
-        }
-
-        if (result == null || result.round() != round) {
-            throw new IllegalArgumentException(
-                    "Invalid night result round"
-            );
-        }
-
-        if (investigation != null
-                && investigation.round() != round) {
-
-            throw new IllegalArgumentException(
-                    "Invalid investigation round"
-            );
-        }
-
-        this.nightResult = result;
-
-        this.investigationResult = investigation;
-
-        this.dayState = new DayState(round);
-
-        this.phase = GamePhase.DAY_RESULTS;
-    }
-
 }

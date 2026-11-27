@@ -35,10 +35,36 @@ export default function DiscussionView({
 
   const d = dayTranslations[language];
 
+  const skipText = language === 'sr'
+    ? {
+        title: 'Preskakanje diskusije',
+        description:
+          'Glasanje počinje kada više od polovine živih igrača potvrdi.',
+        vote: 'Preskoči diskusiju',
+        withdraw: 'Poništi glas',
+        voted: 'Glasao si za prekid diskusije.',
+        votes: 'potrebnih glasova',
+        submitting: 'Slanje glasa...',
+        transitioning: 'Glasanje počinje...',
+      }
+    : {
+        title: 'Skip discussion',
+        description:
+          'Voting begins when more than half of the alive players agree.',
+        vote: 'Skip discussion',
+        withdraw: 'Withdraw vote',
+        voted: 'You voted to skip the discussion.',
+        votes: 'required votes',
+        submitting: 'Submitting vote...',
+        transitioning: 'Voting is starting...',
+      };
+
   const {
     state,
     error,
+    submitting,
     remainingSeconds,
+    toggleDiscussionSkipVote,
     refresh,
   } = useDayAction(roomCode, sessionToken);
 
@@ -85,6 +111,27 @@ export default function DiscussionView({
   const discussionDuration =
     session?.room.settings.discussionTime ?? 120;
 
+  const skipVoteCount =
+    state?.discussionSkipVoteCount ?? 0;
+
+  const requiredSkipVotes =
+    state?.requiredDiscussionSkipVotes ?? 0;
+
+  const skipProgress =
+    requiredSkipVotes > 0
+      ? Math.min(
+          100,
+          Math.max(
+            0,
+            (skipVoteCount / requiredSkipVotes) * 100
+          )
+        )
+      : 0;
+
+  const discussionActive =
+    state?.phase === 'DISCUSSION' &&
+    state.round === round;
+
   return (
     <View style={styles.container}>
 
@@ -126,7 +173,7 @@ export default function DiscussionView({
           <DayTimer
             label={d.remainingTime}
             remainingSeconds={
-              state.phase === 'DISCUSSION'
+              discussionActive
                 ? remainingSeconds
                 : 0
             }
@@ -155,11 +202,81 @@ export default function DiscussionView({
             </View>
           )}
 
-          {remainingSeconds === 0 && (
+          {discussionActive &&
+            remainingSeconds > 0 &&
+            requiredSkipVotes > 0 && (
+              <View style={styles.skipCard}>
+
+                <Text style={styles.skipTitle}>
+                  ⏩ {skipText.title}
+                </Text>
+
+                <Text style={styles.skipDescription}>
+                  {skipText.description}
+                </Text>
+
+                <Text style={styles.skipCounter}>
+                  {skipVoteCount}/{requiredSkipVotes}
+                </Text>
+
+                <Text style={styles.skipLabel}>
+                  {skipText.votes}
+                </Text>
+
+                <View style={styles.progressTrack}>
+                  <View
+                    style={[
+                      styles.progressFill,
+                      {
+                        width: `${skipProgress}%`,
+                      },
+                    ]}
+                  />
+                </View>
+
+                {state.alive && (
+                  <>
+                    {state.votedToSkipDiscussion && (
+                      <Text style={styles.successText}>
+                        ✓ {skipText.voted}
+                      </Text>
+                    )}
+
+                    <AppButton
+                      title={
+                        submitting
+                          ? skipText.submitting
+                          : state.votedToSkipDiscussion
+                            ? skipText.withdraw
+                            : skipText.vote
+                      }
+                      variant={
+                        state.votedToSkipDiscussion
+                          ? 'secondary'
+                          : 'primary'
+                      }
+                      disabled={
+                        submitting ||
+                        !state.canVoteToSkipDiscussion
+                      }
+                      onPress={() => {
+                        void toggleDiscussionSkipVote();
+                      }}
+                    />
+                  </>
+                )}
+              </View>
+            )}
+
+          {!discussionActive ? (
+            <Text style={styles.transitioning}>
+              {skipText.transitioning}
+            </Text>
+          ) : remainingSeconds === 0 ? (
             <Text style={styles.warning}>
               {d.discussionFinished}
             </Text>
-          )}
+          ) : null}
         </>
       )}
 
@@ -285,6 +402,70 @@ const styles = StyleSheet.create({
     borderColor: Colors.gold,
     padding: 18,
     gap: 12,
+  },
+
+  skipCard: {
+    backgroundColor: Colors.surface,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: 18,
+    gap: 12,
+  },
+
+  skipTitle: {
+    color: Colors.text,
+    fontSize: 20,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+
+  skipDescription: {
+    color: Colors.textSecondary,
+    fontSize: 14,
+    lineHeight: 21,
+    textAlign: 'center',
+  },
+
+  skipCounter: {
+    color: Colors.gold,
+    fontSize: 32,
+    fontWeight: '900',
+    textAlign: 'center',
+  },
+
+  skipLabel: {
+    color: Colors.textSecondary,
+    fontSize: 14,
+    textAlign: 'center',
+    marginTop: -8,
+  },
+
+  progressTrack: {
+    height: 10,
+    backgroundColor: Colors.surfaceLight,
+    borderRadius: 5,
+    overflow: 'hidden',
+  },
+
+  progressFill: {
+    height: '100%',
+    backgroundColor: Colors.success,
+    borderRadius: 5,
+  },
+
+  successText: {
+    color: Colors.success,
+    fontSize: 14,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+
+  transitioning: {
+    color: Colors.gold,
+    fontSize: 17,
+    fontWeight: '700',
+    textAlign: 'center',
   },
 
   sectionTitle: {

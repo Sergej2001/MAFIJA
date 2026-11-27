@@ -13,7 +13,9 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class DayGameService {
@@ -72,6 +74,48 @@ public class DayGameService {
                     room,
                     player,
                     request.round()
+            );
+
+            return buildDayResponse(
+                    room,
+                    player
+            );
+        }
+    }
+
+    public DayActionResponse setDiscussionSkipVote(
+            String code,
+            String sessionToken,
+            DiscussionSkipRequest request
+    ) {
+
+        Room room = findRoom(code);
+
+        synchronized (room) {
+
+            ensureRoomExists(code, room);
+
+            Player player =
+                    authenticate(room, sessionToken);
+
+            if (request == null ||
+                    request.gameId() == null ||
+                    request.round() == null ||
+                    request.round() < 1 ||
+                    request.skip() == null) {
+
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Invalid discussion skip request"
+                );
+            }
+
+            dayPhaseService.setDiscussionSkipVote(
+                    room,
+                    player,
+                    request.gameId(),
+                    request.round(),
+                    request.skip()
             );
 
             return buildDayResponse(
@@ -286,6 +330,11 @@ public class DayGameService {
                         .filter(Player::isAlive)
                         .toList();
 
+        Set<UUID> alivePlayerIds =
+                alivePlayers.stream()
+                        .map(Player::getId)
+                        .collect(Collectors.toSet());
+
         boolean silenced =
                 player.isAlive() &&
 
@@ -328,6 +377,36 @@ public class DayGameService {
                 player.isAlive() &&
 
                 !confirmed;
+
+        boolean discussionActive =
+                phase == GamePhase.DISCUSSION &&
+                        day != null;
+
+        int discussionSkipVoteCount =
+                discussionActive
+                        ? day.getDiscussionSkipVoteCount(
+                                alivePlayerIds
+                        )
+                        : 0;
+
+        int requiredDiscussionSkipVotes =
+                discussionActive
+                        ? day.getRequiredDiscussionSkipVotes(
+                                alivePlayerIds
+                        )
+                        : 0;
+
+        boolean votedToSkipDiscussion =
+                discussionActive &&
+                        player.isAlive() &&
+                        day.hasPlayerVotedToSkipDiscussion(
+                                player.getId()
+                        );
+
+        boolean canVoteToSkipDiscussion =
+                discussionActive &&
+                        player.isAlive() &&
+                        !day.isExpired();
 
         Map<UUID, DayVote> votes =
                 day == null
@@ -438,7 +517,17 @@ public class DayGameService {
                         : ownVote.targetId(),
 
                 ownVote != null &&
-                        ownVote.skip()
+                        ownVote.skip(),
+
+                game.getGameId(),
+
+                discussionSkipVoteCount,
+
+                requiredDiscussionSkipVotes,
+
+                votedToSkipDiscussion,
+
+                canVoteToSkipDiscussion
         );
     }
 

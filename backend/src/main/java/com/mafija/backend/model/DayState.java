@@ -26,6 +26,9 @@ public class DayState {
     private final Set<UUID> confirmedPlayers =
             new HashSet<>();
 
+    private final Set<UUID> discussionSkipVotes =
+            new HashSet<>();
+
     private final Map<UUID, DayVote> votes =
             new HashMap<>();
 
@@ -145,10 +148,70 @@ public class DayState {
             );
         }
 
+        discussionSkipVotes.clear();
+
         phase = GamePhase.DISCUSSION;
 
         deadline = clock.instant()
                 .plusSeconds(durationSeconds);
+    }
+
+    public synchronized void setDiscussionSkipVote(
+            UUID playerId,
+            boolean skip
+    ) {
+
+        ensurePhase(GamePhase.DISCUSSION);
+
+        if (isExpired()) {
+
+            throw new IllegalStateException(
+                    "Discussion time has expired"
+            );
+        }
+
+        Objects.requireNonNull(playerId);
+
+        if (skip) {
+
+            discussionSkipVotes.add(playerId);
+
+        } else {
+
+            discussionSkipVotes.remove(playerId);
+        }
+    }
+
+    public synchronized boolean hasPlayerVotedToSkipDiscussion(
+            UUID playerId
+    ) {
+
+        return discussionSkipVotes.contains(playerId);
+    }
+
+    public synchronized int getDiscussionSkipVoteCount(
+            Set<UUID> eligiblePlayers
+    ) {
+
+        return (int) discussionSkipVotes.stream()
+                .filter(eligiblePlayers::contains)
+                .count();
+    }
+
+    public synchronized int getRequiredDiscussionSkipVotes(
+            Set<UUID> eligiblePlayers
+    ) {
+
+        return eligiblePlayers.size() / 2 + 1;
+    }
+
+    public synchronized boolean hasDiscussionSkipMajority(
+            Set<UUID> eligiblePlayers
+    ) {
+
+        return !eligiblePlayers.isEmpty()
+                && getDiscussionSkipVoteCount(eligiblePlayers)
+                >= getRequiredDiscussionSkipVotes(eligiblePlayers);
     }
 
     public synchronized void startVoting() {
@@ -156,6 +219,8 @@ public class DayState {
         ensurePhase(GamePhase.DISCUSSION);
 
         phase = GamePhase.VOTING;
+
+        discussionSkipVotes.clear();
 
         votes.clear();
 

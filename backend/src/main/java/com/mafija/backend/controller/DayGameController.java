@@ -94,6 +94,40 @@ public class DayGameController {
                 .body(response);
     }
 
+    @PostMapping("/day/discussion-skip")
+    public ResponseEntity<DayActionResponse>
+    setDiscussionSkipVote(
+
+            @PathVariable String code,
+
+            @RequestHeader(
+                    value = "X-Session-Token",
+                    required = false
+            )
+            String sessionToken,
+
+            @Valid
+            @RequestBody DiscussionSkipRequest request
+    ) {
+
+        DayActionResponse response =
+                dayGameService.setDiscussionSkipVote(
+                        code,
+                        sessionToken,
+                        request
+                );
+
+        webSocketHandler.notifyRoomUpdated(code);
+
+        return ResponseEntity.ok()
+
+                .cacheControl(
+                        CacheControl.noStore()
+                )
+
+                .body(response);
+    }
+
     @PostMapping("/day/vote")
     public ResponseEntity<DayActionResponse>
     submitVote(

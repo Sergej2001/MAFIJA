@@ -281,6 +281,41 @@ export function useDayAction(
     );
   }
 
+  async function toggleDiscussionSkipVote() {
+
+    if (
+      !state?.canVoteToSkipDiscussion ||
+      state.phase !== 'DISCUSSION' ||
+      !state.alive ||
+      !state.gameId ||
+      remainingSeconds <= 0 ||
+      submittingRef.current
+    ) {
+
+      return;
+    }
+
+    const gameId = state.gameId;
+
+    const round = state.round;
+
+    const skip =
+      !state.votedToSkipDiscussion;
+
+    await performAction(() =>
+
+      dayService.setDiscussionSkipVote(
+        roomCode,
+        sessionToken,
+        {
+          gameId,
+          round,
+          skip,
+        }
+      )
+    );
+  }
+
   async function submitVote(
     targetId: string | null
   ) {
@@ -352,6 +387,7 @@ export function useDayAction(
     remainingSeconds,
     formattedTime,
     confirmResults,
+    toggleDiscussionSkipVote,
     submitVote,
     refresh,
   };

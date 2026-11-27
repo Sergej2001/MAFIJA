@@ -48,11 +48,30 @@ export interface DayActionState {
   selectedTargetId: string | null;
 
   skipped: boolean;
+
+  gameId: string;
+
+  discussionSkipVoteCount: number;
+
+  requiredDiscussionSkipVotes: number;
+
+  votedToSkipDiscussion: boolean;
+
+  canVoteToSkipDiscussion: boolean;
 }
 
 export interface ConfirmDayRequest {
 
   round: number;
+}
+
+export interface DiscussionSkipRequest {
+
+  gameId: string;
+
+  round: number;
+
+  skip: boolean;
 }
 
 export interface DayVoteRequest {

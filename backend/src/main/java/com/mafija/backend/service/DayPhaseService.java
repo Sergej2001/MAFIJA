@@ -71,6 +71,46 @@ public class DayPhaseService {
         }
     }
 
+    public void setDiscussionSkipVote(
+            Room room,
+            Player actor,
+            UUID gameId,
+            int round,
+            boolean skip
+    ) {
+        synchronized (room) {
+            GameState game = requireGame(room);
+
+            if (gameId == null || !gameId.equals(game.getGameId())) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Invalid game ID"
+                );
+            }
+
+            requireRound(game, round);
+            requirePhase(game, GamePhase.DISCUSSION);
+            requireAlivePlayer(room, actor);
+
+            DayState day = game.getDayState();
+
+            try {
+                day.setDiscussionSkipVote(actor.getId(), skip);
+            } catch (IllegalStateException exception) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        exception.getMessage()
+                );
+            }
+
+            Set<UUID> alivePlayers = getAlivePlayerIds(room);
+
+            if (day.hasDiscussionSkipMajority(alivePlayers)) {
+                game.startVotingAfterDiscussionSkip(alivePlayers);
+            }
+        }
+    }
+
     public void submitVote(
             Room room,
             Player actor,
@@ -431,4 +471,4 @@ public class DayPhaseService {
             );
         }
     }
-}   
+}

@@ -57,11 +57,17 @@ Run these from the repository root:
 
 ## Simulators
 
-**Interactive.** Start the backend on port 8080, create a room on a phone with space for six players, then run the script and enter the room code. It adds five bots. Start the game and play as the host on the phone.
+**Interactive.** Start the backend on port 8080 and create a room on a phone with space for the host and bots. Run the script and enter the room code. It adds five bots by default. Start each game or rematch on the phone.
 
 ```sh
 python3 backend/scripts/simulate_players.py
 ```
+
+The simulator keeps the bots for rematches and can resume an active game
+after a restart. Use `--bots 3` through `--bots 19` to choose the count,
+`--skip-discussion` for automatic skip votes, and `--no-confirm-roles` or
+`--no-confirm-morning` to exercise the server timers. See
+[AGENTS.md](AGENTS.md) for local session storage and recovery limits.
 
 **Autonomous.** Run a separate backend instance for the full integration matrix. In one terminal from the repository root:
 

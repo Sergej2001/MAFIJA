@@ -114,6 +114,34 @@ Interactive simulation with one person on a phone:
 cd backend
 python3 scripts/simulate_players.py
 
+The interactive simulator prompts for the room code and defaults to five
+bots for a new room. Use --room CODE and --bots N (3–19) to choose them
+explicitly. For first use, start in a WAITING room with only the host and
+enough slots. Start each game or rematch on the phone.
+
+The simulator waits after GAME_OVER and reuses the same bot IDs and
+sessions. To resume after stopping with Ctrl+C, run the script again with
+the same room, backend URL and state directory. Pass the desired
+automation flags again when restarting. By default, bot credentials
+are stored outside Git in ~/.local/state/mafija-simulator using a
+private directory and files. Additional options:
+
+- --skip-discussion enables automatic skip votes (default off).
+- --no-confirm-roles leaves role confirmations to the server timer.
+- --no-confirm-morning leaves morning confirmations to the server timer.
+- --base-url selects a different rooms API, ending in /api/rooms.
+- --state-dir selects a private directory outside the checkout.
+
+Bots from an earlier script run that did not save tokens cannot be
+recovered. If a join was committed by the server before its token was
+saved, use a new room. The simulator stops rather than creating duplicates.
+
+An isolated HTTP test completed three consecutive games with three bots,
+including two rematches and a script restart during an active night.
+It verified the same bot IDs and sessions, automatic skip votes and
+server confirmation timers. A separate lobby check filled all 19 bot
+slots and restarted in WAITING without any duplicate joins.
+
 Autonomous HTTP integration suite, from the repository root:
 
 cd backend

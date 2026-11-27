@@ -1,14 +1,16 @@
+import argparse
 import json
 import time
 import random
 import urllib.request
 import urllib.error
+from pathlib import Path
+
+from simulator_sessions import DEFAULT_STATE_DIR, SessionStore
 
 BASE_URL = "http://localhost:8080/api/rooms"
 
 POLL_INTERVAL = 0.5
-
-MAX_GAME_DURATION = 3600
 
 BOT_NAMES = [
     "Nikola",
@@ -20,6 +22,8 @@ BOT_NAMES = [
 
 bots = []
 
+code = None
+
 completed_actions = set()
 
 scheduled_actions = {}
@@ -28,6 +32,13 @@ scheduled_actions = {}
 def log(message):
 
     print(message, flush=True)
+
+
+class ApiError(RuntimeError):
+
+    def __init__(self, method, path, status):
+        super().__init__(f"{method} {path}: HTTP {status}")
+        self.status = status
 
 
 def request(
@@ -90,10 +101,7 @@ def request(
 
     if status not in expected:
 
-        raise RuntimeError(
-            f"{method} {path}: "
-            f"HTTP {status}: {result}"
-        )
+        raise ApiError(method, path, status)
 
     return status, result
 
@@ -105,16 +113,6 @@ def get_room():
     )
 
     return room
-
-
-def get_game():
-
-    _, game = request(
-        f"/{code}/game",
-        token=bots[0]["token"]
-    )
-
-    return game
 
 
 def get_night(bot):
@@ -202,7 +200,7 @@ def choose_night_target(action):
     return random.choice(targets)
 
 
-def process_night(game):
+def process_night(game, keep_existing=False):
 
     round_number = game["round"]
 
@@ -234,6 +232,9 @@ def process_night(game):
         # actions during the same night.
 
         for action in state["actions"]:
+
+            if keep_existing and action["selectedTargetId"] is not None:
+                continue
 
             action_type = action[
                 "actionType"
@@ -566,272 +567,257 @@ def print_game_result():
     log("FULL GAME SIMULATION COMPLETED")
 
 
-def wait_for_game_start():
-
-    log("\nStart the game on your phone.")
-
-    deadline = time.monotonic() + 600
-
-    while time.monotonic() < deadline:
-
-        room = get_room()
-
-        if room["status"] == "IN_PROGRESS":
-
-            return get_game()
-
-        time.sleep(1)
-
-    raise RuntimeError(
-        "Timeout waiting for game start."
-    )
+def get_session(bot):
+    _, snapshot = request(f"/{code}/game/session", token=bot["token"])
+    if snapshot["playerId"] != bot["id"]:
+        raise RuntimeError("Stored bot session does not match the expected player.")
+    return snapshot
 
 
-def confirm_bot_roles(game_id):
-
-    log("\nBots are confirming their roles...")
-
-    for bot in bots:
+def confirm_bot_roles(game_id, snapshots):
+    for bot, snapshot in snapshots:
+        game = snapshot["game"]
+        if not game or game["gameId"] != game_id or game["phase"] != "ROLE_REVEAL":
+            return
+        if snapshot["privateRole"]["ready"]:
+            continue
 
         status, result = request(
-
             f"/{code}/game/ready",
-
             method="POST",
-
             token=bot["token"],
             data={"gameId": game_id},
             expected=(200, 409)
         )
-
-        if status == 409 or result["phase"] != "ROLE_REVEAL":
+        if status == 409:
+            return
+        log(f'[READY] {bot["nickname"]}')
+        if result["phase"] != "ROLE_REVEAL":
             return
 
-        log(
-            f'[READY] {bot["nickname"]}'
+
+def process_discussion_skip(game):
+    for bot in get_living_bots():
+        state = get_day(bot)
+        if (state["gameId"], state["round"], state["phase"]) != (
+            game["gameId"], game["round"], "DISCUSSION"
+        ):
+            return
+        if not state["canVoteToSkipDiscussion"] or state["votedToSkipDiscussion"]:
+            continue
+
+        key = ("DISCUSSION_SKIP", bot["id"])
+        if not action_is_due(key, minimum=2, maximum=5):
+            continue
+        status, result = request(
+            f"/{code}/game/day/discussion-skip", method="POST", token=bot["token"],
+            data={"gameId": game["gameId"], "round": game["round"], "skip": True},
+            expected=(200, 409),
         )
-
-    log("\nConfirm your role on the phone.")
-
-
-def run_simulation(game_id):
-
-    previous_phase_key = None
-
-    previous_night_window = None
-
-    deadline = (
-        time.monotonic()
-        + MAX_GAME_DURATION
-    )
-
-    while time.monotonic() < deadline:
-
-        game = get_game()
-
-        if game["gameId"] != game_id:
-            log("The room has moved on to a new game. Stopping simulation.")
+        completed_actions.add(key)
+        if status == 409:
+            return
+        log(f'[SKIP] {bot["nickname"]} voted to skip discussion.')
+        if result["phase"] != "DISCUSSION":
             return
 
-        phase = game["phase"]
 
-        round_number = game["round"]
+def refresh_bots(room, state, store):
+    players = room["players"]
+    ids = {player["id"] for player in players}
+    if any(bot["id"] not in ids for bot in bots):
+        bots[:] = [bot for bot in bots if bot["id"] in ids]
+        store.save(state)
 
-        phase_key = (
-            round_number,
-            phase
+    pending = state.get("pending")
+    if pending and any(player["nickname"].casefold() == pending.casefold() for player in players):
+        raise RuntimeError(
+            f"Join for {pending} was interrupted before saving its session. "
+            "Use a new room. The simulator will not add a duplicate."
         )
+    if room["status"] != "WAITING":
+        if not bots:
+            raise RuntimeError("No saved bot sessions for this game. Start the simulator before the host starts.")
+        return
+    needed = state["count"] - len(bots)
+    if needed > room["settings"]["maxPlayers"] - len(players):
+        raise RuntimeError("The room does not have enough free slots for the requested number of bots.")
 
-        if phase_key != previous_phase_key:
+    used = {player["nickname"].casefold() for player in players}
+    for _ in range(needed):
+        if pending:
+            nickname = pending
+        else:
+            number = len(bots)
+            name = BOT_NAMES[number] if number < len(BOT_NAMES) else f"Bot {number + 1:02d}"
+            nickname = name
+            suffix = 2
+            while nickname.casefold() in used:
+                nickname = f"{name} {suffix}"
+                suffix += 1
+        state["pending"] = nickname
+        store.save(state)
+        _, result = request(f"/{code}/join", method="POST", data={"nickname": nickname})
+        if result["room"]["id"] != state["roomId"]:
+            raise RuntimeError("The room changed during join. Stop and check the room code.")
+        bots.append({"nickname": nickname, "id": result["playerId"], "token": result["sessionToken"]})
+        state["pending"] = None
+        store.save(state)
+        pending = None
+        used.add(nickname.casefold())
+        log(f"[JOINED] {nickname}")
 
-            completed_actions.clear()
 
-            scheduled_actions.clear()
-
-            log("\n===================================")
-
-            log(
-                f'ROUND {round_number} - {phase}'
+def configure_room(room, count, store):
+    state = store.load()
+    if state and state["roomId"] != room["id"]:
+        state = None
+    if state is None:
+        if room["status"] != "WAITING" or len(room["players"]) != 1:
+            raise RuntimeError(
+                "No saved bot sessions for this room. Start once in a WAITING room with only the host. "
+                "Existing bots cannot be claimed without their session tokens."
             )
+        state = {"roomId": room["id"], "count": count if count is not None else 5, "bots": [], "pending": None}
 
-            log("===================================")
+    if count is not None:
+        player_ids = {player["id"] for player in room["players"]}
+        if count < sum(bot["id"] in player_ids for bot in state["bots"]):
+            raise RuntimeError("Requested count is smaller than the number of saved bots still in the room.")
+        state["count"] = count
+
+    bots[:] = state["bots"]
+    state["bots"] = bots
+    refresh_bots(room, state, store)
+    store.save(state)
+    return state
+
+
+def run_simulation(state, store, options):
+    game_id = None
+    previous_phase_key = None
+    previous_night_window = None
+    resumed_window = None
+    was_waiting = False
+    connection_failed = False
+
+    while True:
+        try:
+            room = get_room()
+            if room["id"] != state["roomId"]:
+                raise RuntimeError("The room was replaced. Stop and check the room code.")
+            if connection_failed:
+                log("Connection restored.")
+                connection_failed = False
+            if room["status"] == "WAITING":
+                if not was_waiting:
+                    refresh_bots(room, state, store)
+                    log("Room is WAITING. Start the game or rematch on your phone.")
+                    was_waiting = True
+                time.sleep(POLL_INTERVAL)
+                continue
+
+            was_waiting = False
+            snapshot = get_session(bots[0])
+            game = snapshot["game"]
+            if game is None:
+                continue
+            phase = game["phase"]
+            round_number = game["round"]
+
+            if game["gameId"] != game_id:
+                snapshots = [(bot, get_session(bot)) for bot in bots]
+                if any(not current["privateRole"] or current["privateRole"]["gameId"] != game["gameId"]
+                       for _, current in snapshots):
+                    continue
+                if phase == "ROLE_REVEAL" and options.confirm_roles:
+                    confirm_bot_roles(game["gameId"], snapshots)
+                game_id = game["gameId"]
+                log(f'New game {game_id}. Loaded private roles for {len(bots)} bots.')
+                previous_phase_key = None
+                previous_night_window = None
+                resumed_window = None
+                if phase == "NIGHT":
+                    night = get_night(bots[0])
+                    if night and night["gameId"] == game_id:
+                        resumed_window = (night["round"], night["mafiaVotingRound"])
+
+            phase_key = (round_number, phase)
+            if phase_key != previous_phase_key:
+                completed_actions.clear()
+                scheduled_actions.clear()
+                log(f"\nROUND {round_number} - {phase}")
+                if phase == "DAY_RESULTS":
+                    print_night_results()
+                elif phase == "VOTE_RESULTS":
+                    print_vote_results()
+                elif phase == "GAME_OVER":
+                    print_game_result()
+                    log("Waiting for the host to reset the room and start a rematch.")
+                previous_phase_key = phase_key
 
             if phase == "NIGHT":
-
-                previous_night_window = None
-
-                log(
-                    "All players have "
-                    "simultaneous night actions."
-                )
-
-            elif phase == "DAY_RESULTS":
-
-                print_night_results()
-
-            elif phase == "DISCUSSION":
-
-                log(
-                    "Waiting for discussion "
-                    "timer to finish..."
-                )
-
-            elif phase == "VOTE_RESULTS":
-
-                print_vote_results()
-
-            previous_phase_key = phase_key
-
-        if phase == "ROLE_REVEAL":
-
-            pass
-
-        elif phase == "NIGHT":
-
-            state = get_night(bots[0])
-
-            if state is not None:
-
-                night_window = (
-                    state["round"],
-                    state["mafiaVotingRound"]
-                )
-
-                if (
-                    night_window
-                    != previous_night_window
-                ):
-
-                    log(
-                        f'Night window: '
-                        f'{state["mafiaVotingRound"]}'
-                    )
-
-                    log(
-                        f'Deadline: '
-                        f'{state["deadline"]}'
-                    )
-
-                    previous_night_window = (
-                        night_window
-                    )
-
-                process_night(game)
-
-        elif phase == "DAY_RESULTS":
-
-            process_day_results(game)
-
-        elif phase == "DISCUSSION":
-
-            pass
-
-        elif phase == "VOTING":
-
-            process_voting(game)
-
-        elif phase == "VOTE_RESULTS":
-
-            pass
-
-        elif phase == "GAME_OVER":
-
-            print_game_result()
-
-            return
+                night = get_night(bots[0])
+                if night and night["gameId"] == game_id:
+                    window = (night["round"], night["mafiaVotingRound"])
+                    if window != previous_night_window:
+                        log(f'Night window: {window[1]} (deadline {night["deadline"]})')
+                        previous_night_window = window
+                    process_night(game, keep_existing=window == resumed_window)
+            elif phase == "DAY_RESULTS" and options.confirm_morning:
+                process_day_results(game)
+            elif phase == "DISCUSSION" and options.skip_discussion:
+                process_discussion_skip(game)
+            elif phase == "VOTING":
+                process_voting(game)
+        except (urllib.error.URLError, TimeoutError, ApiError) as error:
+            if isinstance(error, ApiError) and error.status in (400, 401, 403, 404):
+                raise
+            if isinstance(error, ApiError) and error.status < 500 and error.status != 409:
+                raise
+            if not connection_failed:
+                log("Game state temporarily unavailable. Retrying with the same bot sessions.")
+                connection_failed = True
 
         time.sleep(POLL_INTERVAL)
 
-    raise RuntimeError(
-        "Simulation exceeded maximum duration."
-    )
+
+def main():
+    global BASE_URL, code
+
+    parser = argparse.ArgumentParser(description="Play MAFIJA on a phone with reusable local bots.")
+    parser.add_argument("--room", help="Six-digit room code. Prompts if omitted.")
+    parser.add_argument("--bots", type=int, choices=range(3, 20),
+                        help="Bot count, defaulting to saved count or five for a new room.")
+    parser.add_argument("--skip-discussion", action=argparse.BooleanOptionalAction, default=False)
+    parser.add_argument("--confirm-roles", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--confirm-morning", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--base-url", default=BASE_URL, help="Rooms API URL, ending in /api/rooms.")
+    parser.add_argument("--state-dir", type=Path, default=DEFAULT_STATE_DIR,
+                        help="Private storage directory outside the repository.")
+    options = parser.parse_args()
+    BASE_URL = options.base_url.rstrip("/")
+    try:
+        code = options.room or input("Enter room code: ").strip()
+        if len(code) != 6 or not code.isascii() or not code.isdigit():
+            raise RuntimeError("Room code must have six digits.")
+
+        store = SessionStore(options.state_dir, BASE_URL, code)
+        with store.locked():
+            room = get_room()
+            state = configure_room(room, options.bots, store)
+            for bot in bots:
+                if get_session(bot)["room"]["id"] != room["id"]:
+                    raise RuntimeError("Stored session belongs to a different room.")
+            log(f"Room {code}. {len(bots)} bot sessions ready. Press Ctrl+C to stop.")
+            run_simulation(state, store, options)
+    except KeyboardInterrupt:
+        log("\nSimulation stopped manually. Bot sessions were kept locally.")
+        return 0
+    except (RuntimeError, OSError, ValueError) as error:
+        log(f"Simulator stopped: {error}")
+        return 1
 
 
-log("\n===================================")
-log("MAFIJA - PARALLEL NIGHT SIMULATOR")
-log("===================================\n")
-
-code = input(
-    "Enter room code: "
-).strip()
-
-if len(code) != 6 or not code.isdigit():
-
-    raise ValueError(
-        "Room code must have six digits."
-    )
-
-room = get_room()
-
-if room["status"] != "WAITING":
-
-    raise RuntimeError(
-        "Room must be in WAITING status."
-    )
-
-if len(room["players"]) != 1:
-
-    raise RuntimeError(
-        "Create a new room with one player."
-    )
-
-if room["settings"]["maxPlayers"] < 6:
-
-    raise RuntimeError(
-        "Room must support at least six players."
-    )
-
-log("\nAdding simulated players...\n")
-
-used_names = {
-    player["nickname"].casefold()
-    for player in room["players"]
-}
-
-for name in BOT_NAMES:
-
-    nickname = name
-
-    if nickname.casefold() in used_names:
-
-        nickname = f"{name} Bot"
-
-    _, result = request(
-
-        f"/{code}/join",
-
-        method="POST",
-
-        data={
-            "nickname": nickname
-        }
-    )
-
-    bots.append({
-
-        "nickname": nickname,
-
-        "id": result["playerId"],
-
-        "token": result["sessionToken"]
-    })
-
-    used_names.add(nickname.casefold())
-
-    log(
-        f'[JOINED] {nickname}'
-    )
-
-log("\nAll five simulated players joined.")
-
-try:
-
-    game = wait_for_game_start()
-
-    confirm_bot_roles(game["gameId"])
-
-    run_simulation(game["gameId"])
-
-except KeyboardInterrupt:
-
-    log("\nSimulation stopped manually.")
+if __name__ == "__main__":
+    raise SystemExit(main())

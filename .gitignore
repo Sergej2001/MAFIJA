@@ -10,6 +10,9 @@ npm-debug.log*
 dist/
 web-build/
 
+# Python
+__pycache__/
+
 # Java / Spring Boot
 target/
 *.class

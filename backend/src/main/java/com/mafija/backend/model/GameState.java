@@ -36,6 +36,8 @@ public class GameState {
 
     private UUID previousJailTarget;
 
+    private final Map<UUID, Integer> spentSerialKillerShields = new HashMap<>();
+
     private ParallelNightState parallelNightState;
 
     private NightResult nightResult;
@@ -86,7 +88,8 @@ public class GameState {
 
         this.lockNonMafiaActionsDuringRunoff = roles.stream().anyMatch(role ->
                 role == Role.CLEANER || role == Role.FRAMER || role == Role.INFORMANT
-                        || role == Role.JOURNALIST || role == Role.HYPNOTIST || role == Role.JAILOR);
+                        || role == Role.JOURNALIST || role == Role.HYPNOTIST || role == Role.JAILOR
+                        || role == Role.SHERIFF || role == Role.SERIAL_KILLER);
 
         this.silencerPartnerId =
                 assignSilencerPartner();
@@ -219,6 +222,20 @@ public class GameState {
 
     public synchronized List<JournalistResult> getJournalistReports(UUID ownerId) {
         return List.copyOf(journalistReports.getOrDefault(ownerId, List.of()));
+    }
+
+    public synchronized boolean hasSerialKillerShield(UUID playerId) {
+        return playerRoles.get(playerId) == Role.SERIAL_KILLER && !spentSerialKillerShields.containsKey(playerId);
+    }
+
+    public synchronized void spendSerialKillerShield(UUID playerId) {
+        ensurePhase(GamePhase.NIGHT);
+        spentSerialKillerShields.putIfAbsent(playerId, round);
+    }
+
+    public synchronized boolean spentSerialKillerShieldThisRound(UUID playerId) {
+        return playerRoles.get(playerId) == Role.SERIAL_KILLER
+                && Integer.valueOf(round).equals(spentSerialKillerShields.get(playerId));
     }
 
     public synchronized boolean hasNightBlockers() {

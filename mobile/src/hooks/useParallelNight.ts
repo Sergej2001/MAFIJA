@@ -22,7 +22,7 @@ export interface NightChoice {
 
   actionType: ParallelNightActionType;
 
-  targetId: string;
+  targetId: string | null;
 
   secondTargetId?: string;
 }
@@ -276,6 +276,10 @@ export function useParallelNight(
     const valid = choices.every(choice => {
       const action = state.actions.find(action => action.actionType === choice.actionType);
       if (!action || action.locked) return false;
+
+      if (choice.targetId === null) {
+        return choice.actionType === 'SHERIFF_ATTACK' && choice.secondTargetId === undefined;
+      }
 
       if (choice.actionType === 'COMPARE_TEAMS') {
         return choice.secondTargetId !== undefined &&

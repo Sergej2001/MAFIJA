@@ -1,5 +1,6 @@
 package com.mafija.backend.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.mafija.backend.model.Role;
 import com.mafija.backend.model.Team;
 
@@ -12,6 +13,7 @@ public record PrivateRoleResponse(
         Team team,
         boolean ready,
         List<UUID> mafiaTeammateIds,
-        UUID partnerId
+        UUID partnerId,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean shieldAvailable
 ) {
 }

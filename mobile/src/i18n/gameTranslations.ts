@@ -24,7 +24,22 @@ export const gameTranslations = {
       NEUTRAL: 'Neutralni tim',
     },
 
+    shieldAvailable: 'Lični štit je dostupan.',
+    shieldSpent: 'Lični štit je potrošen.',
+
     roles: {
+      SHERIFF: {
+        name: 'Šerif',
+        description: 'Možeš pokušati napad svake noći. Ako meta nije u mafiji, umireš. Možeš preskočiti napad.',
+        icon: '⭐',
+      },
+
+      SERIAL_KILLER: {
+        name: 'Serijski ubica',
+        description: 'Pobeđuješ ako ostaneš poslednji živ. Noću možeš napasti drugog igrača. Jednokratni lični štit te štiti od svih običnih napada jedne noći.',
+        icon: '🗡️',
+      },
+
       MAFIOSO: {
         name: 'Mafijaš',
         description:
@@ -147,7 +162,22 @@ export const gameTranslations = {
       NEUTRAL: 'Neutral team',
     },
 
+    shieldAvailable: 'Your personal shield is available.',
+    shieldSpent: 'Your personal shield has been spent.',
+
     roles: {
+      SHERIFF: {
+        name: 'Sheriff',
+        description: 'You can attempt an attack each night. If the target is outside the mafia, you die. You can skip the attack.',
+        icon: '⭐',
+      },
+
+      SERIAL_KILLER: {
+        name: 'Serial Killer',
+        description: 'Win by being the last player alive. You can attack another player each night. Your one-use personal shield protects you from all ordinary attacks on one night.',
+        icon: '🗡️',
+      },
+
       MAFIOSO: {
         name: 'Mafioso',
         description:

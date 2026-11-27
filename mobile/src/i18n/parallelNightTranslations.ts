@@ -50,7 +50,19 @@ export const parallelNightTranslations = {
 
     lockedChoice: 'Izbor je zaključan tokom dodatnog mafijaškog glasanja.',
 
+    skipSheriffAttack: 'Preskoči napad',
+
     actions: {
+      SHERIFF_ATTACK: {
+        title: 'Izaberi metu Šerifa',
+        description: 'Napad je opcionalan. Ako izabereš igrača van mafije, umireš.',
+      },
+
+      SERIAL_ATTACK: {
+        title: 'Izaberi metu napada',
+        description: 'Možeš napasti drugog živog igrača.',
+      },
+
       HYPNOTIZE: {
         title: 'Izaberi koga ćeš hipnotisati',
         description: 'Opcionalno. Izaberi živog igrača van mafije.',
@@ -171,7 +183,19 @@ export const parallelNightTranslations = {
 
     lockedChoice: 'Your selection is locked during the mafia runoff.',
 
+    skipSheriffAttack: 'Skip attack',
+
     actions: {
+      SHERIFF_ATTACK: {
+        title: 'Choose a Sheriff target',
+        description: 'The attack is optional. If you choose a non-mafia player, you die.',
+      },
+
+      SERIAL_ATTACK: {
+        title: 'Choose an attack target',
+        description: 'You can attack another living player.',
+      },
+
       HYPNOTIZE: {
         title: 'Choose who to hypnotize',
         description: 'Optional. Choose a living player outside the mafia.',

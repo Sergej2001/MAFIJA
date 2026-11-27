@@ -31,6 +31,9 @@ public class ParallelNightRulesService {
             case HYPNOTIST -> List.of(ParallelNightActionType.MAFIA_KILL, ParallelNightActionType.HYPNOTIZE);
             case JAILOR -> List.of(ParallelNightActionType.JAIL);
 
+            case SHERIFF -> List.of(ParallelNightActionType.SHERIFF_ATTACK);
+            case SERIAL_KILLER -> List.of(ParallelNightActionType.SERIAL_ATTACK);
+
             case DOCTOR -> List.of(
                     ParallelNightActionType.HEAL
             );
@@ -226,7 +229,7 @@ public class ParallelNightRulesService {
 
             case SILENCE, HEAL -> true;
 
-            case INVESTIGATE, COMPARE_TEAMS,
+            case INVESTIGATE, COMPARE_TEAMS, SHERIFF_ATTACK, SERIAL_ATTACK,
 
                  PROTECT,
 

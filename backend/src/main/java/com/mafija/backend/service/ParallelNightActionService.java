@@ -131,7 +131,9 @@ public class ParallelNightActionService {
                 );
             }
 
-            if (actionType == null || targetId == null) {
+            boolean sheriffSkip = actionType == ParallelNightActionType.SHERIFF_ATTACK && targetId == null
+                    && secondTargetId == null;
+            if (actionType == null || (targetId == null && !sheriffSkip)) {
 
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
@@ -154,7 +156,7 @@ public class ParallelNightActionService {
             }
 
             boolean comparison = actionType == ParallelNightActionType.COMPARE_TEAMS;
-            if (comparison != (secondTargetId != null) || targetId.equals(secondTargetId)) {
+            if (comparison != (secondTargetId != null) || (comparison && targetId.equals(secondTargetId))) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid number of distinct action targets");
             }
 
@@ -162,7 +164,7 @@ public class ParallelNightActionService {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid second action target");
             }
 
-            if (!rulesService.isActionAllowed(
+            if (!sheriffSkip && !rulesService.isActionAllowed(
 
                     game,
 
@@ -186,7 +188,9 @@ public class ParallelNightActionService {
 
             try {
 
-                if (comparison) {
+                if (sheriffSkip) {
+                    night.skipSheriffAttack(roomActor.getId(), round, mafiaVotingRound);
+                } else if (comparison) {
                     night.submitComparison(roomActor.getId(), new ParallelNightState.TargetPair(targetId, secondTargetId),
                             round, mafiaVotingRound);
                 } else {

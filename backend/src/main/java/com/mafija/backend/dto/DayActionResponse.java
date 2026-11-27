@@ -54,7 +54,10 @@ public record DayActionResponse(
         boolean canVoteToSkipDiscussion,
 
         @JsonInclude(JsonInclude.Include.NON_NULL)
-        Boolean nightAbilityBlocked
+        Boolean nightAbilityBlocked,
+
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        Boolean shieldSpentTonight
 
 ) {
 }

@@ -72,6 +72,16 @@ public class WinConditionService {
             );
         }
 
+        Optional<Player> serialKiller = alivePlayers.stream()
+                .filter(player -> game.getPlayerRole(player.getId()) == Role.SERIAL_KILLER)
+                .findFirst();
+        if (serialKiller.isPresent()) {
+            return alivePlayers.size() == 1
+                    ? Optional.of(new GameResult(Winner.SERIAL_KILLER, game.getRound(),
+                            List.of(serialKiller.get().getId())))
+                    : Optional.empty();
+        }
+
         long aliveMafia = alivePlayers
                 .stream()
                 .filter(player ->

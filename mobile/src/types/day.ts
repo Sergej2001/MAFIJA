@@ -11,6 +11,7 @@ export type Winner =
   | 'MAFIA'
   | 'TOWN'
   | 'JESTER'
+  | 'SERIAL_KILLER'
   | 'DRAW';
 
 export interface DayActionState {
@@ -24,6 +25,7 @@ export interface DayActionState {
   silenced: boolean;
 
   nightAbilityBlocked?: boolean;
+  shieldSpentTonight?: boolean;
 
   deadline: string | null;
 

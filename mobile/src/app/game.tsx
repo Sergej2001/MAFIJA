@@ -226,6 +226,12 @@ export default function GameScreen() {
             {roleInfo.description}
           </Text>
 
+          {privateRole?.role === 'SERIAL_KILLER' && privateRole.shieldAvailable !== undefined && (
+            <Text style={styles.description}>
+              {privateRole.shieldAvailable ? g.shieldAvailable : g.shieldSpent}
+            </Text>
+          )}
+
           {teammates.length > 0 && (
             <View style={styles.statusCard}>
 

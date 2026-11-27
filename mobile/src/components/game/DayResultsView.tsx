@@ -195,6 +195,15 @@ export default function DayResultsView({
           </View>
         )}
 
+      {canShowNightAbilityNotice(state, gameId, round, 'shieldSpentTonight') && (
+        <View style={styles.card}>
+          <Text accessibilityLiveRegion="polite" style={styles.warning}>
+            {n.shieldSpentTitle}
+          </Text>
+          <Text style={styles.description}>{n.shieldSpentDescription}</Text>
+        </View>
+      )}
+
       {requestError != null && (
         <View style={styles.card}>
           <Text style={styles.error}>

@@ -177,9 +177,77 @@ def check_blocking_scenario(game, number):
     return game.path.stem
 
 
+def check_attack_scenario(game, number):
+    attacked, eliminated, shield = {
+        19: ("Mafia", {"Mafia", "Civil"}, None),
+        20: ("Civil", {"Tester"}, None),
+        21: ("Civil", set(), None),
+        22: ("Doctor", {"Civil", "Doctor"}, True),
+        23: ("Civil", {"Guard"}, True),
+        24: (None, set(), False),
+        25: (None, set(), True),
+        26: (None, set(), True),
+        27: ("Civil", {"Sheriff", "Civil"}, False),
+        28: ("Civil", {"Mafia", "Civil"}, False),
+    }[number]
+
+    def verify_morning(expected, round_number=1):
+        def resolved():
+            status, result = api.request(game.room + "/game/night/result", token=game.host, expected=(200, 409))
+            return result if status == 200 and result["round"] == round_number else None
+
+        result = wait_for(resolved, f"night result for round {round_number}")
+        names = [player["nickname"] for player in result["eliminatedPlayers"]]
+        assert set(names) == expected and len(names) == len(expected), "Unexpected morning eliminations"
+        assert set(result) == {"gameId", "round", "eliminatedPlayers", "silencedPlayer"}, "Private attack data exposed"
+
+    with game.simulator():
+        game_id = game.start()
+        if attacked:
+            action = "SHERIFF_ATTACK" if number <= 21 else "SERIAL_ATTACK"
+            if number == 19:
+                game.action(action, attacked)
+                game.post("/game/night/action", {
+                    "gameId": game_id, "round": 1, "mafiaVotingRound": 1, "actionType": action, "targetId": None,
+                })
+                assert game.get("/game/night")["actions"][0]["selectedTargetId"] is None
+            game.action(action, attacked)
+
+        verify_morning(eliminated)
+        reconnected = game.get("/game/session")
+        if shield is not None:
+            assert reconnected["privateRole"]["shieldAvailable"] is shield
+            other = next(iter(game.bots().values()))
+            assert "shieldAvailable" not in game.get("/game/session", other["token"])["privateRole"]
+            for _ in range(2):
+                own_day = game.get("/game/day")
+                if shield is False:
+                    assert own_day["shieldSpentTonight"] is True
+                else:
+                    assert "shieldSpentTonight" not in own_day
+            assert "shieldSpentTonight" not in game.get("/game/day", other["token"])
+        if number == 21:
+            assert game.get("/game/day")["nightAbilityBlocked"] is True
+        if number in (27, 28):
+            game.post("/game/day/confirm", {"gameId": game_id, "round": 1})
+            game.phase("VOTING")
+            game.post("/game/day/vote", {"gameId": game_id, "round": 1, "targetId": None, "skip": True})
+            assert game.phase("NIGHT")["round"] == 2
+            game.action("SERIAL_ATTACK", "Mafia" if number == 27 else "Sheriff")
+            verify_morning({"Mafia", "Tester"} if number == 27 else {"Sheriff"}, round_number=2)
+            assert "shieldSpentTonight" not in game.get("/game/day")
+            game.phase("GAME_OVER")
+            result = game.get("/game/result")
+            assert result["winner"] == ("DRAW" if number == 27 else "SERIAL_KILLER")
+    game.verify_no_session_leak()
+    return game.path.stem
+
+
 def check_scenario(path, state_dir):
     number = int(path.name[:2])
     game = Game(path, state_dir)
+    if number >= 19:
+        return check_attack_scenario(game, number)
     if number >= 9:
         return check_blocking_scenario(game, number)
     with game.simulator():

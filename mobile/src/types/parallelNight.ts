@@ -5,6 +5,8 @@ export type ParallelNightActionType =
   | 'SILENCE'
   | 'HYPNOTIZE'
   | 'JAIL'
+  | 'SHERIFF_ATTACK'
+  | 'SERIAL_ATTACK'
   | 'CLEAN'
   | 'FRAME'
   | 'INFORM'
@@ -54,7 +56,7 @@ export interface ParallelNightActionRequest {
 
   actionType: ParallelNightActionType;
 
-  targetId: string;
+  targetId: string | null;
 
   secondTargetId?: string;
 

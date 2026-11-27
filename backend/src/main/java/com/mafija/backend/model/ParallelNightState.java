@@ -215,6 +215,12 @@ public class ParallelNightState {
         );
     }
 
+    public synchronized void skipSheriffAttack(UUID actorId, int actionRound, int votingRound) {
+        ensureCanSubmit(ParallelNightActionType.SHERIFF_ATTACK, actionRound, votingRound);
+        var choices = actions.get(actorId);
+        if (choices != null) choices.remove(ParallelNightActionType.SHERIFF_ATTACK);
+    }
+
     public synchronized void submitComparison(UUID actorId, TargetPair targets, int actionRound, int votingRound) {
         ensureCanSubmit(ParallelNightActionType.COMPARE_TEAMS, actionRound, votingRound);
         comparisons.put(Objects.requireNonNull(actorId), Objects.requireNonNull(targets));

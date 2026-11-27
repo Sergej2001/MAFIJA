@@ -151,6 +151,25 @@ python3 backend/scripts/simulate_role_testing.py --room 123456 \
 | `17-locked-runoff.json` | 7 | Tamničar | Zatvori `Cleaner`. Samo `Civil A` i `Civil B` ulaze u dodatni krug. Tvoj izbor ostaje zaključan. |
 | `18-hypnotized-journalist.json` | 4 | Hipnotizer | Hipnotiši `Journalist` i glasaj za `Civil`. Novinar ne dobija nalaz. |
 
+| JSON za napade | Igrača | Uloga na telefonu | Prvi potez i očekivanje |
+| --- | ---: | --- | --- |
+| `19-sheriff-correct.json` | 4 | Šerif | Napadni `Mafia`. Ujutru stradaju `Mafia` i mafijaška meta `Civil`. |
+| `20-sheriff-penalty.json` | 4 | Šerif | Napadni `Civil`. Šerif strada uprkos Doktorovoj zaštiti. |
+| `21-sheriff-blocked.json` | 4 | Šerif | Napadni `Civil`. Hipnoza sprečava i napad i kaznenu smrt. |
+| `22-serial-independent.json` | 4 | Serijski ubica | Napadni `Doctor`. Mafija napada `Civil` i oboje stradaju. |
+| `23-shared-target-bodyguard.json` | 5 | Serijski ubica | Napadni `Civil`. Telohranitelj preuzima oba napada i strada jednom. |
+| `24-serial-shield.json` | 4 | Serijski ubica | Ostavi izbor prazan. Mafija troši tvoj štit. |
+| `25-doctor-saves-shield.json` | 4 | Serijski ubica | Ostavi izbor prazan. Doktor sprečava napad i štit ostaje dostupan. |
+| `26-jailor-saves-shield.json` | 4 | Serijski ubica | Tamničar sprečava napad i štit ostaje dostupan. |
+| `27-mutual-draw.json` | 4 | Serijski ubica | Napadni `Civil`, preskoči dnevnu eliminaciju i druge noći napadni `Mafia`. Preostala dva igrača stradaju i partija je nerešena. |
+| `28-serial-victory.json` | 4 | Serijski ubica | Napadni `Civil`, preskoči dnevnu eliminaciju i druge noći napadni `Sheriff`. Pobeđuješ kao poslednji živi. |
+
+U scenariju 24 Serijski ubica ujutru vidi privatnu poruku
+„Tvoj štit je potrošen!“ i posle ponovnog povezivanja tokom iste
+jutarnje faze. Scenariji 25 i 26 ostavljaju štit dostupnim, pa se
+poruka ne pojavljuje. Privatna kartica i dalje prikazuje trenutno stanje
+štita. Poruka ne iznosi podatke o napadaču ni napadu.
+
 Blokirani igrač tokom jutarnjih rezultata dobija privatnu poruku
 „Tvoja noćna sposobnost je blokirana.“ ako je imao validan noćni izbor
 ili mafijaški glas. Poruka je dostupna i posle ponovnog povezivanja
@@ -170,7 +189,7 @@ python3 backend/scripts/simulate_role_testing.py --room 123456 \
 U sopstvenom JSON-u `human` i svaki član liste `bots` imaju `nickname`
 i `role`. Opcioni `seed` menja determinističke izbore. Opcioni
 `firstNight` mapira nadimak bota na tip akcije i listu nadimaka meta.
-Prazna lista preskače tu akciju prve noći. Botovi automatski potvrđuju
+Prazna lista preskače tu akciju prve noći. Opcioni `firstDayVotes` mapira nadimak bota na dnevnu metu ili na `null` za preskakanje. Botovi automatski potvrđuju
 faze, pokušavaju da preskoče diskusiju i glasaju.
 
 Za restart simulatora pritisni Ctrl+C i ponovi komandu sa istim kodom
@@ -186,7 +205,7 @@ lokaciju, postavi `MAFIJA_ROLE_TEST_DIR` jednako u terminalima 1 i 3.
 `--state-dir` zasebno podešava direktorijum sesija. Pokretač nema HTTP
 rutu za dodelu uloga. Telefon i botovi koriste redovne autentifikovane rute.
 
-Zasebna HTTP provera svih 18 scenarija koristi isti razvojni backend
+Zasebna HTTP provera svih 28 scenarija koristi isti razvojni backend
 i kreira sopstvene testne sobe.
 
 ```sh
@@ -200,7 +219,7 @@ Na iPhone-u je prošlo svih **12 od 12** provera sa razvojnim simulatorom.
 Proverene su sve četiri nove uloge, izbor i promena meta, privatni nalazi,
 izvršavanje obe mafijaške akcije, ponovno otvaranje aplikacije, privremeni
 prekid Wi-Fi veze i revanš bez dupliranja botova ili prenosa starih nalaza.
-Praktična provera na Android uređaju je još u planu. Novije uloge Hipnotizera i Tamničara proverene su kroz razvojne HTTP scenarije. Provera te dve uloge i privatnog obaveštenja na uređajima odložena je do završnog integracionog testiranja svih uloga.
+Praktična provera na Android uređaju je još u planu. Novije uloge Hipnotizera i Tamničara proverene su kroz razvojne HTTP scenarije. Provera Hipnotizera, Tamničara, Šerifa, Serijskog ubice i privatnog obaveštenja na uređajima odložena je do završnog integracionog testiranja svih 19 uloga.
 
 ## Current limitations
 

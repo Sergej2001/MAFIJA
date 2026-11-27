@@ -1,0 +1,29 @@
+{
+  "human": {
+    "nickname": "Tester",
+    "role": "SHERIFF"
+  },
+  "bots": [
+    {
+      "nickname": "Hypnotist",
+      "role": "HYPNOTIST"
+    },
+    {
+      "nickname": "Civil",
+      "role": "CIVILIAN"
+    },
+    {
+      "nickname": "Doctor",
+      "role": "DOCTOR"
+    }
+  ],
+  "seed": 20261127,
+  "firstNight": {
+    "Hypnotist": {
+      "MAFIA_KILL": [],
+      "HYPNOTIZE": [
+        "Tester"
+      ]
+    }
+  }
+}

@@ -2,6 +2,7 @@ package com.mafija.backend.dto;
 
 import com.mafija.backend.model.ParallelNightActionType;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
@@ -14,7 +15,6 @@ public record ParallelNightActionRequest(
         @NotNull
         ParallelNightActionType actionType,
 
-        @NotNull
         UUID targetId,
 
         @NotNull
@@ -28,6 +28,11 @@ public record ParallelNightActionRequest(
         UUID secondTargetId
 
 ) {
+    @AssertTrue
+    public boolean isTargetPresentOrSheriffSkip() {
+        return targetId != null || (actionType == ParallelNightActionType.SHERIFF_ATTACK && secondTargetId == null);
+    }
+
     public ParallelNightActionRequest(
             UUID gameId,
             ParallelNightActionType actionType,

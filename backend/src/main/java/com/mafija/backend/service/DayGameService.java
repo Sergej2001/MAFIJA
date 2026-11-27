@@ -489,8 +489,9 @@ public class DayGameService {
                         : day.getDeadline();
 
         ParallelNightState night = game.getParallelNightState();
-        Boolean nightAbilityBlocked = phase == GamePhase.DAY_RESULTS && night != null && night.isCompleted()
-                && night.getRound() == game.getRound() && night.hadBlockedSelection(player.getId())
+        boolean currentMorning = phase == GamePhase.DAY_RESULTS && night != null && night.isCompleted()
+                && night.getRound() == game.getRound();
+        Boolean nightAbilityBlocked = currentMorning && night.hadBlockedSelection(player.getId())
                 ? Boolean.TRUE : null;
 
         return new DayActionResponse(
@@ -542,7 +543,9 @@ public class DayGameService {
 
                 canVoteToSkipDiscussion,
 
-                nightAbilityBlocked
+                nightAbilityBlocked,
+
+                currentMorning && game.spentSerialKillerShieldThisRound(player.getId()) ? Boolean.TRUE : null
         );
     }
 

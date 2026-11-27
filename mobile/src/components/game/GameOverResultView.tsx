@@ -109,6 +109,13 @@ export default function GameOverView({
       color: Colors.neutral,
     },
 
+    SERIAL_KILLER: {
+      title: d.serialKillerWins,
+      description: d.serialKillerWinsDescription,
+      icon: '🗡️',
+      color: Colors.neutral,
+    },
+
     DRAW: {
       title: d.draw,
       description: d.drawDescription,

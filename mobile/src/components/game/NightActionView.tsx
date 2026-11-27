@@ -332,6 +332,15 @@ function NightChoices({
 
   const canSubmit = !disabled && !submitting && validChoices && !allChoicesSaved;
 
+  const sheriff = actions.find(action => action.actionType === 'SHERIFF_ATTACK');
+
+  async function skipSheriffAttack() {
+    const saved = await submitChoices([{ actionType: 'SHERIFF_ATTACK', targetId: null }]);
+    if (saved) {
+      setDrafts(previous => ({ ...previous, SHERIFF_ATTACK: undefined }));
+    }
+  }
+
   async function confirmChoices() {
     if (canSubmit) {
       await submitChoices(choices);
@@ -484,6 +493,15 @@ function NightChoices({
           void confirmChoices();
         }}
       />
+
+      {sheriff && (
+        <AppButton
+          title={n.skipSheriffAttack}
+          variant="text"
+          disabled={disabled || submitting || sheriff.locked === true}
+          onPress={() => void skipSheriffAttack()}
+        />
+      )}
 
       {allChoicesSaved && (
 

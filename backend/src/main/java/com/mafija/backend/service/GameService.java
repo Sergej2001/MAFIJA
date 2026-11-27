@@ -177,7 +177,8 @@ public class GameService {
                         player.getId()
                 ),
                 mafiaTeammates,
-                partnerId
+                partnerId,
+                role == Role.SERIAL_KILLER ? gameState.hasSerialKillerShield(player.getId()) : null
         );
     }
 

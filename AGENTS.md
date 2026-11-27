@@ -16,10 +16,11 @@ with generally positive feedback.
 
 See [GAME_RULES.md](GAME_RULES.md) for the rules specification.
 The implemented v0.1.0-alpha baseline has eight roles in CLASSIC
-and EXTENDED. CLEANER, FRAMER, INFORMANT, JOURNALIST, HYPNOTIST and
-JAILOR are implemented in the backend and mobile client and assigned in
-controlled fixtures. CLASSIC and EXTENDED keep their original automatic
-distribution. The remaining five new roles and CUSTOM are planned.
+and EXTENDED. CLEANER, FRAMER, INFORMANT, JOURNALIST, HYPNOTIST, JAILOR,
+SHERIFF and SERIAL_KILLER are implemented in the backend and mobile
+client and assigned in controlled fixtures. CLASSIC and EXTENDED keep
+their original automatic distribution. EXECUTIONER, PRIEST, MIMIC
+and CUSTOM are planned.
 The specification includes expected outcomes for future automated
 tests. Use the current code and tests to verify the implemented baseline.
 
@@ -236,6 +237,8 @@ DOCTOR – Doktor
 DETECTIVE – Detektiv
 JOURNALIST – Novinar
 JAILOR – Tamničar
+SHERIFF – Šerif
+SERIAL_KILLER – Serijski ubica
 BODYGUARD – Telohranitelj
 MAYOR – Gradonačelnik
 JESTER – Luda
@@ -256,11 +259,13 @@ TOWN:
 - DETECTIVE
 - JOURNALIST
 - JAILOR
+- SHERIFF
 - BODYGUARD
 - MAYOR
 
 NEUTRAL:
 - JESTER
+- SERIAL_KILLER
 
 ## Role distribution
 
@@ -500,8 +505,8 @@ The normal backend can continue to use 8080.
 
 The local simulator binds a private role fixture to the room, host and
 player IDs. The server validates composition and checks the exact
-roster before starting a game or rematch. Eighteen JSON scenarios and a
-CLI roster cover the six implemented expansion roles. The simulator
+roster before starting a game or rematch. Twenty-eight JSON scenarios and a
+CLI roster cover the eight implemented expansion roles. The simulator
 uses the authenticated game API and stores bot sessions locally with
 the existing session storage. Resume with the same room and fixture.
 Do not expose fixture data, bot state or tokens through HTTP or logs.
@@ -534,6 +539,30 @@ TypeScript, ESLint, all 18 development scenarios and the 12-game
 CLASSIC/EXTENDED matrix.
 Physical device checks for these two roles and the notice are deferred
 to the final integration testing of all roles.
+
+## Implemented: Multiple night attacks
+
+Sheriff attacks and Serial Killer attacks are optional, independent of
+the mafia vote and locked in the runoff. Sheriff can clear an accepted
+choice before the first deadline. The resolver snapshots living roles
+and collects attacks before changing any alive flag. Jail, healing,
+the personal shield and bodyguard protection apply in that order to
+all ordinary attacks on each target. Sheriff penalties and bodyguard
+sacrifices are unconditional consequences of their successful effects.
+Public morning results list eliminated players. The shield's current
+state is private to its owner and resets with a new game. The existing
+phase transitions check victory after complete resolution, including
+the last-survivor win and the restriction on team wins while a Serial
+Killer lives.
+
+See `MultipleNightAttacksTest` and dev scenarios 19–28. Verification
+passed 462 backend and 11 frontend tests, TypeScript, ESLint, all three
+Expo exports, Python syntax, 28 development scenarios and 12 standard
+CLASSIC/EXTENDED games. Device testing is deferred until all 19 roles
+are ready. The owner also sees one private shield-consumption notice
+in DAY_RESULTS for the round when the shield was spent, including
+reconnection. The role card still shows the persistent shield state.
+Neither value is sent in room responses or WebSocket updates.
 
 ## Implemented: Game session protection
 

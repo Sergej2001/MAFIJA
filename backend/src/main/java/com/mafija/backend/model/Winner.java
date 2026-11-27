@@ -8,5 +8,7 @@ public enum Winner {
 
     JESTER,
 
+    SERIAL_KILLER,
+
     DRAW
 }

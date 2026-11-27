@@ -1,0 +1,36 @@
+{
+  "human": {
+    "nickname": "Tester",
+    "role": "SERIAL_KILLER"
+  },
+  "bots": [
+    {
+      "nickname": "Mafia",
+      "role": "MAFIOSO"
+    },
+    {
+      "nickname": "Civil",
+      "role": "CIVILIAN"
+    },
+    {
+      "nickname": "Sheriff",
+      "role": "SHERIFF"
+    }
+  ],
+  "seed": 20261127,
+  "firstNight": {
+    "Mafia": {
+      "MAFIA_KILL": [
+        "Tester"
+      ]
+    },
+    "Sheriff": {
+      "SHERIFF_ATTACK": [
+        "Civil"
+      ]
+    }
+  },
+  "firstDayVotes": {
+    "Mafia": null
+  }
+}

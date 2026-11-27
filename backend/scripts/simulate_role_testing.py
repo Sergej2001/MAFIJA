@@ -17,13 +17,14 @@ from simulator_sessions import REPOSITORY, SessionStore, check_permissions, writ
 BASE_URL = "http://127.0.0.1:8082/api/rooms"
 DEFAULT_ROOT = Path.home() / ".local" / "state" / "mafija-role-testing"
 MAFIA = {"MAFIOSO", "SILENCER", "CLEANER", "FRAMER", "INFORMANT", "HYPNOTIST"}
-TOWN = {"CIVILIAN", "DETECTIVE", "DOCTOR", "BODYGUARD", "MAYOR", "JOURNALIST", "JAILOR"}
+TOWN = {"CIVILIAN", "DETECTIVE", "DOCTOR", "BODYGUARD", "MAYOR", "JOURNALIST", "JAILOR", "SHERIFF"}
 ACTIONS = {
     "MAFIOSO": {"MAFIA_KILL"}, "SILENCER": {"MAFIA_KILL", "SILENCE"},
     "CLEANER": {"MAFIA_KILL", "CLEAN"}, "FRAMER": {"MAFIA_KILL", "FRAME"},
     "INFORMANT": {"MAFIA_KILL", "INFORM"}, "DETECTIVE": {"INVESTIGATE"},
     "JOURNALIST": {"COMPARE_TEAMS"}, "DOCTOR": {"HEAL"}, "BODYGUARD": {"PROTECT"},
     "HYPNOTIST": {"MAFIA_KILL", "HYPNOTIZE"}, "JAILOR": {"JAIL"},
+    "SHERIFF": {"SHERIFF_ATTACK"}, "SERIAL_KILLER": {"SERIAL_ATTACK"},
     "CIVILIAN": {"SUSPICION"}, "MAYOR": {"SUSPICION"}, "JESTER": {"SUSPICION"},
 }
 
@@ -48,6 +49,8 @@ def validate_plan(plan):
         raise ValueError("Player nicknames must be distinct.")
     if not 1 <= mafia <= (len(players) - 1) // 2 or not any(role in TOWN for role in roles):
         raise ValueError("Use at least one town player and a mafia count below parity.")
+    if sum(role in {"JESTER", "SERIAL_KILLER"} for role in roles) > 1:
+        raise ValueError("A room may have at most one neutral role.")
     if len(set(special)) != len(special) or ("SILENCER" in roles and mafia < 2):
         raise ValueError("Special roles must be unique, and the Silencer needs a mafia partner.")
 
@@ -74,7 +77,13 @@ def validate_plan(plan):
             }
             if not set(targets) <= allowed:
                 raise ValueError("A first-night choice violates that action's targeting rules.")
-    return {**plan, "firstNight": overrides, "seed": seed}
+    votes = plan.get("firstDayVotes", {})
+    if not isinstance(votes, dict) or any(
+        bot not in bot_roles or (target is not None and (target == bot or target not in names))
+        for bot, target in votes.items()
+    ):
+        raise ValueError("First-day votes must name a bot and a different player, or null to skip.")
+    return {**plan, "firstNight": overrides, "firstDayVotes": votes, "seed": seed}
 
 
 def ranked_targets(targets, seed, *scope):
@@ -114,7 +123,7 @@ def prepare_room(room, plan, store):
         if room["status"] != "WAITING" or len(current) != 1:
             raise RuntimeError("Use a new WAITING room with only the host, or the original saved bot sessions.")
         state = {"roomId": room["id"], "count": len(expected), "bots": [], "pending": None, "plan": plan}
-    if state["roomId"] != room["id"] or state.get("plan") != plan:
+    if state["roomId"] != room["id"] or validate_plan(state.get("plan", {})) != plan:
         raise RuntimeError("Use the same scenario for this room, or create a new room.")
 
     bots = state["bots"]
@@ -175,7 +184,7 @@ def play_night(game, living_bots, plan):
                 return
 
 
-def play_day(game, living_bots, seed):
+def play_day(game, living_bots, plan):
     commands = {
         "DAY_RESULTS": ("confirm", "canConfirm"),
         "DISCUSSION": ("discussion-skip", "canVoteToSkipDiscussion"),
@@ -196,7 +205,10 @@ def play_day(game, living_bots, seed):
         elif command == "vote":
             if state["voted"]:
                 continue
-            choices = ranked_targets(state["availableTargets"], seed, "day", game["round"], bot["nickname"])
+            choices = ranked_targets(state["availableTargets"], plan["seed"], "day", game["round"], bot["nickname"])
+            if game["round"] == 1 and bot["nickname"] in plan["firstDayVotes"]:
+                target = plan["firstDayVotes"][bot["nickname"]]
+                choices = [player for player in choices if player["nickname"] == target]
             data.update(skip=not choices, targetId=choices[0]["id"] if choices else None)
         status, _ = api.request(f"/{api.code}/game/day/{command}", method="POST",
                                 token=bot["token"], data=data, expected=(200, 409))
@@ -232,7 +244,7 @@ def run(state, plan):
                 if phase == "NIGHT":
                     play_night(game, living, plan)
                 else:
-                    play_day(game, living, plan["seed"])
+                    play_day(game, living, plan)
         except api.ApiError as error:
             if error.status < 500 and error.status != 409:
                 raise

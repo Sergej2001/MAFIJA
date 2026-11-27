@@ -114,6 +114,9 @@ export const dayTranslations = {
     jesterWinsDescription:
       'Luda je uspela da ubedi igrače da je eliminišu.',
 
+    serialKillerWins: 'SERIJSKI UBICA POBEĐUJE!',
+    serialKillerWinsDescription: 'Serijski ubica je ostao poslednji živ.',
+
     draw: 'NEREŠENO!',
 
     drawDescription:
@@ -263,6 +266,9 @@ export const dayTranslations = {
 
     jesterWinsDescription:
       'The jester convinced the players to eliminate them.',
+
+    serialKillerWins: 'SERIAL KILLER WINS!',
+    serialKillerWinsDescription: 'The Serial Killer was the last player alive.',
 
     draw: 'DRAW!',
 

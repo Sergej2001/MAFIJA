@@ -13,7 +13,7 @@ export const gameTranslations = {
 
     waiting: 'Čekamo ostale igrače...',
     waitingDescription:
-      'Igra počinje kada svi potvrde svoju ulogu.',
+      'Noć počinje čim svi potvrde ulogu ili automatski nakon 30 sekundi.',
     teammates: 'Tvoji saveznici',
     partner: 'Tvoj partner',
     loading: 'Učitavanje partije...',
@@ -97,7 +97,7 @@ export const gameTranslations = {
 
     waiting: 'Waiting for other players...',
     waitingDescription:
-      'The game begins when everyone confirms their role.',
+      'Night begins as soon as everyone confirms their role or automatically after 30 seconds.',
     teammates: 'Your teammates',
     partner: 'Your partner',
     loading: 'Loading game...',

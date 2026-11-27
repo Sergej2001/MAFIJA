@@ -103,8 +103,11 @@ cd backend
 Frontend:
 
 cd mobile
+node --test tests/*.test.mjs
 npx tsc --noEmit
 npx eslint src
+CI=1 npx expo install --check
+npx expo export --platform all --output-dir dist
 
 Interactive simulation with one person on a phone:
 
@@ -493,6 +496,34 @@ The backend suite went from 426 to 371 tests. The full integration
 matrix completed 12/12 games with seed 20261127 on a separate
 loopback backend, with production phase durations. The three frontend
 tests, TypeScript, ESLint, Python syntax and git diff --check passed.
+
+## Implemented: Dependency and documentation cleanup
+
+Removed three unused Expo modules and two redundant Spring Boot test
+starters. The project README and mobile guide describe the current alpha
+setup and checks. Both languages now explain that night starts when all
+players confirm their role or automatically after 30 seconds.
+
+All 371 backend tests and three frontend tests passed, along with
+TypeScript, ESLint, Python syntax and git diff --check. Expo export
+completed for iOS, Android and web.
+
+### Technical debt: controlled Expo dependency update
+
+Online Expo validation flagged these five packages. The recommendations
+below record the versions reported during cleanup.
+
+| Package | Locked version | Recommended range |
+| --- | --- | --- |
+| `@expo/ui` | `58.0.29` | `~58.0.30` |
+| `expo` | `58.0.26` | `~58.1.0` |
+| `expo-glass-effect` | `58.0.5` | `~58.0.6` |
+| `expo-router` | `58.0.32` | `~58.0.33` |
+| `expo-splash-screen` | `58.0.14` | `~58.0.15` |
+
+Keep the current locked versions for this cleanup. In a separate change,
+recheck the recommended versions, rerun the frontend checks and exports,
+and verify navigation and the splash screen on iOS and Android.
 
 ## Next priority: Multiplayer device testing
 

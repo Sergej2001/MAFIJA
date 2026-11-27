@@ -1,21 +1,26 @@
 # MAFIJA mobile
 
-The Expo app uses Expo Router. Screens are in `src/app/`.
+The iOS and Android client uses React Native, TypeScript, Expo SDK 58 and Expo Router. Screens are in `src/app/`. The Spring Boot backend controls game state, roles and phase deadlines.
 
-From this directory, install dependencies with `npm ci`. Start the backend from `../backend` with `./mvnw spring-boot:run`. For testing on a phone, connect the phone and computer to the same Wi-Fi network and start Expo with:
+## Run on a phone
+
+Start the backend in `../backend` with `./mvnw spring-boot:run`. From this directory on macOS:
 
 ```sh
+npm ci
 EXPO_PUBLIC_API_URL="http://$(ipconfig getifaddr en0):8080/api" npx expo start --lan
 ```
 
-Open the project in Expo Go. The backend address must be reachable from the phone.
+Connect the computer and phone to the same Wi-Fi network. Open the project in Expo Go using the Expo QR code. If the command returns no IP address, set `EXPO_PUBLIC_API_URL` to the computer's Wi-Fi IP followed by `:8080/api`.
 
-Run the mobile checks from this directory:
+## Checks
 
 ```sh
+node --test tests/*.test.mjs
 npx tsc --noEmit
 npx eslint src
-node --test tests/*.test.mjs
+CI=1 npx expo install --check
+npx expo export --platform all --output-dir dist
 ```
 
-See [AGENTS.md in the project root](../AGENTS.md) for backend and integration simulation commands.
+See the [project README](../README.md) for both simulators and the alpha status. See [project instructions](../AGENTS.md) for gameplay rules and outstanding device tests.

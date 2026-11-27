@@ -4,37 +4,40 @@ import com.mafija.backend.model.*;
 
 import java.util.EnumSet;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 import static com.mafija.backend.model.ParallelNightActionType.*;
 import static com.mafija.backend.model.Role.*;
+import static com.mafija.backend.model.LifeEvent.DeathCause;
+import static com.mafija.backend.model.LifeEvent.DeathCause.BODYGUARD_SACRIFICE;
+import static com.mafija.backend.model.LifeEvent.DeathCause.MAFIA_ATTACK;
+import static com.mafija.backend.model.LifeEvent.DeathCause.SERIAL_KILLER_ATTACK;
+import static com.mafija.backend.model.LifeEvent.DeathCause.SHERIFF_PENALTY;
 
 final class NightAttackResolution {
 
     private NightAttackResolution() {}
 
-    static Set<UUID> resolve(GameState game, NightParticipants snapshot) {
+    static Map<UUID, EnumSet<DeathCause>> resolve(GameState game, NightParticipants snapshot) {
         var living = snapshot.living();
-        Map<UUID, EnumSet<Attack>> attacks = new HashMap<>();
-        Set<UUID> eliminated = new HashSet<>();
+        Map<UUID, EnumSet<DeathCause>> attacks = new HashMap<>();
+        Map<UUID, EnumSet<DeathCause>> eliminated = new HashMap<>();
 
         UUID mafiaTarget = snapshot.night().getMafiaTarget();
         var mafiaVictim = living.get(mafiaTarget);
         if (mafiaVictim != null && !mafiaVictim.role().isMafia()) {
-            addAttack(attacks, mafiaTarget, Attack.MAFIA);
+            addCause(attacks, mafiaTarget, MAFIA_ATTACK);
         }
         snapshot.choices(SHERIFF_ATTACK, SHERIFF).forEach((actor, target) -> {
             if (living.get(target).role().isMafia()) {
-                addAttack(attacks, target, Attack.SHERIFF);
+                addCause(attacks, target, DeathCause.SHERIFF_ATTACK);
             } else {
-                eliminated.add(actor);
+                addCause(eliminated, actor, SHERIFF_PENALTY);
             }
         });
         snapshot.choices(SERIAL_ATTACK, SERIAL_KILLER).values()
-                .forEach(target -> addAttack(attacks, target, Attack.SERIAL_KILLER));
+                .forEach(target -> addCause(attacks, target, SERIAL_KILLER_ATTACK));
 
         UUID jailed = snapshot.night().getJailedPlayer();
         var healed = snapshot.choices(HEAL, DOCTOR).values();
@@ -47,14 +50,18 @@ final class NightAttackResolution {
             }
             UUID guard = guards.entrySet().stream().filter(entry -> target.equals(entry.getValue()))
                     .map(Map.Entry::getKey).findFirst().orElse(null);
-            eliminated.add(guard == null ? target : guard);
+            if (guard == null) {
+                eliminated.computeIfAbsent(target, ignored -> EnumSet.noneOf(DeathCause.class))
+                        .addAll(attacks.get(target));
+            } else {
+                addCause(eliminated, guard, BODYGUARD_SACRIFICE);
+            }
         }
         return eliminated;
     }
 
-    private static void addAttack(Map<UUID, EnumSet<Attack>> attacks, UUID target, Attack attack) {
-        attacks.computeIfAbsent(target, ignored -> EnumSet.noneOf(Attack.class)).add(attack);
+    private static void addCause(Map<UUID, EnumSet<DeathCause>> attacks, UUID target, DeathCause cause) {
+        attacks.computeIfAbsent(target, ignored -> EnumSet.noneOf(DeathCause.class)).add(cause);
     }
 
-    private enum Attack { MAFIA, SHERIFF, SERIAL_KILLER }
 }

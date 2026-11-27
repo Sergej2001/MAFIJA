@@ -9,6 +9,8 @@ import com.mafija.backend.websocket.RoomWebSocketHandler;
 
 import jakarta.validation.Valid;
 
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -30,7 +32,7 @@ public class RoomController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public RoomSessionResponse createRoom(
+    public ResponseEntity<RoomSessionResponse> createRoom(
             @Valid @RequestBody CreateRoomRequest request
     ) {
         RoomSessionResponse response =
@@ -40,11 +42,11 @@ public class RoomController {
                 response.room().code()
         );
 
-        return response;
+        return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore()).body(response);
     }
 
     @PostMapping("/{code}/join")
-    public RoomSessionResponse joinRoom(
+    public ResponseEntity<RoomSessionResponse> joinRoom(
             @PathVariable String code,
             @Valid @RequestBody JoinRoomRequest request
     ) {
@@ -53,7 +55,7 @@ public class RoomController {
 
         roomWebSocketHandler.notifyRoomUpdated(code);
 
-        return response;
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(response);
     }
 
     @GetMapping("/{code}")

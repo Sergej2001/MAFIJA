@@ -4,6 +4,24 @@ MAFIJA is a mobile social deduction game for 4–20 players. Each player joins o
 
 **Status: alpha.** The project has been tried with a real group and has automated tests for the current game flow. All 12 practical checks with the development simulator passed on iPhone. Android device checks are pending.
 
+## Opseg izdanja v0.2.0-alpha
+
+Ovo je razvojno LAN izdanje sa 19 implementiranih uloga. Izolovani
+simulator omogućava kontrolisano testiranje novih uloga. CLASSIC i
+EXTENDED zadržavaju postojeću raspodelu. Redovna dostupnost novih uloga
+kroz CUSTOM planirana je za v0.3.0-alpha, a javna infrastruktura za v0.7.0-alpha.
+
+Mobilna aplikacija traži eksplicitni `EXPO_PUBLIC_API_URL` sa putanjom
+`/api`. Expo Go u lokalnom razvoju prihvata HTTP/WS. Distribuciona
+konfiguracija zahteva HTTPS, iz kojeg se izvodi WSS adresa. Za lokalni
+LAN export eksplicitno označi razvojnu namenu:
+
+```sh
+cd mobile
+EXPO_PUBLIC_LAN_BUILD=1 EXPO_PUBLIC_API_URL="http://$(ipconfig getifaddr en0):8082/api" \
+  npx expo export --platform all --output-dir dist
+```
+
 ## Current features
 
 - Six-digit rooms, host controls, and Classic and Extended modes.
@@ -242,7 +260,7 @@ lokaciju, postavi `MAFIJA_ROLE_TEST_DIR` jednako u terminalima 1 i 3.
 `--state-dir` zasebno podešava direktorijum sesija. Pokretač nema HTTP
 rutu za dodelu uloga. Telefon i botovi koriste redovne autentifikovane rute.
 
-Zasebna HTTP provera svih 47 scenarija koristi isti razvojni backend
+Zasebna HTTP provera svih 51 scenarija koristi isti razvojni backend
 i kreira sopstvene testne sobe.
 
 ```sh
@@ -263,3 +281,34 @@ Praktična provera na Android uređaju je još u planu. Novije uloge Hipnotizera
 - Rooms and games live in backend memory. A backend restart clears them.
 - Local play requires network access to the development backend. Production hosting and persistent room storage are still planned.
 - Secure session restoration depends on the room still existing. Reopening the app and temporary Wi-Fi loss were tested on iPhone with bots. Android device checks and dedicated foreground timer resynchronization checks are pending.
+
+
+### Plan pripreme javne infrastrukture
+
+Za v0.7.0-alpha planirani su životni vek i automatsko čišćenje soba,
+autorizacija WebSocket pretplata, ograničavanje zahteva, produkcijski
+HTTPS/WSS, merenje ponašanja pod sporim vezama i dodatno skeniranje
+zavisnosti backenda i mobilne aplikacije.
+
+`npm audit` je prijavio tri moderate zapisa iz istog Expo lanca
+`expo → @expo/fingerprint → minimatch`. Najnoviji provereni
+`@expo/fingerprint` 0.22.0 i dalje traži `minimatch ^10.2.6`,
+dok je ispravka dostupna od 11.0.1. Prisilna zamena bi izašla iz
+deklarisanog raspona. Zadržavamo postojeći SDK i lockfile dok ne
+bude dostupna kompatibilna nadogradnja. Nalaz se odnosi na lanac
+alata za fingerprint i nije potvrđeno da je dostižan iz partije.
+
+### Završna pravila mafijaškog glasanja
+
+Dodatna glasanja ograničena su na dva kruga od po 30 sekundi u svim
+režimima. Drugi nerešen dodatni krug ili izostanak važećih glasova
+završava noć bez mafijaškog napada, uz redovno razrešenje ostalih
+akcija. Blokirani mafijaši tokom dodatnog glasanja vide iste kandidate
+i mogu predati ili promeniti glas. Prikaz prenosi predate glasove,
+a server isključuje blokirane glasove iz brojanja. Postojeće privatno
+jutarnje obaveštenje ostaje na snazi.
+
+HTTP scenariji 48–51 pokrivaju pobedu mete u prvom i drugom dodatnom
+krugu, nerešen drugi dodatni krug i slučaj u kome se predaju samo
+blokirani glasovi. U njima verifikator vodi glasove direktno preko API-ja
+posle pripreme izolovane postave.

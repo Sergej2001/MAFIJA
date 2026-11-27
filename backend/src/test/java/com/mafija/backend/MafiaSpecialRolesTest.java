@@ -233,7 +233,11 @@ class MafiaSpecialRolesTest {
         assertEquals(framer.getId(), night().getSelectedTarget(cleaner.getId(), CLEAN));
         assertEquals(409, assertThrows(ResponseStatusException.class,
                 () -> submit(informant, INFORM, doctor)).getStatusCode().value());
-        read(GAME + "/night", cleaner).andExpect(jsonPath("$.actions.length()").value(1));
+        read(GAME + "/night", cleaner)
+                .andExpect(jsonPath("$.actions.length()").value(2))
+                .andExpect(jsonPath("$.actions[1].actionType").value("CLEAN"))
+                .andExpect(jsonPath("$.actions[1].selectedTargetId").value(framer.getId().toString()))
+                .andExpect(jsonPath("$.actions[1].locked").value(true));
 
         submit(informant, MAFIA_KILL, civilian);
         clock.finish(room);

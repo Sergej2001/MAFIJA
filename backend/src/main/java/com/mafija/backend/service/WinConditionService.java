@@ -2,6 +2,7 @@ package com.mafija.backend.service;
 
 import com.mafija.backend.model.GameResult;
 import com.mafija.backend.model.GameState;
+import com.mafija.backend.model.LifeEvent;
 import com.mafija.backend.model.Player;
 import com.mafija.backend.model.Role;
 import com.mafija.backend.model.Team;
@@ -26,29 +27,14 @@ public class WinConditionService {
 
     ) {
 
-        // Jester wins only by being voted out.
-        if (votedOutPlayerId != null) {
+        LifeEvent death = votedOutPlayerId == null ? null : game.getLastDeath(votedOutPlayerId);
+        boolean dayElimination = votedOutPlayerId != null && (death == null ||
+                (death.round() == game.getRound() && death.causes().contains(LifeEvent.DeathCause.DAY_ELIMINATION)));
 
-            Role eliminatedRole =
-                    game.getPlayerRole(
-                            votedOutPlayerId
-                    );
-
+        if (dayElimination) {
+            Role eliminatedRole = death == null ? game.getPlayerRole(votedOutPlayerId) : death.role();
             if (eliminatedRole == Role.JESTER) {
-
-                return Optional.of(
-
-                        new GameResult(
-
-                                Winner.JESTER,
-
-                                game.getRound(),
-
-                                List.of(
-                                        votedOutPlayerId
-                                )
-                        )
-                );
+                return Optional.of(new GameResult(Winner.JESTER, game.getRound(), List.of(votedOutPlayerId)));
             }
         }
 
@@ -57,7 +43,7 @@ public class WinConditionService {
                 .filter(Player::isAlive)
                 .toList();
 
-        if (votedOutPlayerId != null && players.stream().anyMatch(
+        if (dayElimination && players.stream().anyMatch(
                 player -> player.getId().equals(votedOutPlayerId) && !player.isAlive())) {
             Optional<Player> executioner = alivePlayers.stream()
                     .filter(player -> votedOutPlayerId.equals(game.getExecutionerTarget(player.getId())))

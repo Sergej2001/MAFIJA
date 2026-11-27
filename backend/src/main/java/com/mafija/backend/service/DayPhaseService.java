@@ -5,6 +5,7 @@ import com.mafija.backend.model.DayVote;
 import com.mafija.backend.model.GamePhase;
 import com.mafija.backend.model.GameResult;
 import com.mafija.backend.model.GameState;
+import com.mafija.backend.model.LifeEvent;
 import com.mafija.backend.model.Player;
 import com.mafija.backend.model.Room;
 import com.mafija.backend.model.VoteResult;
@@ -316,7 +317,7 @@ public class DayPhaseService {
                             )
                     );
 
-            game.recordDeath(eliminatedPlayer);
+            game.recordDeath(eliminatedPlayer, Set.of(LifeEvent.DeathCause.DAY_ELIMINATION));
             eliminatedPlayer.setAlive(false);
             RoleTransitions.afterEliminations(game, players, Set.of(eliminatedPlayerId), false);
         }

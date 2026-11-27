@@ -10,11 +10,12 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 public class ParallelNightState {
 
     public static final int DURATION_SECONDS = 30;
+    private static final int RUNOFF_DURATION_SECONDS = 30;
+    private static final int MAX_RUNOFF_ROUNDS = 2;
 
     private final int round;
 
@@ -41,7 +42,7 @@ public class ParallelNightState {
     private UUID mafiaTarget;
 
     private Set<UUID> blockedActors = Set.of();
-    private Set<UUID> blockedSelections = Set.of();
+    private final Set<UUID> blockedSelections = new HashSet<>();
     private UUID jailedPlayer;
     private boolean blocksFrozen;
 
@@ -143,10 +144,10 @@ public class ParallelNightState {
         if (needsBlockingResolution()) {
             blockedActors = Set.copyOf(blocked);
             // The first-round votes are cleared if a runoff starts.
-            blockedSelections = blockedActors.stream()
+            blockedActors.stream()
                     .filter(actorId -> getPlayerActions(actorId).keySet().stream().anyMatch(action -> action != ParallelNightActionType.MIMIC_TARGET)
                             || comparisons.containsKey(actorId))
-                    .collect(Collectors.toUnmodifiableSet());
+                    .forEach(blockedSelections::add);
             jailedPlayer = jailed;
             blocksFrozen = true;
         }
@@ -192,7 +193,7 @@ public class ParallelNightState {
 
                 && isMafiaRunoff()
 
-                && (!mafiaCandidates.contains(targetId) || isBlocked(actorId))
+                && !mafiaCandidates.contains(targetId)
         ) {
 
             throw new IllegalArgumentException(
@@ -210,10 +211,10 @@ public class ParallelNightState {
                         )
                 );
 
-        playerActions.put(
-                actionType,
-                targetId
-        );
+        playerActions.put(actionType, targetId);
+        if (actionType == ParallelNightActionType.MAFIA_KILL && isBlocked(actorId)) {
+            blockedSelections.add(actorId);
+        }
     }
 
     public synchronized void clearOptionalAction(UUID actorId, ParallelNightActionType action, int actionRound, int votingRound) {
@@ -451,9 +452,12 @@ public class ParallelNightState {
             return true;
         }
 
-        startMafiaRunoff(
-                topCandidates
-        );
+        if (mafiaVotingRound - 1 >= MAX_RUNOFF_ROUNDS) {
+            mafiaTarget = null;
+            completeNight();
+        } else {
+            startMafiaRunoff(topCandidates);
+        }
 
         return true;
     }
@@ -479,7 +483,7 @@ public class ParallelNightState {
 
         deadline = clock.instant()
                 .plusSeconds(
-                        DURATION_SECONDS
+                        RUNOFF_DURATION_SECONDS
                 );
     }
 

@@ -154,6 +154,20 @@ class MultipleNightAttacksTest {
     }
 
     @Test
+    void guardDeathRecordsBothDirectAttackAndSacrificeExactlyOnce() {
+        var f = new Fixture(MAFIOSO, SERIAL_KILLER, BODYGUARD, CIVILIAN);
+        f.submit(MAFIOSO, MAFIA_KILL, BODYGUARD);
+        f.submit(SERIAL_KILLER, SERIAL_ATTACK, CIVILIAN);
+        f.submit(BODYGUARD, PROTECT, CIVILIAN);
+        f.finish();
+        var events = f.game().getLifeEvents();
+        assertEquals(1, events.size());
+        assertEquals(f.id(BODYGUARD), events.getFirst().playerId());
+        assertEquals(java.util.Set.of(LifeEvent.DeathCause.MAFIA_ATTACK, LifeEvent.DeathCause.BODYGUARD_SACRIFICE),
+                events.getFirst().causes());
+    }
+
+    @Test
     void ordinaryProtectionCanStopAnAccurateSheriffAttack() {
         var f = new Fixture();
         f.submit(SHERIFF, SHERIFF_ATTACK, SILENCER);

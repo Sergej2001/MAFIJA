@@ -5,6 +5,8 @@ import {
 } from 'react';
 
 import { isValidJournalistPair } from '../services/journalistTargets';
+import { submitNightChoices } from '../services/nightSubmission';
+import type { NightSubmissionStatus } from '../services/nightSubmission';
 import { ApiError } from '../services/roomService';
 
 import {
@@ -41,6 +43,12 @@ export function useParallelNight(
 
   const [state, setState] =
     useState<ParallelNightState | null>(null);
+
+  const [submission, setSubmission] = useState<{
+    choices: NightChoice[];
+    statuses: NightSubmissionStatus[];
+    mafiaVotingRound: number;
+  } | null>(null);
 
   const [error, setError] =
     useState<unknown>(null);
@@ -311,86 +319,27 @@ export function useParallelNight(
     setError(null);
 
     try {
-
-      for (const choice of choices) {
-
-        if (
-
-          !mountedRef.current ||
-
-          version !== versionRef.current
-
-        ) {
-
-          return false;
-        }
-
-        const startedAt = Date.now();
-
-        const response =
-          await parallelNightService.submitAction(
-
-            roomCode,
-
-            sessionToken,
-
-            {
-
-              gameId,
-
-              ...choice,
-
-              round,
-
-              mafiaVotingRound,
-            }
-          );
-
-        if (
-
-          !mountedRef.current ||
-
-          version !== versionRef.current ||
-
-          response.gameId !== gameId ||
-          response.round !== round
-
-        ) {
-
-          return false;
-        }
-
-        applyState(
-          response,
-          startedAt
-        );
-
-        if (
-
-          response.mafiaVotingRound !== mafiaVotingRound
-
-        ) {
-
-          return false;
-        }
-      }
-
-      return true;
-
-    } catch (error) {
-
-      if (
-
-        mountedRef.current &&
-
-        version === versionRef.current
-
-      ) {
-
-        setError(error);
-      }
-
-      return false;
+      let startedAt = Date.now();
+      const isCurrent = (response?: ParallelNightState) =>
+        mountedRef.current && version === versionRef.current &&
+        (!response || (response.gameId === gameId && response.round === round &&
+          response.mafiaVotingRound === mafiaVotingRound));
+      const outcome = await submitNightChoices(
+        choices,
+        choice => {
+          startedAt = Date.now();
+          return parallelNightService.submitAction(roomCode, sessionToken, {
+            gameId, ...choice, round, mafiaVotingRound,
+          });
+        },
+        isCurrent,
+        response => applyState(response, startedAt),
+        error => error instanceof ApiError && error.status >= 400 && error.status < 500,
+      );
+      if (!isCurrent()) return false;
+      setSubmission({ choices, statuses: outcome.statuses, mafiaVotingRound });
+      if (outcome.error && choices.length === 1) setError(outcome.error);
+      return outcome.complete;
 
     } finally {
 
@@ -427,6 +376,7 @@ export function useParallelNight(
     remainingSeconds,
 
     submitChoices,
+    submission,
 
     refresh,
   };

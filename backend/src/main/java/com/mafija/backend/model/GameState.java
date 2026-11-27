@@ -185,12 +185,16 @@ public class GameState {
         return playerId.equals(mimicId) && playerRoles.get(playerId) == Role.MIMIC ? mimicTargetId : null;
     }
 
-    public synchronized void recordDeath(Player player) {
+    public synchronized void recordDeath(Player player, Set<LifeEvent.DeathCause> causes) {
         Role role = playerRoles.get(player.getId());
         if (!player.isAlive() || role == null) return;
-        var death = new LifeEvent(player.getId(), round, phase, role, false);
+        var death = new LifeEvent(player.getId(), round, phase, role, false, causes);
         lastDeaths.put(player.getId(), death);
         lifeEvents.add(death);
+    }
+
+    public synchronized LifeEvent getLastDeath(UUID playerId) {
+        return lastDeaths.get(playerId);
     }
 
     public synchronized List<LifeEvent> getLifeEvents() {
@@ -221,7 +225,7 @@ public class GameState {
         usedRevival.add(priestId);
         successfulRevivals.put(priestId, round);
         revivedRounds.put(id, round);
-        lifeEvents.add(new LifeEvent(id, round, phase, role, true));
+        lifeEvents.add(new LifeEvent(id, round, phase, role, true, Set.of()));
         return true;
     }
 

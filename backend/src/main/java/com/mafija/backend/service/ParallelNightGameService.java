@@ -119,9 +119,6 @@ public class ParallelNightGameService {
 
                                 .stream()
 
-                                .filter(actionType -> !night.isActionLocked(actionType)
-                                        || actionType == ParallelNightActionType.COMPARE_TEAMS || actionType.isBlockAction()
-                                        || actionType.isIndependentAttack())
                                 .map(actionType -> buildAction(room, game, night, actor, actionType))
                                 .toList()
 
@@ -175,9 +172,13 @@ public class ParallelNightGameService {
             }
         }
         UUID selected = night.getSelectedTarget(actor.getId(), action);
-        boolean lockedChoice = (action.isBlockAction() || action.isIndependentAttack()) && night.isActionLocked(action);
+        boolean lockedChoice = night.isActionLocked(action);
+        if (lockedChoice && action == ParallelNightActionType.MIMIC_TARGET) {
+            selected = game.getMimicTarget(actor.getId());
+        }
         if (lockedChoice && selected != null) {
-            available = players.stream().filter(player -> player.getId().equals(selected)).toList();
+            UUID lockedTarget = selected;
+            available = players.stream().filter(player -> player.getId().equals(lockedTarget)).toList();
         }
         var targets = available.stream()
                 .map(player -> new NightPlayerResponse(player.getId(), player.getNickname()))

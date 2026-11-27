@@ -28,6 +28,35 @@ Develop only in `~/Documents/MAFIJA`. The separate
 `~/Documents/MAFIJA-STABLE` checkout is the stable v0.1.0-alpha
 version and must not be modified during development.
 
+## Release scope
+
+v0.2.0-alpha is a LAN development release with all 19 roles implemented.
+New roles are accessible through the isolated development simulator.
+CLASSIC and EXTENDED automatic assignment stay unchanged. CUSTOM is
+planned for v0.3.0-alpha and public online infrastructure for v0.7.0-alpha.
+
+Use an explicit `EXPO_PUBLIC_API_URL` ending in `/api`. Expo Go supports
+HTTP on LAN. Distribution requires HTTPS/WSS. Use
+`EXPO_PUBLIC_LAN_BUILD=1` only for explicit local LAN exports.
+
+Track room expiration, WebSocket subscription authorization, request
+limits, production HTTPS/WSS, slow connections and additional dependency
+security scanning for v0.7.0-alpha. The existing moderate npm findings
+share the Expo fingerprint/minimatch chain. Keep the lockfile while the
+upstream supported minimatch range excludes the patched major.
+
+The regular mafia ballot allows up to two 30-second runoffs in all modes.
+A final tie or a round with no counted ballots means no mafia attack.
+Other valid actions still resolve. Blocked living mafia members can
+submit and revise ballots during runoffs. Submitted ballots are visible
+to eligible teammates. Only unblocked ballots count toward the result,
+ties and candidates. Expanded games keep blockers and non-mafia
+selections locked through both runoffs.
+
+Release verification passed 507 backend tests, 21 frontend tests, all
+51 development HTTP scenarios and all 12 standard HTTP scenarios.
+Final practical device and group checks are pending.
+
 ## Developer communication
 
 - Communicate with me in Serbian.

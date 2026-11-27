@@ -146,7 +146,10 @@ class ExecutionerRoleTest {
         var executioner = new Player("Executioner", false);
         var game = mock(GameState.class);
         when(game.getRound()).thenReturn(1);
-        when(game.getPlayerRole(target.getId())).thenReturn(JESTER);
+        when(game.getPlayerRole(target.getId())).thenReturn(CIVILIAN);
+        when(game.getLastDeath(target.getId())).thenReturn(new com.mafija.backend.model.LifeEvent(
+                target.getId(), 1, GamePhase.VOTING, JESTER, false,
+                java.util.Set.of(com.mafija.backend.model.LifeEvent.DeathCause.DAY_ELIMINATION)));
         when(game.getExecutionerTarget(executioner.getId())).thenReturn(target.getId());
         var result = new WinConditionService().checkWinner(game, List.of(executioner, target), target.getId());
         assertEquals(Winner.JESTER, result.orElseThrow().winner());

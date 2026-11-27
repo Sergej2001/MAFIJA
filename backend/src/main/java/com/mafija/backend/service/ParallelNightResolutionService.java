@@ -29,18 +29,18 @@ public class ParallelNightResolutionService {
             var eliminated = NightAttackResolution.resolve(game, snapshot);
 
             List<UUID> eliminatedPlayers = players.stream()
-                    .filter(player -> eliminated.contains(player.getId()))
+                    .filter(player -> eliminated.containsKey(player.getId()))
                     .map(player -> {
-                        game.recordDeath(player);
+                        game.recordDeath(player, eliminated.get(player.getId()));
                         player.setAlive(false);
                         return player.getId();
                     })
                     .toList();
 
             List<UUID> revived = revive(game, snapshot, players);
-            RoleTransitions.afterEliminations(game, players, eliminated, true);
+            RoleTransitions.afterEliminations(game, players, eliminated.keySet(), true);
             NightResult result = new NightResult(game.getRound(), eliminatedPlayers,
-                    silenced != null && !eliminated.contains(silenced) ? silenced : null, revived);
+                    silenced != null && !eliminated.containsKey(silenced) ? silenced : null, revived);
             game.completeParallelNight(result, intelligence.investigation(),
                     intelligence.reports(), intelligence.comparisons());
             return true;

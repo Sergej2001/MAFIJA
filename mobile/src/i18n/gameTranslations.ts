@@ -36,12 +36,12 @@ export const gameTranslations = {
     roles: {
       PRIEST: {
         name: 'Sveštenik',
-        description: 'Jednom u partiji možeš oživeti prethodno eliminisanog igrača iz bilo kog tima.',
+        description: 'Možeš oživeti prethodno eliminisanog igrača iz bilo kog tima. Sposobnost se troši tek kada oživljavanje uspe.',
         icon: '🕯️',
       },
       MIMIC: {
         name: 'Mimic',
-        description: 'Prve noći izaberi tajnu metu. Ako preživiš njenu eliminaciju, preuzimaš njenu ulogu i cilj.',
+        description: 'Prve noći izaberi tajnu metu. Ako preživiš njenu eliminaciju, preuzimaš njenu ulogu, cilj i stanje sposobnosti. Njeni privatni nalazi ostaju njeni.',
         icon: '🎭',
       },
       EXECUTIONER: {
@@ -106,14 +106,14 @@ export const gameTranslations = {
       DOCTOR: {
         name: 'Doktor',
         description:
-          'Svake noći biraš jednog igrača kojeg želiš da zaštitiš od napada mafije.',
+          'Svake noći biraš jednog igrača kojeg želiš da zaštitiš od svih običnih noćnih napada.',
         icon: '🩺',
       },
 
       DETECTIVE: {
         name: 'Detektiv',
         description:
-          'Svake noći možeš da istražiš jednog igrača i saznaš da li pripada mafiji.',
+          'Svake noći možeš da istražiš jednog igrača i dobiješ mafijaški nalaz koji prikrivanje ili falsifikovanje može promeniti.',
         icon: '🔎',
       },
 
@@ -138,7 +138,7 @@ export const gameTranslations = {
       BODYGUARD: {
         name: 'Telohranitelj',
         description:
-          'Možeš da zaštitiš drugog igrača i žrtvuješ sebe ukoliko on bude napadnut.',
+          'Štitiš drugog igrača od svih običnih napada te noći i žrtvuješ se samo ako ranije zaštite nisu zaustavile napade.',
         icon: '🛡️',
       },
 
@@ -195,12 +195,12 @@ export const gameTranslations = {
     roles: {
       PRIEST: {
         name: 'Priest',
-        description: 'Once per game, you can revive a previously eliminated player from any team.',
+        description: 'You can revive a previously eliminated player from any team. Your ability is spent only after a successful revival.',
         icon: '🕯️',
       },
       MIMIC: {
         name: 'Mimic',
-        description: 'Choose a secret target on the first night. If you survive their elimination, you inherit their role and objective.',
+        description: 'Choose a secret target on the first night. If you survive their elimination, you inherit their role, objective and ability state. Their private reports stay with them.',
         icon: '🎭',
       },
       EXECUTIONER: {
@@ -265,14 +265,14 @@ export const gameTranslations = {
       DOCTOR: {
         name: 'Doctor',
         description:
-          'Every night you can choose one player to protect from a mafia attack.',
+          'Every night you can choose one player to protect from all ordinary attacks that night.',
         icon: '🩺',
       },
 
       DETECTIVE: {
         name: 'Detective',
         description:
-          'Every night you can investigate one player and discover whether they belong to the mafia.',
+          'Every night you can investigate one player and get a mafia result that concealment or framing can alter.',
         icon: '🔎',
       },
 
@@ -297,7 +297,7 @@ export const gameTranslations = {
       BODYGUARD: {
         name: 'Bodyguard',
         description:
-          'Protect another player by sacrificing yourself if that player is attacked.',
+          'Protect another player from all ordinary attacks that night. You sacrifice yourself only if earlier protections fail to stop the attacks.',
         icon: '🛡️',
       },
 

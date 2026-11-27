@@ -1,3 +1,5 @@
+import { Text, View } from 'react-native';
+import { API_CONFIGURED } from '../constants/api';
 import { Stack } from 'expo-router';
 
 import { StatusBar } from 'expo-status-bar';
@@ -5,7 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Colors } from '../constants/colors';
 
 import {
-  LanguageProvider,
+  LanguageProvider, useLanguage,
 } from '../i18n/LanguageContext';
 
 import {
@@ -15,13 +17,26 @@ import {
 import SessionResume from
   '../components/game/SessionResume';
 
+function ConfigurationError() {
+  const { language } = useLanguage();
+  return (
+    <View style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: Colors.background }}>
+      <Text accessibilityRole="alert" style={{ color: Colors.textSecondary }}>
+        {language === 'sr'
+          ? 'API adresa nije pravilno podešena. Postavi EXPO_PUBLIC_API_URL sa putanjom /api. Distribucija zahteva HTTPS.'
+          : 'The API address is invalid. Set EXPO_PUBLIC_API_URL with the /api path. Distribution requires HTTPS.'}
+      </Text>
+    </View>
+  );
+}
+
 export default function RootLayout() {
 
   return (
 
     <LanguageProvider>
 
-      <RoomProvider>
+      {API_CONFIGURED ? <RoomProvider>
 
         <StatusBar style="light" />
 
@@ -43,7 +58,7 @@ export default function RootLayout() {
 
         <SessionResume />
 
-      </RoomProvider>
+      </RoomProvider> : <ConfigurationError />}
 
     </LanguageProvider>
   );

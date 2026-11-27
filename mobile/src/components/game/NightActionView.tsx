@@ -344,6 +344,7 @@ function NightChoices({
   async function confirmChoices() {
     if (canSubmit) {
       await submitChoices(choices);
+      setDrafts({});
     }
   }
 
@@ -412,9 +413,7 @@ function NightChoices({
               <View style={styles.mafiaInfo}>
 
                 <Text style={styles.mafiaTitle}>
-                  {language === 'sr'
-                    ? 'Glasovi mafije'
-                    : 'Mafia votes'}
+                  {n.submittedMafiaVotes}
                 </Text>
 
                 <Text style={styles.description}>
@@ -541,6 +540,7 @@ export default function NightActionView({
     transitioning,
     remainingSeconds,
     submitChoices,
+    submission,
     refresh,
   } = useParallelNight(
     roomCode,
@@ -636,6 +636,22 @@ export default function NightActionView({
             </View>
           )}
 
+          {submission && submission.choices.length > 1 && (
+            <View style={styles.card} accessibilityLiveRegion="polite">
+              {submission.choices.map((choice, index) => {
+                const action = state.actions.find(item => item.actionType === choice.actionType);
+                const confirmed = submission.statuses[index] === 'accepted' ||
+                  (submission.statuses[index] === 'unconfirmed' && submission.mafiaVotingRound === state.mafiaVotingRound &&
+                    action?.selectedTargetId === choice.targetId);
+                const labels = language === 'sr'
+                  ? { accepted: n.saved, rejected: 'Odbijeno', unsent: 'Nije poslato', unconfirmed: 'Nije potvrđeno' }
+                  : { accepted: n.saved, rejected: 'Rejected', unsent: 'Not sent', unconfirmed: 'Unconfirmed' };
+                const status = labels[confirmed ? 'accepted' : submission.statuses[index]];
+                return <Text key={choice.actionType} style={styles.description}>{n.actions[choice.actionType].title} · {status}</Text>;
+              })}
+            </View>
+          )}
+
           {!state.alive ? (
 
             <View style={styles.waitingCard}>
@@ -690,7 +706,7 @@ export default function NightActionView({
                 <JournalistChoices
                   key={`${state.round}-${state.mafiaVotingRound}`}
                   action={state.actions[0]}
-                  locked={state.mafiaVotingRound > 1}
+                  locked={state.actions[0].locked === true}
                   submitting={submitting}
                   disabled={disabled || error != null}
                   submitChoices={submitChoices}

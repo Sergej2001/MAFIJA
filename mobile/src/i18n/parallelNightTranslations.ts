@@ -33,7 +33,9 @@ export const parallelNightTranslations = {
       'Vreme je isteklo.',
 
     extraTime:
-      'Noć je produžena. Proveri svoje izbore.',
+      'Dodatno mafijaško glasanje (najviše dva kruga).',
+
+    submittedMafiaVotes: 'Predati glasovi mafije',
 
     eliminated: 'Eliminisan si',
 
@@ -172,7 +174,9 @@ export const parallelNightTranslations = {
       'Time has expired.',
 
     extraTime:
-      'The night has been extended. Review your choices.',
+      'Mafia runoff (up to two rounds).',
+
+    submittedMafiaVotes: 'Submitted mafia votes',
 
     eliminated: 'You are eliminated',
 

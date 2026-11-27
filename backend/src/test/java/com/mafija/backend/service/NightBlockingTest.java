@@ -196,18 +196,107 @@ class NightBlockingTest {
         assertEquals(Set.of(f.id(DOCTOR), f.id(BODYGUARD)), f.night().getMafiaCandidates());
         f.reject(409, () -> f.submit(JAILOR, JAIL, MAFIOSO));
         f.reject(409, () -> f.submit(HYPNOTIST, HYPNOTIZE, DOCTOR));
-        f.reject(400, () -> f.submit(CLEANER, MAFIA_KILL, DOCTOR));
+        f.submit(CLEANER, MAFIA_KILL, DOCTOR);
         f.reject(409, () -> f.actions.submitAction(f.room, f.player(MAFIOSO), MAFIA_KILL, f.id(DOCTOR), 1, 1));
 
         var jail = f.view(JAILOR).actions().getFirst();
         assertTrue(jail.locked());
         assertEquals(f.id(CLEANER), jail.selectedTargetId());
-        assertFalse(f.view(CLEANER).canAct());
+        var cleaner = f.view(CLEANER);
+        assertTrue(cleaner.canAct());
+        var ballot = cleaner.actions().stream().filter(action -> action.actionType() == MAFIA_KILL)
+                .findFirst().orElseThrow();
+        assertEquals(Set.of(f.id(DOCTOR), f.id(BODYGUARD)),
+                ballot.availableTargets().stream().map(target -> target.id()).collect(java.util.stream.Collectors.toSet()));
+        assertEquals(f.id(DOCTOR), ballot.selectedTargetId());
+        f.submit(CLEANER, MAFIA_KILL, BODYGUARD);
+        assertEquals(f.id(BODYGUARD), f.view(MAFIOSO).mafiaVotes().get(f.id(CLEANER)));
         f.submit(MAFIOSO, MAFIA_KILL, DOCTOR);
         f.finish();
         assertEquals(f.id(CLEANER), f.game().getPreviousJailTarget());
         assertTrue(f.night().isBlocked(f.id(DETECTIVE)));
         assertEquals(List.of(f.id(DOCTOR)), f.game().getNightResult().eliminatedPlayerIds());
+    }
+
+    @Test
+    void blockedRunoffVoteAloneIsStoredButCannotAttackAndIsOnlyNotifiedInMorning() {
+        var f = new Fixture();
+        f.submit(JAILOR, JAIL, CLEANER);
+        f.submit(MAFIOSO, MAFIA_KILL, DOCTOR);
+        f.submit(HYPNOTIST, MAFIA_KILL, BODYGUARD);
+        assertTrue(f.deadline());
+
+        f.submit(CLEANER, MAFIA_KILL, BODYGUARD);
+        assertEquals(f.id(BODYGUARD), f.view(CLEANER).mafiaVotes().get(f.id(CLEANER)));
+        assertNull(f.notice(CLEANER));
+        f.finish();
+
+        assertTrue(f.game().getNightResult().eliminatedPlayerIds().isEmpty());
+        assertEquals(Boolean.TRUE, f.notice(CLEANER));
+        assertNull(f.notice(MAFIOSO));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"false", "true"})
+    void secondRunoffEndsWithUniqueTargetOrNoAttackAndResets(boolean tie) {
+        var f = new Fixture(JAILOR, MAFIOSO, CLEANER, HYPNOTIST, DOCTOR, DETECTIVE, BODYGUARD, CIVILIAN);
+        f.submit(JAILOR, JAIL, CLEANER);
+        f.submit(DETECTIVE, INVESTIGATE, MAFIOSO);
+        for (int votingRound = 1; votingRound <= 3; votingRound++) {
+            assertEquals(votingRound, f.night().getMafiaVotingRound());
+            f.submit(MAFIOSO, MAFIA_KILL, DOCTOR);
+            f.submit(HYPNOTIST, MAFIA_KILL, votingRound == 3 && !tie ? DOCTOR : CIVILIAN);
+            f.submit(CLEANER, MAFIA_KILL, CIVILIAN);
+            if (votingRound > 1) {
+                assertEquals(30, java.time.Duration.between(f.clock.instant(), f.night().getDeadline()).toSeconds());
+                int staleRound = votingRound - 1;
+                f.reject(409, () -> f.actions.submitAction(f.room, f.player(CLEANER), MAFIA_KILL,
+                        f.id(DOCTOR), 1, staleRound));
+                f.reject(409, () -> f.submit(DETECTIVE, INVESTIGATE, HYPNOTIST));
+                assertEquals(f.id(MAFIOSO), f.view(DETECTIVE).actions().getFirst().selectedTargetId());
+                assertNull(f.notice(CLEANER));
+            }
+            assertTrue(f.deadline());
+        }
+        assertTrue(f.night().isCompleted());
+        assertEquals(3, f.night().getMafiaVotingRound());
+        assertTrue(new ParallelNightResolutionService().resolveNight(f.room));
+        assertEquals(tie ? List.of() : List.of(f.id(DOCTOR)), f.game().getNightResult().eliminatedPlayerIds());
+        assertTrue(f.game().getInvestigationResult(f.id(DETECTIVE)).mafia());
+
+        f.nextNight();
+        assertEquals(1, f.night().getMafiaVotingRound());
+        assertFalse(f.night().isBlocked(f.id(CLEANER)));
+        f.finish();
+        f.game().finishGame(new GameResult(Winner.TOWN, 2, List.of(f.id(DETECTIVE))));
+        assertTrue(f.room.markGameFinished());
+        f.room.resetGame();
+        f.start();
+        assertEquals(1, f.night().getMafiaVotingRound());
+        assertTrue(f.view(CLEANER).mafiaVotes().isEmpty());
+    }
+
+    @Test
+    void blockedBallotAtFinalDeadlineCannotChangeFrozenOutcome() throws Exception {
+        var f = new Fixture(JAILOR, MAFIOSO, CLEANER, HYPNOTIST, DOCTOR, DETECTIVE, BODYGUARD, CIVILIAN);
+        f.submit(JAILOR, JAIL, CLEANER);
+        for (int votingRound = 1; votingRound <= 2; votingRound++) {
+            f.submit(MAFIOSO, MAFIA_KILL, DOCTOR);
+            f.submit(HYPNOTIST, MAFIA_KILL, CIVILIAN);
+            assertTrue(f.deadline());
+        }
+        f.submit(MAFIOSO, MAFIA_KILL, DOCTOR);
+        f.submit(CLEANER, MAFIA_KILL, CIVILIAN);
+        f.clock.advanceTo(f.night().getDeadline());
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var close = executor.submit(() -> f.actions.processDeadline(f.room));
+            var concurrentVote = executor.submit(() -> f.reject(409,
+                    () -> f.actions.submitAction(f.room, f.player(CLEANER), MAFIA_KILL, f.id(DOCTOR), 1, 3)));
+            assertTrue(close.get());
+            concurrentVote.get();
+        }
+        assertEquals(f.id(DOCTOR), f.night().getMafiaTarget());
+        assertEquals(f.id(CIVILIAN), f.night().getSelectedTarget(f.id(CLEANER), MAFIA_KILL));
     }
 
     @Test

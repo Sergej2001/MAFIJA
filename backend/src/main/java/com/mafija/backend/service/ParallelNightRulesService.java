@@ -84,7 +84,9 @@ public class ParallelNightRulesService {
         }
 
         if (role == Role.PRIEST && !game.hasRevival(actor.getId())) return List.of();
-        if (role == Role.MIMIC && !game.canChooseMimicTarget(actor.getId())) return List.of();
+        if (role == Role.MIMIC && !game.canChooseMimicTarget(actor.getId())
+                && !(game.getRound() == 1 && game.getParallelNightState().isActionLocked(ParallelNightActionType.MIMIC_TARGET)
+                        && game.getMimicTarget(actor.getId()) != null)) return List.of();
         return getAvailableActions(role);
     }
 
@@ -107,8 +109,7 @@ public class ParallelNightRulesService {
             return List.of();
         }
 
-        if (night.getRound() != game.getRound()
-                || (actor != null && actionType == ParallelNightActionType.MAFIA_KILL && night.isBlocked(actor.getId()))) {
+        if (night.getRound() != game.getRound()) {
 
             return List.of();
         }

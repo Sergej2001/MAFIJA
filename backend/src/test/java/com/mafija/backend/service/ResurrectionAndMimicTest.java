@@ -159,6 +159,52 @@ class ResurrectionAndMimicTest {
     }
 
     @Test
+    void runoffRestoresEachOwnersLockedAction() {
+        var f = new Fixture(PRIEST, MAFIOSO, CLEANER, DOCTOR, BODYGUARD, CIVILIAN, DETECTIVE);
+        f.act(MAFIOSO, MAFIA_KILL, DETECTIVE);
+        f.finish();
+        f.next();
+        f.act(MAFIOSO, MAFIA_KILL, CIVILIAN);
+        f.act(CLEANER, MAFIA_KILL, DOCTOR);
+        f.act(CLEANER, CLEAN, MAFIOSO);
+        f.act(DOCTOR, HEAL, DOCTOR);
+        f.act(BODYGUARD, PROTECT, CIVILIAN);
+        f.act(PRIEST, REVIVE, DETECTIVE);
+        f.clock.advanceTo(f.game().getParallelNightState().getDeadline());
+        f.actions.processDeadline(f.room);
+
+        var actors = Map.of(PRIEST, REVIVE, BODYGUARD, PROTECT, DOCTOR, HEAL, CLEANER, CLEAN);
+        var targets = Map.of(PRIEST, DETECTIVE, BODYGUARD, CIVILIAN, DOCTOR, DOCTOR, CLEANER, MAFIOSO);
+        actors.forEach((actor, kind) -> {
+            var state = f.nightApi.getNightAction(f.room.getCode(), f.player(actor).getSessionToken());
+            assertEquals(2, state.mafiaVotingRound());
+            var locked = state.actions().stream().filter(action -> action.actionType() != MAFIA_KILL).toList();
+            assertEquals(1, locked.size());
+            assertEquals(kind, locked.getFirst().actionType());
+            assertEquals(f.id(targets.get(actor)), locked.getFirst().selectedTargetId());
+            assertEquals(Boolean.TRUE, locked.getFirst().locked());
+            f.reject(409, () -> f.actions.submitAction(f.room, f.player(actor), kind, f.id(targets.get(actor)), 2, 2));
+        });
+    }
+
+    @Test
+    void revivedPlayerCanDieAgainWithASeparateCauseRecord() {
+        var f = new Fixture(PRIEST, MAFIOSO, DOCTOR, CIVILIAN, DETECTIVE);
+        f.act(MAFIOSO, MAFIA_KILL, CIVILIAN);
+        f.finish();
+        f.next();
+        f.act(PRIEST, REVIVE, CIVILIAN);
+        f.finish();
+        f.next();
+        f.act(MAFIOSO, MAFIA_KILL, CIVILIAN);
+        f.finish();
+        var events = f.game().getLifeEvents().stream().filter(event -> event.playerId().equals(f.id(CIVILIAN))).toList();
+        assertEquals(List.of(1, 2, 3), events.stream().map(LifeEvent::round).toList());
+        var mafia = Set.of(LifeEvent.DeathCause.MAFIA_ATTACK);
+        assertEquals(List.of(mafia, Set.of(), mafia), events.stream().map(LifeEvent::causes).toList());
+    }
+
+    @Test
     void mimicCannotReplaceLockedFirstNightTargetDuringRunoff() {
         var f = new Fixture(MIMIC, MAFIOSO, CLEANER, DOCTOR, CIVILIAN);
         f.act(MIMIC, MIMIC_TARGET, DOCTOR);
@@ -170,7 +216,7 @@ class ResurrectionAndMimicTest {
 
         assertEquals(2, night.getMafiaVotingRound());
         assertEquals(f.id(DOCTOR), f.privateRole(MIMIC).mimicTargetId());
-        f.reject(403, () -> f.actions.submitAction(f.room, f.player(MIMIC), MIMIC_TARGET, f.id(CIVILIAN), 1, 2));
+        f.reject(409, () -> f.actions.submitAction(f.room, f.player(MIMIC), MIMIC_TARGET, f.id(CIVILIAN), 1, 2));
         f.finish();
         assertEquals(f.id(DOCTOR), f.privateRole(MIMIC).mimicTargetId());
     }
@@ -179,7 +225,7 @@ class ResurrectionAndMimicTest {
     void mimicWithoutAnyEligibleTargetRemainsUntransformed() {
         var f = new Fixture(MIMIC, MAFIOSO, DOCTOR, CIVILIAN);
         for (Role role : List.of(MAFIOSO, DOCTOR, CIVILIAN)) {
-            f.game().recordDeath(f.player(role));
+            f.game().recordDeath(f.player(role), Set.of(LifeEvent.DeathCause.MAFIA_ATTACK));
             f.player(role).setAlive(false);
         }
         f.finish();
@@ -260,7 +306,7 @@ class ResurrectionAndMimicTest {
             f.act(MIMIC, MIMIC_TARGET, SILENCER);
             f.act(SHERIFF, SHERIFF_ATTACK, SILENCER);
             if (partnerDies) {
-                f.game().recordDeath(f.player(MAFIOSO));
+                f.game().recordDeath(f.player(MAFIOSO), Set.of(LifeEvent.DeathCause.SHERIFF_ATTACK));
                 f.player(MAFIOSO).setAlive(false);
             }
             f.finish();

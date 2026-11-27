@@ -19,6 +19,22 @@ SCRIPTS = Path(__file__).resolve().parent
 SCENARIOS = SCRIPTS / "role_testing_scenarios"
 
 
+def require(condition, message):
+    if not condition:
+        raise AssertionError(message)
+
+
+def verify_informant_report(reports, target_id, nickname, role):
+    require(len(reports) == 1, "Expected exactly one Informant report")
+    report = reports[0]
+    require((report["targetId"], report["targetNickname"], report["role"], report["round"]) ==
+            (target_id, nickname, role, 1), "Unexpected Informant target, role or round")
+
+
+def verify_saved_pair(actual, expected):
+    require(actual == expected, "Unexpected Journalist pair after reconnect")
+
+
 def wait_for(check, label, seconds=65):
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
@@ -96,7 +112,7 @@ class Game:
     def start(self):
         self.post("/game/start")
         snapshot = self.get("/game/session")
-        assert snapshot["privateRole"]["role"] == self.plan["human"]["role"]
+        require(snapshot["privateRole"]["role"] == self.plan["human"]["role"], "Unexpected scenario result")
         game_id = snapshot["game"]["gameId"]
         self.post("/game/ready", {"gameId": game_id})
         self.phase("NIGHT")
@@ -104,8 +120,8 @@ class Game:
 
     def verify_no_session_leak(self):
         logs = self.log.read_text(encoding="utf-8")
-        assert self.host not in logs
-        assert all(bot["token"] not in logs for bot in self.bots().values())
+        require(self.host not in logs, 'Unexpected private/session response')
+        require(all(bot["token"] not in logs for bot in self.bots().values()), 'Unexpected private/session response')
 
 
 def check_blocking_scenario(game, number):
@@ -136,42 +152,45 @@ def check_blocking_scenario(game, number):
         if number == 17:
             runoff = wait_for(lambda: wait_for_runoff(bots["Mafia A"]["token"]), "filtered mafia runoff")
             attack = next(action for action in runoff["actions"] if action["actionType"] == "MAFIA_KILL")
-            assert {target["nickname"] for target in attack["availableTargets"]} == {"Civil A", "Civil B"}
+            require({target["nickname"] for target in attack["availableTargets"]} == {"Civil A", "Civil B"}, "Unexpected scenario result")
             jail = game.get("/game/night")["actions"][0]
-            assert jail["locked"] is True
-            assert jail["selectedTargetId"] == bots["Cleaner"]["id"]
+            require(jail["locked"] is True, "Unexpected scenario result")
+            require(jail["selectedTargetId"] == bots["Cleaner"]["id"], "Unexpected scenario result")
             game.post("/game/night/action", {
                 "gameId": runoff["gameId"], "round": runoff["round"], "mafiaVotingRound": 2,
                 "actionType": "JAIL", "targetId": bots["Mafia A"]["id"],
             }, expected=(409,))
-            assert not game.get("/game/night", bots["Cleaner"]["token"])["canAct"]
-            assert "nightAbilityBlocked" not in game.get("/game/day", bots["Cleaner"]["token"])
+            cleaner = game.get("/game/night", bots["Cleaner"]["token"])
+            cleaner_ballot = next(action for action in cleaner["actions"] if action["actionType"] == "MAFIA_KILL")
+            require(cleaner["canAct"] and cleaner_ballot["availableTargets"] == attack["availableTargets"],
+                    "Jailed mafioso must see the same ballot")
+            require("nightAbilityBlocked" not in game.get("/game/day", bots["Cleaner"]["token"]), 'Unexpected private/session response')
 
         game.phase("DAY_RESULTS")
         result = game.get("/game/night/result")
         eliminated = [player["nickname"] for player in result["eliminatedPlayers"]]
         if number == 17:
-            assert len(eliminated) == 1 and eliminated[0] in {"Civil A", "Civil B"}
+            require(len(eliminated) == 1 and eliminated[0] in {"Civil A", "Civil B"}, "Unexpected scenario result")
         else:
-            assert eliminated == ([victim] if victim else [])
+            require(eliminated == ([victim] if victim else []), "Unexpected scenario result")
         for field in ("jailor", "hypnotist", "blockedActors", "jailedPlayer", "nightAbilityBlocked"):
-            assert field not in result
+            require(field not in result, "Unexpected scenario result")
 
         notified = {target, "Doctor"} if number == 14 else {target}
         for name, bot in bots.items():
             own_day = game.get("/game/day", bot["token"])
             if name in notified:
-                assert own_day["nightAbilityBlocked"] is True
+                require(own_day["nightAbilityBlocked"] is True, "Unexpected scenario result")
             else:
-                assert "nightAbilityBlocked" not in own_day
-        assert "nightAbilityBlocked" not in game.get("/game/day")
+                require("nightAbilityBlocked" not in own_day, "Unexpected scenario result")
+        require("nightAbilityBlocked" not in game.get("/game/day"), "Unexpected scenario result")
 
         if number in (9, 14):
             api.request(game.room + "/game/night/investigation", token=bots["Detective"]["token"], expected=(404,))
         elif number in (11, 13, 16):
-            assert game.get("/game/night/investigation", bots["Detective"]["token"])["mafia"]
+            require(game.get("/game/night/investigation", bots["Detective"]["token"])["mafia"], 'Unexpected private/session response')
         elif number == 18:
-            assert game.get("/game/night/journalist-reports", bots["Journalist"]["token"])["reports"] == []
+            require(game.get("/game/night/journalist-reports", bots["Journalist"]["token"])["reports"] == [], 'Unexpected private/session response')
 
     game.verify_no_session_leak()
     return game.path.stem
@@ -198,8 +217,8 @@ def check_attack_scenario(game, number):
 
         result = wait_for(resolved, f"night result for round {round_number}")
         names = [player["nickname"] for player in result["eliminatedPlayers"]]
-        assert set(names) == expected and len(names) == len(expected), "Unexpected morning eliminations"
-        assert set(result) == {"gameId", "round", "eliminatedPlayers", "silencedPlayer"}, "Private attack data exposed"
+        require(set(names) == expected and len(names) == len(expected), "Unexpected morning eliminations")
+        require(set(result) == {"gameId", "round", "eliminatedPlayers", "silencedPlayer"}, "Private attack data exposed")
 
     with game.simulator():
         game_id = game.start()
@@ -210,35 +229,35 @@ def check_attack_scenario(game, number):
                 game.post("/game/night/action", {
                     "gameId": game_id, "round": 1, "mafiaVotingRound": 1, "actionType": action, "targetId": None,
                 })
-                assert game.get("/game/night")["actions"][0]["selectedTargetId"] is None
+                require(game.get("/game/night")["actions"][0]["selectedTargetId"] is None, "Unexpected scenario result")
             game.action(action, attacked)
 
         verify_morning(eliminated)
         reconnected = game.get("/game/session")
         if shield is not None:
-            assert reconnected["privateRole"]["shieldAvailable"] is shield
+            require(reconnected["privateRole"]["shieldAvailable"] is shield, "Unexpected scenario result")
             other = next(iter(game.bots().values()))
-            assert "shieldAvailable" not in game.get("/game/session", other["token"])["privateRole"]
+            require("shieldAvailable" not in game.get("/game/session", other["token"])["privateRole"], 'Unexpected private/session response')
             for _ in range(2):
                 own_day = game.get("/game/day")
                 if shield is False:
-                    assert own_day["shieldSpentTonight"] is True
+                    require(own_day["shieldSpentTonight"] is True, "Unexpected scenario result")
                 else:
-                    assert "shieldSpentTonight" not in own_day
-            assert "shieldSpentTonight" not in game.get("/game/day", other["token"])
+                    require("shieldSpentTonight" not in own_day, "Unexpected scenario result")
+            require("shieldSpentTonight" not in game.get("/game/day", other["token"]), 'Unexpected private/session response')
         if number == 21:
-            assert game.get("/game/day")["nightAbilityBlocked"] is True
+            require(game.get("/game/day")["nightAbilityBlocked"] is True, "Unexpected scenario result")
         if number in (27, 28):
             game.post("/game/day/confirm", {"gameId": game_id, "round": 1})
             game.phase("VOTING")
             game.post("/game/day/vote", {"gameId": game_id, "round": 1, "targetId": None, "skip": True})
-            assert game.phase("NIGHT")["round"] == 2
+            require(game.phase("NIGHT")["round"] == 2, "Unexpected scenario result")
             game.action("SERIAL_ATTACK", "Mafia" if number == 27 else "Sheriff")
             verify_morning({"Mafia", "Tester"} if number == 27 else {"Sheriff"}, round_number=2)
-            assert "shieldSpentTonight" not in game.get("/game/day")
+            require("shieldSpentTonight" not in game.get("/game/day"), "Unexpected scenario result")
             game.phase("GAME_OVER")
             result = game.get("/game/result")
-            assert result["winner"] == ("DRAW" if number == 27 else "SERIAL_KILLER")
+            require(result["winner"] == ("DRAW" if number == 27 else "SERIAL_KILLER"), "Unexpected scenario result")
     game.verify_no_session_leak()
     return game.path.stem
 
@@ -246,8 +265,8 @@ def check_attack_scenario(game, number):
 def check_executioner_scenario(game, number):
     def secret_snapshot(target_id, role="EXECUTIONER"):
         own = game.get("/game/session")["privateRole"]
-        assert own["role"] == role
-        assert own.get("executionerTargetId") == target_id
+        require(own["role"] == role, "Unexpected scenario result")
+        require(own.get("executionerTargetId") == target_id, "Unexpected scenario result")
 
     def vote_skip(game_id):
         game.phase("VOTING")
@@ -258,59 +277,59 @@ def check_executioner_scenario(game, number):
         bots = game.bots()
         target_id = bots["Target"]["id"]
         secret_snapshot(target_id)
-        assert not game.get("/game/night")["actions"]
+        require(not game.get("/game/night")["actions"], "Unexpected scenario result")
         for player in bots.values():
-            assert "executionerTargetId" not in game.get("/game/session", player["token"])["privateRole"]
+            require("executionerTargetId" not in game.get("/game/session", player["token"])["privateRole"], 'Unexpected private/session response')
 
         def first_result():
             status, result = api.request(game.room + "/game/night/result", token=game.host, expected=(200, 409))
             return result if status == 200 and result["round"] == 1 else None
 
         result = wait_for(first_result, "first executioner night result")
-        assert "executionerTargetId" not in result
+        require("executionerTargetId" not in result, "Unexpected scenario result")
         deaths = {player["nickname"] for player in result["eliminatedPlayers"]}
         if number in (30, 33):
-            assert deaths == {"Target"}
+            require(deaths == {"Target"}, "Unexpected scenario result")
             game.phase("DAY_RESULTS")
             secret_snapshot(None, "JESTER")
             secret_snapshot(None, "JESTER")
-            assert game.get("/game/day")["executionerBecameJester"] is True
-            assert "executionerBecameJester" not in game.get("/game/day", bots["Mafia"]["token"])
+            require(game.get("/game/day")["executionerBecameJester"] is True, "Unexpected scenario result")
+            require("executionerBecameJester" not in game.get("/game/day", bots["Mafia"]["token"]), 'Unexpected private/session response')
             game.post("/game/day/confirm", {"gameId": first_id, "round": 1})
             vote_skip(first_id)
             expected_winner = "JESTER"
         elif number == 29:
-            assert not deaths
+            require(not deaths, "Unexpected scenario result")
             game.phase("DAY_RESULTS")
             secret_snapshot(target_id)
             game.post("/game/day/confirm", {"gameId": first_id, "round": 1})
             vote_skip(first_id)
             expected_winner = "EXECUTIONER"
         else:
-            assert deaths == ({"Tester"} if number == 31 else {"Tester", "Target"})
+            require(deaths == ({"Tester"} if number == 31 else {"Tester", "Target"}), "Unexpected scenario result")
             secret_snapshot(None)
-            assert "executionerBecameJester" not in game.get("/game/day")
+            require("executionerBecameJester" not in game.get("/game/day"), "Unexpected scenario result")
             expected_winner = "MAFIA"
 
         game.phase("GAME_OVER")
         result = game.get("/game/result")
-        assert result["winner"] == expected_winner
+        require(result["winner"] == expected_winner, "Unexpected scenario result")
         rows = {row["nickname"]: row for row in result["playerRoles"]}
-        assert set(rows) == {"Tester", *bots}
-        assert rows["Tester"]["initialRole"] == "EXECUTIONER"
-        assert rows["Tester"]["finalRole"] == ("JESTER" if number in (30, 33) else "EXECUTIONER")
-        assert all(set(row) == {"id", "nickname", "initialRole", "finalRole"} for row in rows.values())
-        assert "executionerTargetId" not in result and "executionerBecameJester" not in result
+        require(set(rows) == {"Tester", *bots}, "Unexpected scenario result")
+        require(rows["Tester"]["initialRole"] == "EXECUTIONER", "Unexpected scenario result")
+        require(rows["Tester"]["finalRole"] == ("JESTER" if number in (30, 33) else "EXECUTIONER"), "Unexpected scenario result")
+        require(all(set(row) == {"id", "nickname", "initialRole", "finalRole"} for row in rows.values()), "Unexpected scenario result")
+        require("executionerTargetId" not in result and "executionerBecameJester" not in result, "Unexpected scenario result")
         if number in (29, 30, 33):
-            assert [player["nickname"] for player in result["winners"]] == ["Tester"]
+            require([player["nickname"] for player in result["winners"]] == ["Tester"], "Unexpected scenario result")
 
         if number == 33:
             wait_for(lambda: game.get("")["status"] == "FINISHED", "room ready for rematch")
             game.post("/game/reset", {"gameId": first_id})
-            assert game.bots() == bots
-            assert game.start() != first_id
+            require(game.bots() == bots, 'Unexpected private/session response')
+            require(game.start() != first_id, "Unexpected scenario result")
             secret_snapshot(target_id)
-            assert "executionerBecameJester" not in game.get("/game/day")
+            require("executionerBecameJester" not in game.get("/game/day"), "Unexpected scenario result")
     game.verify_no_session_leak()
     return game.path.stem
 
@@ -333,12 +352,12 @@ def check_resurrection_scenario(game, number):
 
     def next_night(game_id, round_number):
         vote_after_morning(game_id, round_number)
-        assert game.phase("NIGHT")["round"] == round_number + 1
+        require(game.phase("NIGHT")["round"] == round_number + 1, "Unexpected scenario result")
 
     def verify_revival(expected, round_number):
         result = wake(round_number)
-        assert [player["nickname"] for player in result.get("revivedPlayers", [])] == expected
-        assert "priestId" not in result
+        require([player["nickname"] for player in result.get("revivedPlayers", [])] == expected, "Unexpected scenario result")
+        require("priestId" not in result, "Unexpected scenario result")
         return result
 
     with game.simulator():
@@ -349,71 +368,140 @@ def check_resurrection_scenario(game, number):
         first = wake(1)
 
         if number == 39:
-            assert own()["mimicTargetId"] in {bot["id"] for bot in bots.values()}
-            assert all("mimicTargetId" not in game.get("/game/session", bot["token"])["privateRole"] for bot in bots.values())
+            require(own()["mimicTargetId"] in {bot["id"] for bot in bots.values()}, "Unexpected scenario result")
+            require(all("mimicTargetId" not in game.get("/game/session", bot["token"])["privateRole"] for bot in bots.values()), 'Unexpected private/session response')
         elif number == 40:
-            assert own()["role"] == "DOCTOR"
-            assert own()["lifecycleNotice"]["transformed"]
-            assert "mimicTargetId" not in own()
+            require(own()["role"] == "DOCTOR", "Unexpected scenario result")
+            require(own()["lifecycleNotice"]["transformed"], "Unexpected scenario result")
+            require("mimicTargetId" not in own(), "Unexpected scenario result")
         elif number == 41:
-            assert own()["role"] == "MAFIOSO"
+            require(own()["role"] == "MAFIOSO", "Unexpected scenario result")
             vote_after_morning(game_id, 1, bots["Sheriff"]["id"])
             game.phase("GAME_OVER")
-            assert game.get("/game/result")["winner"] == "MAFIA"
+            require(game.get("/game/result")["winner"] == "MAFIA", "Unexpected scenario result")
             wait_for(lambda: game.get("")["status"] == "FINISHED", "room ready for rematch")
             game.post("/game/reset", {"gameId": game_id})
-            assert bots == game.bots()
-            assert game.start() != game_id
-            assert own()["role"] == "MIMIC" and "mimicTargetId" not in own() and "lifecycleNotice" not in own()
+            require(bots == game.bots(), 'Unexpected private/session response')
+            require(game.start() != game_id, "Unexpected scenario result")
+            require(own()["role"] == "MIMIC" and "mimicTargetId" not in own() and "lifecycleNotice" not in own(), "Unexpected scenario result")
         elif number == 42:
-            assert own()["role"] == "MIMIC"
+            require(own()["role"] == "MIMIC", "Unexpected scenario result")
             vote_after_morning(game_id, 1)
             game.phase("VOTE_RESULTS")
-            assert own()["role"] == "DOCTOR"
-            assert own()["lifecycleNotice"]["phase"] == "VOTE_RESULTS"
+            require(own()["role"] == "DOCTOR", "Unexpected scenario result")
+            require(own()["lifecycleNotice"]["phase"] == "VOTE_RESULTS", "Unexpected scenario result")
         elif number == 44:
-            assert own()["role"] == "SILENCER"
-            assert own()["partnerId"] == bots["Partner"]["id"]
+            require(own()["role"] == "SILENCER", "Unexpected scenario result")
+            require(own()["partnerId"] == bots["Partner"]["id"], "Unexpected scenario result")
         elif number == 47:
-            assert not first["eliminatedPlayers"]
+            require(not first["eliminatedPlayers"], "Unexpected scenario result")
             next_night(game_id, 1)
-            assert [player["nickname"] for player in wake(2)["eliminatedPlayers"]] == ["Target"]
+            require([player["nickname"] for player in wake(2)["eliminatedPlayers"]] == ["Target"], "Unexpected scenario result")
             next_night(game_id, 2)
             game.action("REVIVE", "Target")
             verify_revival(["Target"], 3)
             restored = game.get("/game/session", bots["Target"]["token"])["privateRole"]
-            assert restored["role"] == "SERIAL_KILLER" and restored["shieldAvailable"] is False
+            require(restored["role"] == "SERIAL_KILLER" and restored["shieldAvailable"] is False, "Unexpected scenario result")
         else:
             name = "Mafia A" if number in (35, 45) else "Target"
             if number == 46:
                 name = "Civil"
-            assert name in {player["nickname"] for player in first["eliminatedPlayers"]}
+            require(name in {player["nickname"] for player in first["eliminatedPlayers"]}, "Unexpected scenario result")
             if number == 43:
-                assert own()["role"] == "PRIEST" and own()["revivalAvailable"]
+                require(own()["role"] == "PRIEST" and own()["revivalAvailable"], "Unexpected scenario result")
             next_night(game_id, 1)
             if number == 46:
                 verify_revival(["Civil"], 2)
-                assert own()["role"] == "PRIEST" and not own()["revivalAvailable"]
+                require(own()["role"] == "PRIEST" and not own()["revivalAvailable"], "Unexpected scenario result")
             else:
                 game.action("REVIVE", name)
                 if number == 36:
                     verify_revival([], 2)
-                    assert own()["revivalAvailable"]
+                    require(own()["revivalAvailable"], "Unexpected scenario result")
                     next_night(game_id, 2)
                     game.action("REVIVE", name)
                 round_number = 3 if number == 36 else 2
                 result = verify_revival([name], round_number)
-                assert not own()["revivalAvailable"]
+                require(not own()["revivalAvailable"], "Unexpected scenario result")
                 restored = game.get("/game/session", bots[name]["token"])
-                assert next(player for player in restored["room"]["players"] if player["id"] == bots[name]["id"])["alive"]
+                require(next(player for player in restored["room"]["players"] if player["id"] == bots[name]["id"])["alive"], "Unexpected scenario result")
                 if number in (38, 43):
-                    assert restored["privateRole"]["role"] == "CIVILIAN"
+                    require(restored["privateRole"]["role"] == "CIVILIAN", "Unexpected scenario result")
                 if number == 37:
-                    assert any(player["nickname"] == "Tester" for player in result["eliminatedPlayers"])
+                    require(any(player["nickname"] == "Tester" for player in result["eliminatedPlayers"]), "Unexpected scenario result")
                 if number == 45:
-                    assert any(player["nickname"] == "Mafia B" for player in result["eliminatedPlayers"])
+                    require(any(player["nickname"] == "Mafia B" for player in result["eliminatedPlayers"]), "Unexpected scenario result")
                     game.post("/game/day/confirm", {"gameId": game_id, "round": 2})
                     game.phase("VOTING")
+    game.verify_no_session_leak()
+    return game.path.stem
+
+
+def check_runoff_scenario(game, number):
+    # Use the simulator for isolated roster preparation, then drive every
+    # ballot directly so bot timing and automatic preferences cannot alter it.
+    with game.simulator():
+        bots = game.bots()
+    game.post("/game/start")
+    game_id = game.get("/game/session")["game"]["gameId"]
+    for token in [game.host, *(bot["token"] for bot in bots.values())]:
+        api.request(game.room + "/game/ready", method="POST", token=token, data={"gameId": game_id})
+    game.phase("NIGHT")
+    game.action("JAIL", "Cleaner")
+
+    def state(actor):
+        return game.get("/game/night", bots[actor]["token"])
+
+    def vote(actor, target, voting_round, expected=(200,)):
+        return api.request(game.room + "/game/night/action", method="POST", token=bots[actor]["token"],
+                           data={"gameId": game_id, "round": 1, "mafiaVotingRound": voting_round,
+                                 "actionType": "MAFIA_KILL", "targetId": bots[target]["id"]},
+                           expected=expected)[1]
+
+    vote("Mafia A", "Civil A", 1)
+    vote("Mafia B", "Civil B", 1)
+    vote("Cleaner", "Civil C", 1)
+    investigation = {"gameId": game_id, "round": 1, "mafiaVotingRound": 1,
+                     "actionType": "INVESTIGATE", "targetId": bots["Mafia A"]["id"]}
+    api.request(game.room + "/game/night/action", method="POST",
+                token=bots["Detective"]["token"], data=investigation)
+    last_round = 2 if number in (48, 51) else 3
+    for voting_round in range(2, last_round + 1):
+        wait_for(lambda: state("Mafia A")["mafiaVotingRound"] == voting_round, f"runoff {voting_round}")
+        ballot = next(action for action in state("Cleaner")["actions"] if action["actionType"] == "MAFIA_KILL")
+        require({entry["nickname"] for entry in ballot["availableTargets"]} == {"Civil A", "Civil B"},
+                "Blocked vote must not set candidates or hide them from its owner")
+        vote("Cleaner", "Civil A", voting_round)
+        updated = vote("Cleaner", "Civil B", voting_round)
+        restored = state("Cleaner")
+        accepted = next(action for action in restored["actions"] if action["actionType"] == "MAFIA_KILL")
+        require(restored["canAct"] and accepted["selectedTargetId"] == bots["Civil B"]["id"] and
+                updated["mafiaVotes"] == restored["mafiaVotes"] and
+                state("Mafia A")["mafiaVotes"][bots["Cleaner"]["id"]] == bots["Civil B"]["id"],
+                "Submitted ballot must be changeable, restorable and visible without a blockade marker")
+        require(not {"blockedActors", "jailedPlayer", "nightAbilityBlocked"} & restored.keys(),
+                "Night response exposed a blockade")
+        locked = state("Detective")["actions"][0]
+        require(locked["locked"] is True and locked["selectedTargetId"] == bots["Mafia A"]["id"],
+                "Investigation must remain locked throughout runoff")
+        vote("Cleaner", "Civil A", voting_round - 1, expected=(409,))
+        if number != 51:
+            vote("Mafia A", "Civil A", voting_round)
+            second = "Civil A" if number == 49 and voting_round == 3 else "Civil B"
+            if number != 48:
+                vote("Mafia B", second, voting_round)
+
+    game.phase("DAY_RESULTS")
+    result = game.get("/game/night/result")
+    expected = ["Civil A"] if number in (48, 49) else []
+    require([entry["nickname"] for entry in result["eliminatedPlayers"]] == expected,
+            "Runoff outcome differed from counted ballots")
+    require(game.get("/game/night/investigation", bots["Detective"]["token"])["mafia"],
+            "The locked investigation did not resolve")
+    require(game.get("/game/day", bots["Cleaner"]["token"])["nightAbilityBlocked"] is True,
+            "Missing private morning notice")
+    require("nightAbilityBlocked" not in game.get("/game/day", bots["Mafia A"]["token"]),
+            "Another session saw the private notice")
     game.verify_no_session_leak()
     return game.path.stem
 
@@ -421,6 +509,8 @@ def check_resurrection_scenario(game, number):
 def check_scenario(path, state_dir):
     number = int(path.name[:2])
     game = Game(path, state_dir)
+    if number >= 48:
+        return check_runoff_scenario(game, number)
     if number >= 34:
         return check_resurrection_scenario(game, number)
     if number >= 29:
@@ -446,52 +536,59 @@ def check_scenario(path, state_dir):
         if number == 8:
             before = game.bots()
             journalist = before["Journalist"]["token"]
-            wait_for(lambda: game.get("/game/night", journalist)["actions"][0]["selectedTargetIds"],
-                     "journalist's pair before restart")
+            expected_pair = [before[name]["id"] for name in ("Informant", "Detective")]
+            saved_pair = wait_for(lambda: game.get("/game/night", journalist)["actions"][0]["selectedTargetIds"],
+                                  "journalist's pair before restart")
+            verify_saved_pair(saved_pair, expected_pair)
 
         if number != 8:
             morning = game.phase("DAY_RESULTS")
             if number in (1, 2):
-                assert game.get("/game/night/investigation")["mafia"] is (number == 2)
+                require(game.get("/game/night/investigation")["mafia"] is (number == 2), "Unexpected scenario result")
             elif number == 3:
-                assert game.get("/game/night/informant-reports")["reports"][0]["role"] == "DOCTOR"
+                verify_informant_report(game.get("/game/night/informant-reports")["reports"],
+                                            game.bots()["Doctor"]["id"], "Doctor", "DOCTOR")
                 civilian = game.bots()["Civil"]["token"]
                 api.request(game.room + "/game/night/informant-reports", token=civilian, expected=(403,))
             elif number in (4, 5, 6):
                 reports = game.get("/game/night/journalist-reports")["reports"]
-                assert reports[0]["sameTeam"] is (number == 4)
-                assert [reports[0]["first"]["nickname"], reports[0]["second"]["nickname"]] == list(names)
+                require(reports[0]["sameTeam"] is (number == 4), "Unexpected scenario result")
+                require([reports[0]["first"]["nickname"], reports[0]["second"]["nickname"]] == list(names), "Unexpected scenario result")
             elif number == 7:
                 bots = game.bots()
-                assert not game.get("/game/night/investigation", bots["Detective"]["token"])["mafia"]
-                assert game.get("/game/night/informant-reports", bots["Informant"]["token"])["reports"]
-                assert not game.get("/game/night/journalist-reports", bots["Journalist"]["token"])["reports"][0]["sameTeam"]
+                require(not game.get("/game/night/investigation", bots["Detective"]["token"])["mafia"], 'Unexpected private/session response')
+                verify_informant_report(game.get("/game/night/informant-reports", bots["Informant"]["token"])["reports"],
+                                       bots["Doctor"]["id"], "Doctor", "DOCTOR")
+                require(not game.get("/game/night/journalist-reports", bots["Journalist"]["token"])["reports"][0]["sameTeam"], 'Unexpected private/session response')
             if number in (1, 3):
                 game.post("/game/day/confirm", {"gameId": first_id, "round": morning["round"]})
                 game.phase("VOTING")
                 if number == 3:
-                    assert game.get("/game/night/informant-reports")["reports"][0]["role"] == "DOCTOR"
+                    verify_informant_report(game.get("/game/night/informant-reports")["reports"],
+                                            game.bots()["Doctor"]["id"], "Doctor", "DOCTOR")
 
     if number == 8:
         with game.simulator() as restarted:
-            assert restarted.poll() is None
-            assert game.bots() == before
-            morning = game.phase("DAY_RESULTS")
+            require(restarted.poll() is None, "Unexpected scenario result")
+            require(game.bots() == before, 'Unexpected private/session response')
             journalist = before["Journalist"]["token"]
+            verify_saved_pair(game.get("/game/night", journalist)["actions"][0]["selectedTargetIds"], expected_pair)
+            morning = game.phase("DAY_RESULTS")
             informant = before["Informant"]["token"]
-            assert not game.get("/game/night/journalist-reports", journalist)["reports"][0]["sameTeam"]
-            assert game.get("/game/night/investigation", before["Detective"]["token"])["mafia"]
-            assert game.get("/game/night/informant-reports", informant)["reports"][0]["role"] == "DOCTOR"
+            require(not game.get("/game/night/journalist-reports", journalist)["reports"][0]["sameTeam"], "Unexpected scenario result")
+            require(game.get("/game/night/investigation", before["Detective"]["token"])["mafia"], 'Unexpected private/session response')
+            verify_informant_report(game.get("/game/night/informant-reports", informant)["reports"],
+                                    before["Doctor"]["id"], "Doctor", "DOCTOR")
             game.post("/game/day/confirm", {"gameId": first_id, "round": morning["round"]})
             game.phase("GAME_OVER")
             wait_for(lambda: game.get("")["status"] == "FINISHED", "finished room before rematch")
             game.post("/game/reset", {"gameId": first_id})
-            assert game.bots() == before
-            assert len(game.get("")["players"]) == len(before) + 1
+            require(game.bots() == before, 'Unexpected private/session response')
+            require(len(game.get("")["players"]) == len(before) + 1, "Unexpected scenario result")
             second_id = game.start()
-            assert second_id != first_id
-            assert game.get("/game/night/journalist-reports", journalist) == {"gameId": second_id, "reports": []}
-            assert game.get("/game/night/informant-reports", informant) == {"gameId": second_id, "reports": []}
+            require(second_id != first_id, "Unexpected scenario result")
+            require(game.get("/game/night/journalist-reports", journalist) == {"gameId": second_id, "reports": []}, "Unexpected scenario result")
+            require(game.get("/game/night/informant-reports", informant) == {"gameId": second_id, "reports": []}, "Unexpected scenario result")
     game.verify_no_session_leak()
     return path.stem
 
@@ -515,7 +612,7 @@ def main():
         # Construct the private session directory before launching simultaneous processes.
         state_dir.chmod(0o700)
         paths = sorted(SCENARIOS.glob("*.json"))
-        with ThreadPoolExecutor(max_workers=len(paths)) as executor:
+        with ThreadPoolExecutor(max_workers=min(16, len(paths))) as executor:
             futures = [executor.submit(check_scenario, path, state_dir) for path in paths]
             for path, future in zip(paths, futures):
                 try:

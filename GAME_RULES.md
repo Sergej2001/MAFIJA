@@ -44,10 +44,11 @@ Javni podaci o sobi sadrže status igrača, dok privatni snimak sesije daje sops
 Backend i mobilni klijent podržavaju **Čistača, Falsifikatora, Doušnika,
 Novinara, Hipnotizera, Tamničara, Šerifa, Serijskog ubicu, Dželata, Sveštenika i Mimica** u kontrolisanim
 testnim postavkama. Automatska raspodela u CLASSIC i EXTENDED i dalje koristi
-originalnih osam uloga. Režim CUSTOM je planiran.
+originalnih osam uloga. Ovo je razvojno LAN izdanje. Režim CUSTOM planiran je za v0.3.0-alpha.
 
-U postavci sa novim ulogama dodatni krug mafijaškog glasanja čuva i
-zaključava ostale odluke. Kurvin partner može biti bilo koji drugi član
+U postavci sa novim ulogama oba dodatna kruga mafijaškog glasanja
+čuvaju i zaključavaju ostale odluke. Svaki igrač može posle ponovnog
+povezivanja da vidi svoje prihvaćene zaključane izbore. Kurvin partner može biti bilo koji drugi član
 mafije. Server razrešava prikrivanje, falsifikovanje i privatne nalaze
 pre primene noćne eliminacije. Doušnik vidi stvarnu ulogu mete ujutru i
 može ponovo pročitati svoje nalaze kroz privatni prikaz uloge do kraja
@@ -178,7 +179,7 @@ Domaćin bira od jednog do `⌊(broj igrača − 1) / 2⌋` člana mafije. Preos
 | Noćne akcije | 15, 30, 45, 60 |
 | Diskusija | 60, 120, 180, 300 |
 | Eliminaciono glasanje | 15, 30, 45, 60 |
-| Dodatno mafijaško glasanje | 30, fiksno po krugu |
+| Dodatno mafijaško glasanje | 30, fiksno po krugu, najviše dva kruga |
 | Otkrivanje uloga | 30, fiksni maksimalni rok |
 | Jutarnji rezultati | 15, fiksni maksimalni rok |
 | Rezultati eliminacionog glasanja | 10, fiksno |
@@ -206,7 +207,7 @@ Ova pravila opisuju proširenje i planirani CUSTOM. Scenariji u nastavku daju o�
 
 ### 1. Oživljavanje i ponovna smrt
 
-Svaka smrt je zaseban događaj sa rundom, uzrokom i ulogom u tom trenutku. Proveravaju se svi tada važeći efekti smrti, a izvršeni jednokratni efekti ostaju izvršeni. Oživljeni Dželat postaje Civil i trajno gubi poseban cilj. Po povratku igrač zadržava već dobijene privatne nalaze i stanje potrošenih sposobnosti prema pravilima svoje uloge. Objavljeno otkrivanje uloge ostaje istorijski podatak. Ućutkivanje važi samo za diskusiju kojoj pripada. Jutarnji rezultat odvojeno navodi smrti i povratke.
+Svaka smrt je zaseban interni događaj sa rundom, ulogom i svim uzrocima koji su primenjeni. Uzroci se ne iznose kroz korisničke odgovore ili poruke. Proveravaju se svi tada važeći efekti smrti, a izvršeni jednokratni efekti ostaju izvršeni. Oživljeni Dželat postaje Civil i trajno gubi poseban cilj. Po povratku igrač zadržava već dobijene privatne nalaze i stanje potrošenih sposobnosti prema pravilima svoje uloge. Objavljeno otkrivanje uloge ostaje istorijski podatak. Ućutkivanje važi samo za diskusiju kojoj pripada. Jutarnji rezultat odvojeno navodi smrti i povratke.
 
 **Scenariji**
 
@@ -244,12 +245,17 @@ Sveštenik troši sposobnost tek po uspešnom oživljavanju. Neuspešan, blokira
 
 Kada Tamničar i Hipnotizer izaberu jedan drugog, zatvaranje uspeva, a Hipnotizerova blokada i mafijaški glas se poništavaju. Ako Hipnotizer cilja Tamničara koji je izabrao treću osobu, hipnoza sprečava zatvaranje. Ako Tamničar cilja Hipnotizera koji je izabrao treću osobu, zatvaranje sprečava hipnozu. Kada obojica ciljaju treće igrače, obe akcije uspevaju.
 
-Blokade i izbori ostalih noćnih akcija zaključavaju se po isteku prvog noćnog roka, pre brojanja. Glasovi blokiranih mafijaša se izuzimaju iz prvog i svakog dodatnog kruga. Ako nema važećih glasova, nema mafijaškog napada. U dodatnom krugu igrači mogu menjati samo mafijaški glas među važećim kandidatima. Tokom izbora privatni prikaz mafijaških glasova ne označava tuđe blokade niti otkriva njihov izvor.
+Blokade i izbori ostalih noćnih akcija zaključavaju se po isteku prvog noćnog roka, pre brojanja, u partijama sa proširenim pravilima. Standardni CLASSIC i EXTENDED zadržavaju postojeću mogućnost menjanja ostalih akcija.
+
+Posle redovnog glasanja dozvoljena su najviše dva dodatna kruga od po 30 sekundi. Ako drugi dodatni krug završi nerešeno ili bilo koji krug završi bez važećih glasova, mafija ne napada. Ostale validne akcije se razrešavaju. Brojač se resetuje svake noći i pri revanšu. Ograničenje važi za CLASSIC, EXTENDED i planirani CUSTOM.
+
+Živi blokirani mafijaš tokom dodatnog glasanja dobija iste kandidate kao ostali mafijaši i može predati ili promeniti glas do roka. Server čuva i prikazuje predate mafijaške glasove, dok za stvarni rezultat broji samo neblokirane. Blokirani glas ne utiče na metu, izjednačenje ili izbor kandidata. Tokom noći odgovor ne označava blokadu ili izuzeti glas. Ujutru se primenjuje postojeće privatno obaveštenje.
 
 **Scenariji**
 
 - Tamničar i Hipnotizer ciljaju jedan drugog. Hipnotizer je zatvoren i njegov glas se ne računa. Ako Tamničar umesto toga cilja Doktora, Doktor nije zatvoren.
 - Dva mafijaša biraju različite mete, a jedan je zatvoren. Važi samo glas drugog i nema dodatnog kruga. Kada neblokirani glasovi jesu izjednačeni, počinje krug od 30 sekundi i Tamničar tada ne može menjati izbor.
+- Dva neblokirana mafijaša i u drugom dodatnom krugu biraju različite mete. Zatvoreni mafijaš predaje glas za jednu od njih. Treći glas se vidi među predatima, stvarni rezultat ostaje nerešen i Detektiv i dalje dobija svoj validni nalaz.
 
 ### 5. Mimic preuzima Kurvu
 

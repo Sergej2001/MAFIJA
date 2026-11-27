@@ -80,7 +80,7 @@ public class GameController {
     }
 
     @GetMapping("/my-role")
-    public PrivateRoleResponse getMyRole(
+    public ResponseEntity<PrivateRoleResponse> getMyRole(
             @PathVariable String code,
             @RequestHeader(
                     value = "X-Session-Token",
@@ -88,10 +88,10 @@ public class GameController {
             ) String sessionToken
     ) {
 
-        return gameService.getMyRole(
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(gameService.getMyRole(
                 code,
                 sessionToken
-        );
+        ));
     }
 
     @PostMapping("/ready")

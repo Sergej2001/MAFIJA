@@ -9,7 +9,7 @@ import { nightTranslations } from '../../i18n/nightTranslations';
 import { getDayApiErrorMessage } from '../../services/dayApiError';
 import { roomService } from '../../services/roomService';
 import { useRoom } from '../../stores/RoomContext';
-import { visiblePrivateNightReports } from '../../services/privateNightReports';
+import { publishedReportRound, visiblePrivateNightReports } from '../../services/privateNightReports';
 import type { InformantReport, InvestigationResult, JournalistReport, PrivateNightReports } from '../../types/night';
 import { AppButton } from '../ui/AppButton';
 
@@ -23,13 +23,16 @@ interface Props {
 
 export default function PrivateNightReportsView({ roomCode, sessionToken, gameId, round, role }: Props) {
   const { language } = useLanguage();
-  const { refreshVersion } = useRoom();
+  const { refreshVersion, game } = useRoom();
   const [reports, setReports] = useState<PrivateNightReports<InformantReport | JournalistReport | Omit<InvestigationResult, 'gameId'>> | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [retry, setRetry] = useState(0);
   const night = nightTranslations[language];
   const day = dayTranslations[language];
   const roles = gameTranslations[language].roles;
+
+  // Once published, a round's reports stay available for the rest of the game.
+  const publishedRound = publishedReportRound(game, gameId);
 
   useEffect(() => {
     let active = true;
@@ -53,7 +56,7 @@ export default function PrivateNightReportsView({ roomCode, sessionToken, gameId
     return () => {
       active = false;
     };
-  }, [gameId, roomCode, sessionToken, refreshVersion, retry, role]);
+  }, [gameId, roomCode, sessionToken, refreshVersion, retry, role, publishedRound]);
 
   const visibleReports = visiblePrivateNightReports(reports, gameId, round);
 

@@ -73,6 +73,21 @@ class SessionSnapshotTest {
     }
 
     @Test
+    void privateRoleAtSameUrlIsScopedToSessionAndNeverCached() throws Exception {
+        room.startGame(FIRST_ROLES);
+        String path = "/api/rooms/" + CODE + "/game/my-role";
+        mvc.perform(get(path).header("X-Session-Token", host.getSessionToken()))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.role").value("MAFIOSO"));
+        mvc.perform(get(path).header("X-Session-Token", detective.getSessionToken()))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.role").value("DETECTIVE"))
+                .andExpect(jsonPath("$.mafiaTeammateIds").isEmpty());
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        mvc.perform(get(path).header("X-Session-Token", "invalid")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void returningPlayerKeepsIdentityRoleAndEliminatedStatus() throws Exception {
         room.startGame(FIRST_ROLES);
         GameState game = room.getGameState();

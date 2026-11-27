@@ -3,6 +3,9 @@ import type { NightPlayer } from './night';
 export type ParallelNightActionType =
   | 'MAFIA_KILL'
   | 'SILENCE'
+  | 'CLEAN'
+  | 'FRAME'
+  | 'INFORM'
   | 'HEAL'
   | 'INVESTIGATE'
   | 'PROTECT'
@@ -13,6 +16,8 @@ export interface ParallelNightAction {
   actionType: ParallelNightActionType;
 
   availableTargets: NightPlayer[];
+
+  optional: boolean;
 
   selectedTargetId: string | null;
 }

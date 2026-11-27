@@ -142,6 +142,10 @@ public class ParallelNightActionService {
                 );
             }
 
+            if (night.isActionLocked(actionType)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Action is locked during the mafia runoff");
+            }
+
             if (!rulesService.isActionAllowed(
 
                     game,

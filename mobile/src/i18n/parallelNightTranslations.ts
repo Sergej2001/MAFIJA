@@ -61,6 +61,21 @@ export const parallelNightTranslations = {
           'Možeš izabrati bilo kog živog igrača, uključujući sebe i članove mafije. Izabrani igrač ne sme da govori tokom naredne diskusije.',
       },
 
+      CLEAN: {
+        title: 'Izaberi koga ćeš prikriti',
+        description: 'Opcionalno. Izaberi drugog živog člana mafije.',
+      },
+
+      FRAME: {
+        title: 'Izaberi koga ćeš lažno označiti',
+        description: 'Opcionalno. Izaberi živog igrača van mafije.',
+      },
+
+      INFORM: {
+        title: 'Izaberi čiju ulogu želiš da saznaš',
+        description: 'Opcionalno. Ujutru privatno dobijaš stvarnu ulogu izabranog protivnika.',
+      },
+
       HEAL: {
         title: 'Izaberi koga ćeš izlečiti',
         description:
@@ -146,6 +161,21 @@ export const parallelNightTranslations = {
         title: 'Choose someone to silence',
         description:
           'You can choose any living player, including yourself and fellow mafia members. The selected player cannot speak during the next discussion.',
+      },
+
+      CLEAN: {
+        title: 'Choose who to conceal',
+        description: 'Optional. Choose another living mafia member.',
+      },
+
+      FRAME: {
+        title: 'Choose who to frame',
+        description: 'Optional. Choose a living non-mafia player.',
+      },
+
+      INFORM: {
+        title: 'Choose whose role to learn',
+        description: 'Optional. Privately receive the selected opponent’s real role in the morning.',
       },
 
       HEAL: {

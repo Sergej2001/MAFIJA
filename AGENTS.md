@@ -16,8 +16,11 @@ with generally positive feedback.
 
 See [GAME_RULES.md](GAME_RULES.md) for the rules specification.
 The implemented v0.1.0-alpha baseline has eight roles in CLASSIC
-and EXTENDED. The 19-role expansion rules and edge-case decisions
-are approved for future implementation. CUSTOM settings are planned.
+and EXTENDED. Phase one additionally implements CLEANER, FRAMER and
+INFORMANT in the backend and mobile client. Their assignment is covered
+by controlled fixtures. CLASSIC and EXTENDED keep their original
+automatic distribution. The remaining eight new roles and CUSTOM are
+planned.
 The specification includes expected outcomes for future automated
 tests. Use the current code and tests to verify the implemented baseline.
 
@@ -225,6 +228,9 @@ Discussion duration is configurable:
 
 MAFIOSO – Mafijaš
 SILENCER – Kurva
+CLEANER – Čistač
+FRAMER – Falsifikator
+INFORMANT – Doušnik
 CIVILIAN – Civil
 DOCTOR – Doktor
 DETECTIVE – Detektiv
@@ -237,6 +243,9 @@ Teams:
 MAFIA:
 - MAFIOSO
 - SILENCER
+- CLEANER
+- FRAMER
+- INFORMANT
 
 TOWN:
 - CIVILIAN
@@ -433,6 +442,30 @@ Silencer descriptions were updated in Serbian and English.
 After both changes, all 410 backend tests passed, along with TypeScript,
 ESLint, and git diff --check. Practical multiplayer testing for these
 two changes and discussion skipping has yet to be performed.
+
+## Implemented: Phase-one mafia specialists
+
+- Cleaner conceals another living mafia teammate for the current night.
+- Framer gives a living opponent a positive Detective result for that night.
+- Informant learns a living opponent's real role. Reports belong to the
+  authenticated recipient and are retained for the active game.
+- All three vote in the shared mafia attack. In a fixture using the new
+  roles, the first deadline locks other actions during the mafia runoff.
+- Night intelligence resolves against living participants before any
+  eliminations are applied. A rematch starts a new private report history.
+- Silencer can partner any other mafia member. The automatic CLASSIC
+  and EXTENDED compositions keep the original eight-role catalogue.
+
+Exercise the controlled compositions in `MafiaSpecialRolesTest`.
+For device testing, use a separate development backend with a test-only
+room bootstrap that assigns roles server-side. Keep it outside the
+production artifact and reuse the existing authenticated session and game
+endpoints. No public role-selection or debug endpoint is implemented.
+The phase-one checks passed 388 backend tests, including 17 new cases,
+three frontend tests, TypeScript, ESLint, Expo exports for iOS, Android
+and web, Python syntax, and the 12-game CLASSIC/EXTENDED HTTP matrix
+with seed 20261127. The new roles are covered by fixtures. Device
+testing with those roles is pending.
 
 ## Implemented: Game session protection
 

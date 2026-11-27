@@ -17,6 +17,7 @@ import type {
 
 import type {
   NightResult,
+  InformantReports,
   InvestigationResult,
 } from '../types/night';
 
@@ -180,6 +181,13 @@ export const roomService = {
           'X-Session-Token': sessionToken,
         },
       }
+    );
+  },
+
+  getInformantReports(code: string, sessionToken: string) {
+    return request<InformantReports>(
+      `/rooms/${code}/game/night/informant-reports`,
+      { headers: { 'X-Session-Token': sessionToken } }
     );
   },
 

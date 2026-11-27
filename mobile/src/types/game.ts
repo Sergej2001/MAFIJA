@@ -6,6 +6,9 @@ export type Team =
 export type Role =
   | 'MAFIOSO'
   | 'SILENCER'
+  | 'CLEANER'
+  | 'FRAMER'
+  | 'INFORMANT'
   | 'CIVILIAN'
   | 'DOCTOR'
   | 'DETECTIVE'

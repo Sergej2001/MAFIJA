@@ -63,12 +63,8 @@ public class ParallelNightResolutionService {
                             Role.DOCTOR
                     );
 
-            InvestigationResult investigation =
-                    resolveInvestigation(
-                            game,
-                            night,
-                            players
-                    );
+            ParallelNightIntelligence intelligence =
+                    ParallelNightIntelligence.resolve(game, night, players);
 
             Player victim = findAlivePlayer(
                     players,
@@ -124,7 +120,8 @@ public class ParallelNightResolutionService {
 
             game.completeParallelNight(
                     result,
-                    investigation
+                    intelligence.investigation(),
+                    intelligence.reports()
             );
 
             return true;
@@ -177,77 +174,6 @@ public class ParallelNightResolutionService {
             }
 
             return targetId;
-        }
-
-        return null;
-    }
-
-    private InvestigationResult resolveInvestigation(
-
-            GameState game,
-
-            ParallelNightState night,
-
-            List<Player> players
-
-    ) {
-
-        Map<UUID, UUID> actions =
-                night.getActionsByType(
-                        ParallelNightActionType.INVESTIGATE
-                );
-
-        for (Player detective : players) {
-
-            if (!detective.isAlive()) {
-
-                continue;
-            }
-
-            if (game.getPlayerRole(detective.getId())
-                    != Role.DETECTIVE) {
-
-                continue;
-            }
-
-            UUID targetId = actions.get(
-                    detective.getId()
-            );
-
-            if (targetId == null
-                    || targetId.equals(detective.getId())) {
-
-                continue;
-            }
-
-            Player target = findAlivePlayer(
-                    players,
-                    targetId
-            );
-
-            if (target == null) {
-
-                continue;
-            }
-
-            Role targetRole =
-                    game.getPlayerRole(targetId);
-
-            if (targetRole == null) {
-
-                continue;
-            }
-
-            return new InvestigationResult(
-
-                    game.getRound(),
-
-                    detective.getId(),
-
-                    targetId,
-
-                    targetRole != Role.SILENCER && targetRole.isMafia()
-            );
         }
 
         return null;

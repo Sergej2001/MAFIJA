@@ -39,6 +39,27 @@ export const gameTranslations = {
         icon: '🤫',
       },
 
+      CLEANER: {
+        name: 'Čistač',
+        description:
+          'Glasaš za žrtvu mafije. Možeš prikriti drugog živog saigrača, pa će Detektiv te noći dobiti negativan nalaz za njega.',
+        icon: '🧹',
+      },
+
+      FRAMER: {
+        name: 'Falsifikator',
+        description:
+          'Glasaš za žrtvu mafije. Možeš označiti živog igrača van mafije, pa će Detektiv te noći dobiti pozitivan nalaz za njega.',
+        icon: '📝',
+      },
+
+      INFORMANT: {
+        name: 'Doušnik',
+        description:
+          'Glasaš za žrtvu mafije. Možeš saznati stvarnu ulogu živog igrača van mafije. Samo ti dobijaš nalaz.',
+        icon: '👁️',
+      },
+
       CIVILIAN: {
         name: 'Civil',
         description:
@@ -121,6 +142,27 @@ export const gameTranslations = {
         description:
           'You are a mafia member. Every night you can silence any living player during the next discussion, including yourself and fellow mafia members. The detective sees you as outside the mafia while you have this role. If your partner is eliminated, you become a regular mafioso.',
         icon: '🤫',
+      },
+
+      CLEANER: {
+        name: 'Cleaner',
+        description:
+          'You vote for the mafia target. You can conceal another living teammate so the Detective gets a negative result on them that night.',
+        icon: '🧹',
+      },
+
+      FRAMER: {
+        name: 'Framer',
+        description:
+          'You vote for the mafia target. You can frame a living non-mafia player so the Detective gets a positive result on them that night.',
+        icon: '📝',
+      },
+
+      INFORMANT: {
+        name: 'Informant',
+        description:
+          'You vote for the mafia target. You can learn a living non-mafia player’s real role. Only you receive the report.',
+        icon: '👁️',
       },
 
       CIVILIAN: {

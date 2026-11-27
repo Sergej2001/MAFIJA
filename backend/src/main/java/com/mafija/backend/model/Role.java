@@ -4,6 +4,9 @@ public enum Role {
 
     MAFIOSO(Team.MAFIA),
     SILENCER(Team.MAFIA),
+    CLEANER(Team.MAFIA),
+    FRAMER(Team.MAFIA),
+    INFORMANT(Team.MAFIA),
 
     CIVILIAN(Team.TOWN),
     DOCTOR(Team.TOWN),

@@ -1,3 +1,5 @@
+import type { Role } from './game';
+
 export interface NightPlayer {
   id: string;
   nickname: string;
@@ -16,4 +18,14 @@ export interface InvestigationResult {
   targetId: string;
   targetNickname: string;
   mafia: boolean;
+}
+
+export interface InformantReports {
+  gameId: string;
+  reports: {
+    round: number;
+    targetId: string;
+    targetNickname: string;
+    role: Role;
+  }[];
 }

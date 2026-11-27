@@ -24,6 +24,10 @@ public class ParallelNightRulesService {
                     ParallelNightActionType.SILENCE
             );
 
+            case CLEANER -> List.of(ParallelNightActionType.MAFIA_KILL, ParallelNightActionType.CLEAN);
+            case FRAMER -> List.of(ParallelNightActionType.MAFIA_KILL, ParallelNightActionType.FRAME);
+            case INFORMANT -> List.of(ParallelNightActionType.MAFIA_KILL, ParallelNightActionType.INFORM);
+
             case DOCTOR -> List.of(
                     ParallelNightActionType.HEAL
             );
@@ -84,7 +88,7 @@ public class ParallelNightRulesService {
 
     ) {
 
-        if (night.isCompleted() || night.isExpired()) {
+        if (night.isCompleted() || night.isExpired() || night.isActionLocked(actionType)) {
 
             return List.of();
         }
@@ -207,6 +211,10 @@ public class ParallelNightRulesService {
                             || night.getMafiaCandidates()
                                     .contains(target.getId())
                     );
+
+            case CLEAN -> !selfTarget && targetRole.isMafia();
+
+            case FRAME, INFORM -> !targetRole.isMafia();
 
             case SILENCE, HEAL -> true;
 

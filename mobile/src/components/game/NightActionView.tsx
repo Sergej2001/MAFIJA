@@ -260,60 +260,30 @@ function NightChoices({
     );
   }
 
+  const choices: NightChoice[] = actions.flatMap(action => {
+    const targetId = selectedTarget(action.actionType);
+    return targetId ? [{ actionType: action.actionType, targetId }] : [];
+  });
+
+  const canSaveSeparately = actions.some(action => action.optional);
   const validChoices =
-    actions.length > 0 &&
-
-    actions.every(action => {
-
-      const targetId =
-        selectedTarget(action.actionType);
-
-      return action.availableTargets.some(
-        target => target.id === targetId
-      );
-    });
+    choices.length > 0 &&
+    (canSaveSeparately || choices.length === actions.length) &&
+    choices.every(choice => actions.some(action =>
+      action.actionType === choice.actionType &&
+      action.availableTargets.some(target => target.id === choice.targetId)
+    ));
 
   const allChoicesSaved =
     validChoices &&
+    actions.every(action => action.selectedTargetId === selectedTarget(action.actionType));
 
-    actions.every(action =>
-
-      action.selectedTargetId ===
-        selectedTarget(action.actionType)
-    );
-
-  const canSubmit =
-    !disabled &&
-
-    !submitting &&
-
-    validChoices &&
-
-    !allChoicesSaved;
+  const canSubmit = !disabled && !submitting && validChoices && !allChoicesSaved;
 
   async function confirmChoices() {
-
-    if (!canSubmit) {
-      return;
+    if (canSubmit) {
+      await submitChoices(choices);
     }
-
-    const choices: NightChoice[] =
-      actions.flatMap(action => {
-
-        const targetId =
-          selectedTarget(action.actionType);
-
-        if (!targetId) {
-          return [];
-        }
-
-        return [{
-          actionType: action.actionType,
-          targetId,
-        }];
-      });
-
-    await submitChoices(choices);
   }
 
   return (

@@ -1,5 +1,6 @@
 package com.mafija.backend.service;
 
+import com.mafija.backend.dto.InformantReportsResponse;
 import com.mafija.backend.dto.InvestigationResponse;
 import com.mafija.backend.dto.NightPlayerResponse;
 import com.mafija.backend.dto.NightResultResponse;
@@ -145,6 +146,26 @@ public class NightGameService {
                     target.getNickname(),
                     result.mafia()
             );
+        }
+    }
+
+    public InformantReportsResponse getInformantReports(String code, String sessionToken) {
+        Room room = findRoom(code);
+
+        synchronized (room) {
+            ensureRoomExists(code, room);
+            Player owner = authenticate(room, sessionToken);
+            GameState game = requireGame(room);
+            var reports = game.getInformantReports(owner.getId());
+
+            if (reports.isEmpty() && game.getPlayerRole(owner.getId()) != Role.INFORMANT) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No access to informant reports");
+            }
+
+            return new InformantReportsResponse(game.getGameId(), reports.stream()
+                    .map(report -> new InformantReportsResponse.Report(
+                            report.round(), report.targetId(), report.targetNickname(), report.role()))
+                    .toList());
         }
     }
 

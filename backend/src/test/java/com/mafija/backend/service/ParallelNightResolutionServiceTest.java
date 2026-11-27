@@ -164,7 +164,8 @@ class ParallelNightResolutionServiceTest {
 
                 captor.capture(),
 
-                nullable(InvestigationResult.class)
+                nullable(InvestigationResult.class),
+                eq(List.of())
         );
 
         return captor.getValue();
@@ -181,7 +182,8 @@ class ParallelNightResolutionServiceTest {
 
                 any(NightResult.class),
 
-                captor.capture()
+                captor.capture(),
+                eq(List.of())
         );
 
         return captor.getValue();
@@ -211,7 +213,8 @@ class ParallelNightResolutionServiceTest {
         verify(game, never())
                 .completeParallelNight(
                         any(),
-                        any()
+                        any(),
+                        eq(List.of())
                 );
     }
 
@@ -680,7 +683,8 @@ class ParallelNightResolutionServiceTest {
 
                 any(NightResult.class),
 
-                nullable(InvestigationResult.class)
+                nullable(InvestigationResult.class),
+                eq(List.of())
         );
 
         assertTrue(
@@ -696,7 +700,8 @@ class ParallelNightResolutionServiceTest {
 
                         any(NightResult.class),
 
-                        nullable(InvestigationResult.class)
+                        nullable(InvestigationResult.class),
+                        eq(List.of())
                 );
     }
 }

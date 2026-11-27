@@ -6,11 +6,21 @@ public enum ParallelNightActionType {
 
     SILENCE,
 
+    CLEAN,
+
+    FRAME,
+
+    INFORM,
+
     HEAL,
 
     INVESTIGATE,
 
     PROTECT,
 
-    SUSPICION
+    SUSPICION;
+
+    public boolean isOptional() {
+        return this == CLEAN || this == FRAME || this == INFORM;
+    }
 }

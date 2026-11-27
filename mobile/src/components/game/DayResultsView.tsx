@@ -10,6 +10,7 @@ import {
 import { Colors } from '../../constants/colors';
 import { AppButton } from '../ui/AppButton';
 import DayTimer from './DayTimer';
+import InformantReportsView from './InformantReportsView';
 
 import { useRoom } from '../../stores/RoomContext';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -288,6 +289,15 @@ export default function DayResultsView({
             </View>
           )}
         </>
+      )}
+
+      {role === 'INFORMANT' && (
+        <InformantReportsView
+          roomCode={roomCode}
+          sessionToken={sessionToken}
+          gameId={gameId}
+          round={round}
+        />
       )}
 
       {state && (

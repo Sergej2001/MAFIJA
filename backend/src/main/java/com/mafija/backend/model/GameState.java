@@ -3,6 +3,7 @@ package com.mafija.backend.model;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -31,11 +32,15 @@ public class GameState {
 
     private final UUID silencerPartnerId;
 
+    private final boolean lockNonMafiaActionsDuringRunoff;
+
     private ParallelNightState parallelNightState;
 
     private NightResult nightResult;
 
     private InvestigationResult investigationResult;
+
+    private final Map<UUID, List<InformantResult>> informantReports = new HashMap<>();
 
     private DayState dayState;
 
@@ -75,6 +80,9 @@ public class GameState {
             );
         }
 
+        this.lockNonMafiaActionsDuringRunoff = roles.stream().anyMatch(role ->
+                role == Role.CLEANER || role == Role.FRAMER || role == Role.INFORMANT);
+
         this.silencerPartnerId =
                 assignSilencerPartner();
     }
@@ -95,7 +103,7 @@ public class GameState {
                 .entrySet()
                 .stream()
                 .filter(entry ->
-                        entry.getValue() == Role.MAFIOSO)
+                        entry.getValue().isMafia() && entry.getValue() != Role.SILENCER)
                 .map(Map.Entry::getKey)
                 .toList();
 
@@ -200,6 +208,10 @@ public class GameState {
         return investigationResult;
     }
 
+    public synchronized List<InformantResult> getInformantReports(UUID ownerId) {
+        return List.copyOf(informantReports.getOrDefault(ownerId, List.of()));
+    }
+
     public synchronized Instant getRoleRevealDeadline() {
         return phase == GamePhase.ROLE_REVEAL ? roleRevealDeadline : null;
     }
@@ -243,7 +255,7 @@ public class GameState {
 
     private void startNight() {
 
-        parallelNightState = new ParallelNightState(round, clock);
+        parallelNightState = new ParallelNightState(round, clock, lockNonMafiaActionsDuringRunoff);
 
         nightResult = null;
 
@@ -257,6 +269,14 @@ public class GameState {
     public synchronized void completeParallelNight(
             NightResult result,
             InvestigationResult investigation
+    ) {
+        completeParallelNight(result, investigation, List.of());
+    }
+
+    public synchronized void completeParallelNight(
+            NightResult result,
+            InvestigationResult investigation,
+            List<InformantResult> reports
     ) {
 
         ensurePhase(GamePhase.NIGHT);
@@ -282,6 +302,14 @@ public class GameState {
             throw new IllegalArgumentException(
                     "Invalid investigation round"
             );
+        }
+
+        if (reports.stream().anyMatch(report -> report.round() != round)) {
+            throw new IllegalArgumentException("Invalid informant report round");
+        }
+
+        for (InformantResult report : reports) {
+            informantReports.computeIfAbsent(report.ownerId(), ignored -> new ArrayList<>()).add(report);
         }
 
         this.nightResult = result;

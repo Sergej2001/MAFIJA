@@ -126,6 +126,7 @@ public class ParallelNightGameService {
 
                                 .stream()
 
+                                .filter(actionType -> !night.isActionLocked(actionType))
                                 .map(actionType ->
 
                                         new ParallelNightResponse
@@ -160,6 +161,8 @@ public class ParallelNightGameService {
                                                         )
 
                                                         .toList(),
+
+                                                actionType.isOptional(),
 
                                                 night.getSelectedTarget(
 

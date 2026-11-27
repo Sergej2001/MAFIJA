@@ -42,6 +42,8 @@ public record ParallelNightResponse(
 
             List<NightPlayerResponse> availableTargets,
 
+            boolean optional,
+
             UUID selectedTargetId
 
     ) {

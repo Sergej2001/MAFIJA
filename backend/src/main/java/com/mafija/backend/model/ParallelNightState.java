@@ -19,6 +19,8 @@ public class ParallelNightState {
 
     private final Clock clock;
 
+    private final boolean lockNonMafiaActionsDuringRunoff;
+
     private ParallelNightStatus status;
 
     private Instant deadline;
@@ -44,6 +46,10 @@ public class ParallelNightState {
             int round,
             Clock clock
     ) {
+        this(round, clock, false);
+    }
+
+    ParallelNightState(int round, Clock clock, boolean lockNonMafiaActionsDuringRunoff) {
 
         if (round < 1) {
 
@@ -55,6 +61,7 @@ public class ParallelNightState {
         this.round = round;
 
         this.clock = Objects.requireNonNull(clock);
+        this.lockNonMafiaActionsDuringRunoff = lockNonMafiaActionsDuringRunoff;
 
         this.status =
                 ParallelNightStatus.ACTIVE;
@@ -116,6 +123,10 @@ public class ParallelNightState {
         return mafiaVotingRound > 1;
     }
 
+    public synchronized boolean isActionLocked(ParallelNightActionType action) {
+        return lockNonMafiaActionsDuringRunoff && isMafiaRunoff() && action != ParallelNightActionType.MAFIA_KILL;
+    }
+
     public synchronized void submitAction(
 
             UUID actorId,
@@ -157,6 +168,10 @@ public class ParallelNightState {
             throw new IllegalStateException(
                     "Invalid night voting round"
             );
+        }
+
+        if (isActionLocked(actionType)) {
+            throw new IllegalStateException("Action is locked during the mafia runoff");
         }
 
         if (

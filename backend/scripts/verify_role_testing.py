@@ -108,9 +108,80 @@ class Game:
         assert all(bot["token"] not in logs for bot in self.bots().values())
 
 
+def check_blocking_scenario(game, number):
+    first_action, target, victim = {
+        9: ("HYPNOTIZE", "Detective", "Civil"),
+        10: ("JAIL", "Civil", None),
+        11: ("JAIL", "Hypnotist", None),
+        12: ("HYPNOTIZE", "Jailor", "Civil"),
+        13: ("JAIL", "Hypnotist", None),
+        14: ("JAIL", "Detective", "Civil"),
+        15: ("HYPNOTIZE", "Guard", "Civil"),
+        16: ("JAIL", "Cleaner", "Civil"),
+        17: ("JAIL", "Cleaner", None),
+        18: ("HYPNOTIZE", "Journalist", "Civil"),
+    }[number]
+
+    def wait_for_runoff(token):
+        state = game.get("/game/night", token)
+        return state if state["mafiaVotingRound"] == 2 else None
+
+    with game.simulator():
+        game.start()
+        game.action(first_action, target)
+        bots = game.bots()
+        if first_action == "HYPNOTIZE":
+            game.action("MAFIA_KILL", victim)
+
+        if number == 17:
+            runoff = wait_for(lambda: wait_for_runoff(bots["Mafia A"]["token"]), "filtered mafia runoff")
+            attack = next(action for action in runoff["actions"] if action["actionType"] == "MAFIA_KILL")
+            assert {target["nickname"] for target in attack["availableTargets"]} == {"Civil A", "Civil B"}
+            jail = game.get("/game/night")["actions"][0]
+            assert jail["locked"] is True
+            assert jail["selectedTargetId"] == bots["Cleaner"]["id"]
+            game.post("/game/night/action", {
+                "gameId": runoff["gameId"], "round": runoff["round"], "mafiaVotingRound": 2,
+                "actionType": "JAIL", "targetId": bots["Mafia A"]["id"],
+            }, expected=(409,))
+            assert not game.get("/game/night", bots["Cleaner"]["token"])["canAct"]
+            assert "nightAbilityBlocked" not in game.get("/game/day", bots["Cleaner"]["token"])
+
+        game.phase("DAY_RESULTS")
+        result = game.get("/game/night/result")
+        eliminated = [player["nickname"] for player in result["eliminatedPlayers"]]
+        if number == 17:
+            assert len(eliminated) == 1 and eliminated[0] in {"Civil A", "Civil B"}
+        else:
+            assert eliminated == ([victim] if victim else [])
+        for field in ("jailor", "hypnotist", "blockedActors", "jailedPlayer", "nightAbilityBlocked"):
+            assert field not in result
+
+        notified = {target, "Doctor"} if number == 14 else {target}
+        for name, bot in bots.items():
+            own_day = game.get("/game/day", bot["token"])
+            if name in notified:
+                assert own_day["nightAbilityBlocked"] is True
+            else:
+                assert "nightAbilityBlocked" not in own_day
+        assert "nightAbilityBlocked" not in game.get("/game/day")
+
+        if number in (9, 14):
+            api.request(game.room + "/game/night/investigation", token=bots["Detective"]["token"], expected=(404,))
+        elif number in (11, 13, 16):
+            assert game.get("/game/night/investigation", bots["Detective"]["token"])["mafia"]
+        elif number == 18:
+            assert game.get("/game/night/journalist-reports", bots["Journalist"]["token"])["reports"] == []
+
+    game.verify_no_session_leak()
+    return game.path.stem
+
+
 def check_scenario(path, state_dir):
     number = int(path.name[:2])
     game = Game(path, state_dir)
+    if number >= 9:
+        return check_blocking_scenario(game, number)
     with game.simulator():
         first_id = game.start()
         expected = {

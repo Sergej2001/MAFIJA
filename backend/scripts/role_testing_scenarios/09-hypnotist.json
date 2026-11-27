@@ -1,0 +1,33 @@
+{
+  "human": {
+    "nickname": "Tester",
+    "role": "HYPNOTIST"
+  },
+  "bots": [
+    {
+      "nickname": "Detective",
+      "role": "DETECTIVE"
+    },
+    {
+      "nickname": "Civil",
+      "role": "CIVILIAN"
+    },
+    {
+      "nickname": "Doctor",
+      "role": "DOCTOR"
+    }
+  ],
+  "seed": 20261127,
+  "firstNight": {
+    "Detective": {
+      "INVESTIGATE": [
+        "Tester"
+      ]
+    },
+    "Doctor": {
+      "HEAL": [
+        "Doctor"
+      ]
+    }
+  }
+}

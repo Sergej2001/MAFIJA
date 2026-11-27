@@ -28,6 +28,9 @@ public class ParallelNightRulesService {
             case FRAMER -> List.of(ParallelNightActionType.MAFIA_KILL, ParallelNightActionType.FRAME);
             case INFORMANT -> List.of(ParallelNightActionType.MAFIA_KILL, ParallelNightActionType.INFORM);
 
+            case HYPNOTIST -> List.of(ParallelNightActionType.MAFIA_KILL, ParallelNightActionType.HYPNOTIZE);
+            case JAILOR -> List.of(ParallelNightActionType.JAIL);
+
             case DOCTOR -> List.of(
                     ParallelNightActionType.HEAL
             );
@@ -95,7 +98,8 @@ public class ParallelNightRulesService {
             return List.of();
         }
 
-        if (night.getRound() != game.getRound()) {
+        if (night.getRound() != game.getRound()
+                || (actor != null && actionType == ParallelNightActionType.MAFIA_KILL && night.isBlocked(actor.getId()))) {
 
             return List.of();
         }
@@ -216,7 +220,9 @@ public class ParallelNightRulesService {
 
             case CLEAN -> !selfTarget && targetRole.isMafia();
 
-            case FRAME, INFORM -> !targetRole.isMafia();
+            case FRAME, INFORM, HYPNOTIZE -> !selfTarget && !targetRole.isMafia();
+
+            case JAIL -> !selfTarget && !target.getId().equals(game.getPreviousJailTarget());
 
             case SILENCE, HEAL -> true;
 

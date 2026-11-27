@@ -3,6 +3,8 @@ import type { NightPlayer } from './night';
 export type ParallelNightActionType =
   | 'MAFIA_KILL'
   | 'SILENCE'
+  | 'HYPNOTIZE'
+  | 'JAIL'
   | 'CLEAN'
   | 'FRAME'
   | 'INFORM'
@@ -23,6 +25,8 @@ export interface ParallelNightAction {
   selectedTargetId: string | null;
 
   selectedTargetIds?: string[];
+
+  locked?: boolean;
 }
 
 export interface ParallelNightState {

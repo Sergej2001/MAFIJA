@@ -48,7 +48,10 @@ public record ParallelNightResponse(
             UUID selectedTargetId,
 
             @JsonInclude(JsonInclude.Include.NON_NULL)
-            List<UUID> selectedTargetIds
+            List<UUID> selectedTargetIds,
+
+            @JsonInclude(JsonInclude.Include.NON_NULL)
+            Boolean locked
 
     ) {
 

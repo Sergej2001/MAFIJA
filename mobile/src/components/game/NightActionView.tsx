@@ -311,15 +311,16 @@ function NightChoices({
     );
   }
 
-  const choices: NightChoice[] = actions.flatMap(action => {
+  const editableActions = actions.filter(action => !action.locked);
+  const choices: NightChoice[] = editableActions.flatMap(action => {
     const targetId = selectedTarget(action.actionType);
     return targetId ? [{ actionType: action.actionType, targetId }] : [];
   });
 
-  const canSaveSeparately = actions.some(action => action.optional);
+  const canSaveSeparately = editableActions.some(action => action.optional);
   const validChoices =
     choices.length > 0 &&
-    (canSaveSeparately || choices.length === actions.length) &&
+    (canSaveSeparately || choices.length === editableActions.length) &&
     choices.every(choice => actions.some(action =>
       action.actionType === choice.actionType &&
       action.availableTargets.some(target => target.id === choice.targetId)
@@ -327,7 +328,7 @@ function NightChoices({
 
   const allChoicesSaved =
     validChoices &&
-    actions.every(action => action.selectedTargetId === selectedTarget(action.actionType));
+    editableActions.every(action => action.selectedTargetId === selectedTarget(action.actionType));
 
   const canSubmit = !disabled && !submitting && validChoices && !allChoicesSaved;
 
@@ -364,7 +365,7 @@ function NightChoices({
 
               title={info.title}
 
-              description={info.description}
+              description={action.locked ? n.lockedChoice : info.description}
 
               targets={action.availableTargets}
 
@@ -372,7 +373,7 @@ function NightChoices({
                 selectedTarget(action.actionType)
               }
 
-              disabled={disabled || submitting}
+              disabled={disabled || submitting || action.locked === true}
 
               noTargetsText={n.noTargets}
 

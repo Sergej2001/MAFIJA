@@ -138,6 +138,26 @@ python3 backend/scripts/simulate_role_testing.py --room 123456 \
 | `07-all-four-roles.json` | 8 | Čistač | Prikrij `Informant`. Ostale tri nove uloge igraju kao botovi. |
 | `08-rematch-reconnect.json` | 7 | Falsifikator | Označi `Doctor`. Botovi glasaju za `Civil`. Sačekaj kraj partije, pokreni revanš u istoj sobi i proveri ponovno povezivanje. |
 
+| JSON za blokade | Igrača | Uloga na telefonu | Prvi potez i očekivanje |
+| --- | ---: | --- | --- |
+| `09-hypnotist.json` | 4 | Hipnotizer | Hipnotiši `Detective` i glasaj za `Civil`. Detektiv ne dobija nalaz. |
+| `10-jailor-protects.json` | 5 | Tamničar | Zatvori `Civil`. Mafija ga ne eliminiše i Telohranitelj preživljava. |
+| `11-mutual-blocks.json` | 4 | Tamničar | Zatvori `Hypnotist` dok on cilja tebe. Njegova hipnoza i glas ne važe. |
+| `12-hypnosis-prevents-jail.json` | 4 | Hipnotizer | Hipnotiši `Jailor` koji bira trećeg igrača i glasaj za `Civil`. Napad prolazi. |
+| `13-jail-prevents-hypnosis.json` | 4 | Tamničar | Zatvori `Hypnotist` dok on cilja Detektiva. Detektiv dobija nalaz. |
+| `14-independent-blocks.json` | 5 | Tamničar | Zatvori `Detective`, dok Hipnotizer blokira Doktora. Obe akcije su blokirane. |
+| `15-hypnotized-bodyguard.json` | 4 | Hipnotizer | Hipnotiši `Guard` i glasaj za `Civil`. Telohranitelj ne preuzima napad. |
+| `16-excluded-mafia-vote.json` | 6 | Tamničar | Zatvori `Cleaner`. Računa se samo glas drugog mafijaša, a Detektiv dobija neizmenjen nalaz. |
+| `17-locked-runoff.json` | 7 | Tamničar | Zatvori `Cleaner`. Samo `Civil A` i `Civil B` ulaze u dodatni krug. Tvoj izbor ostaje zaključan. |
+| `18-hypnotized-journalist.json` | 4 | Hipnotizer | Hipnotiši `Journalist` i glasaj za `Civil`. Novinar ne dobija nalaz. |
+
+Blokirani igrač tokom jutarnjih rezultata dobija privatnu poruku
+„Tvoja noćna sposobnost je blokirana.“ ako je imao validan noćni izbor
+ili mafijaški glas. Poruka je dostupna i posle ponovnog povezivanja
+dok traje ista jutarnja faza. Ne prikazuje se tokom dodatnog mafijaškog
+glasanja i ne navodi uzrok ili izvor blokade. U scenariju 17 samo
+zatvoreni mafijaš dobija poruku za svoj isključeni glas.
+
 Možeš zadati postavu i u komandnoj liniji. U ovom primeru telefon dobija
 Čistača, a botovi dobijaju uloge redom pod imenima `Bot 01`, `Bot 02` itd.
 
@@ -166,7 +186,7 @@ lokaciju, postavi `MAFIJA_ROLE_TEST_DIR` jednako u terminalima 1 i 3.
 `--state-dir` zasebno podešava direktorijum sesija. Pokretač nema HTTP
 rutu za dodelu uloga. Telefon i botovi koriste redovne autentifikovane rute.
 
-Zasebna HTTP provera svih osam scenarija koristi isti razvojni backend
+Zasebna HTTP provera svih 18 scenarija koristi isti razvojni backend
 i kreira sopstvene testne sobe.
 
 ```sh
@@ -180,7 +200,7 @@ Na iPhone-u je prošlo svih **12 od 12** provera sa razvojnim simulatorom.
 Proverene su sve četiri nove uloge, izbor i promena meta, privatni nalazi,
 izvršavanje obe mafijaške akcije, ponovno otvaranje aplikacije, privremeni
 prekid Wi-Fi veze i revanš bez dupliranja botova ili prenosa starih nalaza.
-Praktična provera na Android uređaju je još u planu.
+Praktična provera na Android uređaju je još u planu. Novije uloge Hipnotizera i Tamničara proverene su kroz razvojne HTTP scenarije. Provera te dve uloge i privatnog obaveštenja na uređajima odložena je do završnog integracionog testiranja svih uloga.
 
 ## Current limitations
 

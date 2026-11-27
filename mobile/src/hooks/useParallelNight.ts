@@ -275,7 +275,7 @@ export function useParallelNight(
 
     const valid = choices.every(choice => {
       const action = state.actions.find(action => action.actionType === choice.actionType);
-      if (!action) return false;
+      if (!action || action.locked) return false;
 
       if (choice.actionType === 'COMPARE_TEAMS') {
         return choice.secondTargetId !== undefined &&

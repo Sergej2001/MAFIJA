@@ -1,0 +1,34 @@
+{
+  "human": {
+    "nickname": "Tester",
+    "role": "HYPNOTIST"
+  },
+  "bots": [
+    {
+      "nickname": "Journalist",
+      "role": "JOURNALIST"
+    },
+    {
+      "nickname": "Civil",
+      "role": "CIVILIAN"
+    },
+    {
+      "nickname": "Detective",
+      "role": "DETECTIVE"
+    }
+  ],
+  "seed": 20261127,
+  "firstNight": {
+    "Journalist": {
+      "COMPARE_TEAMS": [
+        "Tester",
+        "Civil"
+      ]
+    },
+    "Detective": {
+      "INVESTIGATE": [
+        "Tester"
+      ]
+    }
+  }
+}

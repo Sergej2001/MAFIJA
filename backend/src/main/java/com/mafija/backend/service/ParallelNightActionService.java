@@ -232,6 +232,10 @@ public class ParallelNightActionService {
                 return false;
             }
 
+            if (game.hasNightBlockers() && night.needsBlockingResolution()) {
+                NightBlockingResolution.freeze(game, night, room.getPlayers());
+            }
+
             var eligibleMafia = room.getPlayers()
                     .stream()
 

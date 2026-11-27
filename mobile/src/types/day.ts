@@ -23,6 +23,8 @@ export interface DayActionState {
 
   silenced: boolean;
 
+  nightAbilityBlocked?: boolean;
+
   deadline: string | null;
 
   serverTime: string;

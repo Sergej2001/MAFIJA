@@ -34,6 +34,8 @@ public class GameState {
 
     private final boolean lockNonMafiaActionsDuringRunoff;
 
+    private UUID previousJailTarget;
+
     private ParallelNightState parallelNightState;
 
     private NightResult nightResult;
@@ -83,7 +85,8 @@ public class GameState {
         }
 
         this.lockNonMafiaActionsDuringRunoff = roles.stream().anyMatch(role ->
-                role == Role.CLEANER || role == Role.FRAMER || role == Role.INFORMANT || role == Role.JOURNALIST);
+                role == Role.CLEANER || role == Role.FRAMER || role == Role.INFORMANT
+                        || role == Role.JOURNALIST || role == Role.HYPNOTIST || role == Role.JAILOR);
 
         this.silencerPartnerId =
                 assignSilencerPartner();
@@ -218,6 +221,14 @@ public class GameState {
         return List.copyOf(journalistReports.getOrDefault(ownerId, List.of()));
     }
 
+    public synchronized boolean hasNightBlockers() {
+        return playerRoles.containsValue(Role.HYPNOTIST) || playerRoles.containsValue(Role.JAILOR);
+    }
+
+    public synchronized UUID getPreviousJailTarget() {
+        return previousJailTarget;
+    }
+
     public synchronized Instant getRoleRevealDeadline() {
         return phase == GamePhase.ROLE_REVEAL ? roleRevealDeadline : null;
     }
@@ -327,6 +338,7 @@ public class GameState {
             informantReports.computeIfAbsent(report.ownerId(), ignored -> new ArrayList<>()).add(report);
         }
 
+        this.previousJailTarget = parallelNightState.getJailedPlayer();
         this.nightResult = result;
 
         this.investigationResult = investigation;

@@ -48,7 +48,19 @@ export const parallelNightTranslations = {
 
     retry: 'Pokušaj ponovo',
 
+    lockedChoice: 'Izbor je zaključan tokom dodatnog mafijaškog glasanja.',
+
     actions: {
+      HYPNOTIZE: {
+        title: 'Izaberi koga ćeš hipnotisati',
+        description: 'Opcionalno. Izaberi živog igrača van mafije.',
+      },
+
+      JAIL: {
+        title: 'Izaberi koga ćeš zatvoriti',
+        description: 'Opcionalno. Izaberi drugog živog igrača sa liste.',
+      },
+
 
       MAFIA_KILL: {
         title: 'Izaberi žrtvu',
@@ -157,7 +169,19 @@ export const parallelNightTranslations = {
 
     retry: 'Try again',
 
+    lockedChoice: 'Your selection is locked during the mafia runoff.',
+
     actions: {
+      HYPNOTIZE: {
+        title: 'Choose who to hypnotize',
+        description: 'Optional. Choose a living player outside the mafia.',
+      },
+
+      JAIL: {
+        title: 'Choose who to jail',
+        description: 'Optional. Choose another living player from the list.',
+      },
+
 
       MAFIA_KILL: {
         title: 'Choose a victim',

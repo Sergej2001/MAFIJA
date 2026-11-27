@@ -1,0 +1,49 @@
+{
+  "human": {
+    "nickname": "Tester",
+    "role": "JAILOR"
+  },
+  "bots": [
+    {
+      "nickname": "Cleaner",
+      "role": "CLEANER"
+    },
+    {
+      "nickname": "Mafia",
+      "role": "MAFIOSO"
+    },
+    {
+      "nickname": "Civil",
+      "role": "CIVILIAN"
+    },
+    {
+      "nickname": "Other",
+      "role": "CIVILIAN"
+    },
+    {
+      "nickname": "Detective",
+      "role": "DETECTIVE"
+    }
+  ],
+  "seed": 20261127,
+  "firstNight": {
+    "Cleaner": {
+      "MAFIA_KILL": [
+        "Other"
+      ],
+      "CLEAN": [
+        "Mafia"
+      ]
+    },
+    "Mafia": {
+      "MAFIA_KILL": [
+        "Civil"
+      ]
+    },
+    "Detective": {
+      "INVESTIGATE": [
+        "Mafia"
+      ]
+    }
+  }
+}

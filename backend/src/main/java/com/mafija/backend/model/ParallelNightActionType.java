@@ -6,6 +6,10 @@ public enum ParallelNightActionType {
 
     SILENCE,
 
+    HYPNOTIZE,
+
+    JAIL,
+
     CLEAN,
 
     FRAME,
@@ -23,6 +27,10 @@ public enum ParallelNightActionType {
     SUSPICION;
 
     public boolean isOptional() {
-        return this == CLEAN || this == FRAME || this == INFORM || this == COMPARE_TEAMS;
+        return this == CLEAN || this == FRAME || this == INFORM || this == COMPARE_TEAMS || isBlockAction();
+    }
+
+    public boolean isBlockAction() {
+        return this == HYPNOTIZE || this == JAIL;
     }
 }

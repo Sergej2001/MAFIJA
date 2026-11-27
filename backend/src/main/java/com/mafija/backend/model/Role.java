@@ -7,11 +7,13 @@ public enum Role {
     CLEANER(Team.MAFIA),
     FRAMER(Team.MAFIA),
     INFORMANT(Team.MAFIA),
+    HYPNOTIST(Team.MAFIA),
 
     CIVILIAN(Team.TOWN),
     DOCTOR(Team.TOWN),
     DETECTIVE(Team.TOWN),
     JOURNALIST(Team.TOWN),
+    JAILOR(Team.TOWN),
     BODYGUARD(Team.TOWN),
     MAYOR(Team.TOWN),
 

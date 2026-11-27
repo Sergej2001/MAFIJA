@@ -488,6 +488,11 @@ public class DayGameService {
 
                         : day.getDeadline();
 
+        ParallelNightState night = game.getParallelNightState();
+        Boolean nightAbilityBlocked = phase == GamePhase.DAY_RESULTS && night != null && night.isCompleted()
+                && night.getRound() == game.getRound() && night.hadBlockedSelection(player.getId())
+                ? Boolean.TRUE : null;
+
         return new DayActionResponse(
 
                 game.getRound(),
@@ -535,7 +540,9 @@ public class DayGameService {
 
                 votedToSkipDiscussion,
 
-                canVoteToSkipDiscussion
+                canVoteToSkipDiscussion,
+
+                nightAbilityBlocked
         );
     }
 

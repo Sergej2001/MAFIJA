@@ -1,5 +1,6 @@
 package com.mafija.backend.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.mafija.backend.model.GamePhase;
 
 import java.time.Instant;
@@ -50,7 +51,10 @@ public record DayActionResponse(
 
         boolean votedToSkipDiscussion,
 
-        boolean canVoteToSkipDiscussion
+        boolean canVoteToSkipDiscussion,
+
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        Boolean nightAbilityBlocked
 
 ) {
 }

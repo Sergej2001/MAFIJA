@@ -1,0 +1,42 @@
+{
+  "human": {
+    "nickname": "Tester",
+    "role": "JAILOR"
+  },
+  "bots": [
+    {
+      "nickname": "Mafia",
+      "role": "MAFIOSO"
+    },
+    {
+      "nickname": "Civil",
+      "role": "CIVILIAN"
+    },
+    {
+      "nickname": "Guard",
+      "role": "BODYGUARD"
+    },
+    {
+      "nickname": "Doctor",
+      "role": "DOCTOR"
+    }
+  ],
+  "seed": 20261127,
+  "firstNight": {
+    "Mafia": {
+      "MAFIA_KILL": [
+        "Civil"
+      ]
+    },
+    "Guard": {
+      "PROTECT": [
+        "Civil"
+      ]
+    },
+    "Doctor": {
+      "HEAL": [
+        "Civil"
+      ]
+    }
+  }
+}

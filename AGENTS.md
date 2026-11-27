@@ -16,10 +16,10 @@ with generally positive feedback.
 
 See [GAME_RULES.md](GAME_RULES.md) for the rules specification.
 The implemented v0.1.0-alpha baseline has eight roles in CLASSIC
-and EXTENDED. CLEANER, FRAMER, INFORMANT and JOURNALIST are implemented
-in the backend and mobile client and assigned in controlled fixtures.
-CLASSIC and EXTENDED keep their original automatic distribution.
-The remaining seven new roles and CUSTOM are planned.
+and EXTENDED. CLEANER, FRAMER, INFORMANT, JOURNALIST, HYPNOTIST and
+JAILOR are implemented in the backend and mobile client and assigned in
+controlled fixtures. CLASSIC and EXTENDED keep their original automatic
+distribution. The remaining five new roles and CUSTOM are planned.
 The specification includes expected outcomes for future automated
 tests. Use the current code and tests to verify the implemented baseline.
 
@@ -230,10 +230,12 @@ SILENCER – Kurva
 CLEANER – Čistač
 FRAMER – Falsifikator
 INFORMANT – Doušnik
+HYPNOTIST – Hipnotizer
 CIVILIAN – Civil
 DOCTOR – Doktor
 DETECTIVE – Detektiv
 JOURNALIST – Novinar
+JAILOR – Tamničar
 BODYGUARD – Telohranitelj
 MAYOR – Gradonačelnik
 JESTER – Luda
@@ -246,12 +248,14 @@ MAFIA:
 - CLEANER
 - FRAMER
 - INFORMANT
+- HYPNOTIST
 
 TOWN:
 - CIVILIAN
 - DOCTOR
 - DETECTIVE
 - JOURNALIST
+- JAILOR
 - BODYGUARD
 - MAYOR
 
@@ -496,8 +500,8 @@ The normal backend can continue to use 8080.
 
 The local simulator binds a private role fixture to the room, host and
 player IDs. The server validates composition and checks the exact
-roster before starting a game or rematch. Eight JSON scenarios and a
-CLI roster cover the four implemented expansion roles. The simulator
+roster before starting a game or rematch. Eighteen JSON scenarios and a
+CLI roster cover the six implemented expansion roles. The simulator
 uses the authenticated game API and stores bot sessions locally with
 the existing session storage. Resume with the same room and fixture.
 Do not expose fixture data, bot state or tokens through HTTP or logs.
@@ -510,6 +514,26 @@ They covered all four new roles, target selection and changes, private
 investigation reports, both mafia actions, reopening the app, temporary
 Wi-Fi loss, and a rematch with the same bot sessions and fresh reports.
 Physical Android verification is pending.
+
+## Implemented: Night action blocking
+
+HYPNOTIST and JAILOR are available in the local role-testing launcher.
+The first night deadline freezes the outcomes using the selected actions
+and living players. The frozen outcome filters mafia votes before both
+the first tally and any runoff. Other night actions stay locked in the
+runoff. Jail blocks active actions and protects against the mafia attack
+before healing and bodyguard protection. Only a successful jail
+restricts the next night's target. Report owners retain existing
+privacy and session behavior. See `NightBlockingTest` and development
+scenarios 09–18. The authenticated day response includes a private boolean only in
+DAY_RESULTS and only for a player whose accepted action or mafia vote
+was blocked. The outcome survives vote cleanup and reconnection to the
+same morning. Public responses and WebSocket updates do not carry it.
+The notification checks passed 437 backend tests, ten frontend tests,
+TypeScript, ESLint, all 18 development scenarios and the 12-game
+CLASSIC/EXTENDED matrix.
+Physical device checks for these two roles and the notice are deferred
+to the final integration testing of all roles.
 
 ## Implemented: Game session protection
 

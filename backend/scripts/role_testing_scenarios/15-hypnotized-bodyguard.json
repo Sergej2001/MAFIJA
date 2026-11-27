@@ -1,0 +1,33 @@
+{
+  "human": {
+    "nickname": "Tester",
+    "role": "HYPNOTIST"
+  },
+  "bots": [
+    {
+      "nickname": "Guard",
+      "role": "BODYGUARD"
+    },
+    {
+      "nickname": "Civil",
+      "role": "CIVILIAN"
+    },
+    {
+      "nickname": "Detective",
+      "role": "DETECTIVE"
+    }
+  ],
+  "seed": 20261127,
+  "firstNight": {
+    "Guard": {
+      "PROTECT": [
+        "Civil"
+      ]
+    },
+    "Detective": {
+      "INVESTIGATE": [
+        "Tester"
+      ]
+    }
+  }
+}

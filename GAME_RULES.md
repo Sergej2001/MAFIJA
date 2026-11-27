@@ -41,10 +41,10 @@ Javni podaci o sobi sadrže status igrača, dok privatni snimak sesije daje sops
 
 ## Status implementacije v0.2.0-alpha
 
-Backend i mobilni klijent podržavaju **Čistača, Falsifikatora, Doušnika
-i Novinara** u kontrolisanim testnim postavkama. Automatska raspodela
-u CLASSIC i EXTENDED i dalje koristi originalnih osam uloga. Preostalih
-sedam novih uloga i režim CUSTOM su planirani.
+Backend i mobilni klijent podržavaju **Čistača, Falsifikatora, Doušnika,
+Novinara, Hipnotizera i Tamničara** u kontrolisanim testnim postavkama.
+Automatska raspodela u CLASSIC i EXTENDED i dalje koristi originalnih
+osam uloga. Preostalih pet novih uloga i režim CUSTOM su planirani.
 
 U postavci sa novim ulogama dodatni krug mafijaškog glasanja čuva i
 zaključava ostale odluke. Kurvin partner može biti bilo koji drugi član
@@ -61,6 +61,21 @@ timovima pre eliminacija i promena uloga. Na primer, Mafijaš i Kurva
 daju rezultat „Pripadaju istom timu.“ i kada je Mafijaš prikriven.
 Privatni jutarnji nalaz i istorija pripadaju samo Novinaru, čak i nakon
 eliminacije ili ponovnog povezivanja. Revanš započinje praznu istoriju.
+
+Server primenjuje hipnozu i zatvaranje na prvom noćnom roku, pre
+brojanja mafijaških glasova. Zaključani ishod blokada važi i tokom
+dodatnog kruga. Zatvaranje isključuje mafijaški glas, sprečava aktivne
+noćne akcije mete i štiti je od mafijaškog napada pre Doktora i
+Telohranitelja. Samo uspešno zatvaranje ograničava izbor iste mete
+sledeće noći. Izabrane mete blokada vidljive su samo vlasnicima akcija.
+
+Igrač čiji je validan noćni izbor ili mafijaški glas blokiran dobija
+privatno obaveštenje tokom jutarnjih rezultata. Poruka glasi „Tvoja noćna
+sposobnost je blokirana.“ odnosno „Your night ability was blocked.“
+Obaveštenje je dostupno i posle ponovnog povezivanja u istoj jutarnjoj
+fazi. Poruka ne navodi vrstu blokade ni izvršioca. Igrač bez validnog
+izbora ne dobija obaveštenje. Obaveštenje je ograničeno na odgovarajuću
+jutarnju fazu, rundu i partiju. Javni odgovori i WebSocket ga ne prenose.
 
 ## Usvojena pravila proširenja na 19 uloga (v0.2.0-alpha)
 
@@ -144,7 +159,7 @@ Pravila generisanja kombinacije i validacije su u [odluci 9](#9-custom-raspodela
 | Raspodela i podešavanja | `RoleAssignmentService` generiše fiksne kompozicije, a `GameMode` i `RoomSettings` predstavljaju dva režima, kapacitet i diskusiju. Za CUSTOM treba proširiti `CreateRoomRequest`, `UpdateRoomSettingsRequest` i `RoomResponse`, proveravati izvodljivost kombinacije prema stvarnom broju igrača pri pokretanju i zadržati proveru domaćina i statusa sobe u servisima. Odabranu raspodelu čuvati privatno u partiji. |
 | Stanje igrača i uloge | `Player.alive` i mapa uloga u `GameState` nisu dovoljni za uzrok i redosled smrti, prethodnu eliminaciju, prenos uloge i potrošenost sposobnosti. Potrebni su podaci o događajima života i smrti, poreklu i trenutnom nosiocu uloge, istoriji zatvaranja, privatnim metama i stanju jednokratnih sposobnosti. Trenutni fiksni `silencerPartnerId` i promena uloge prema tom partneru treba prilagoditi dinamičkom nosiocu i partnerstvu. |
 | Izbor akcija | `ParallelNightState` čuva pojedinačne mete postojećih akcija i atomske parove za Novinara. `ParallelNightRulesService` i `ParallelNightActionService` treba proširiti na različit broj meta, noćne i trajne uslove, opcione izbore i validne prethodno eliminisane mete. Model akcije, `ParallelNightActionRequest` i `ParallelNightResponse` treba da prenesu izbor svih meta, važeće opcije i stanje izbora. Sačuvati autentifikaciju i provere `gameId`, runde i kruga mafijaškog glasanja. Ne izlagati tuđe blokade kroz listu akcija dok izbor traje. |
-| Razrešenje | `ParallelNightResolutionService` obrađuje jedan napad i promenu Kurve. `ParallelNightIntelligence` razrešava privatne nalaze Detektiva, Doušnika i Novinara pre napada. Potrebni su snimak uloga i živih učesnika na početku razrešavanja, više napada sa uzrokom i vrstom, pravila interakcije zaštita i primena rezultata pod postojećom bravom sobe. Odvojiti izbor i brojanje mafijaških glasova od efekta napada, uz mogućnost izuzimanja blokiranog glasa prema dogovorenim pravilima. `GameScheduler`, noćno stanje i `DayState` treba da koriste rokove podešene za tekuću partiju, uz očuvanje fiksnih rokova u postojećim režimima. |
+| Razrešenje | `ParallelNightResolutionService` obrađuje jedan napad i promenu Kurve. `ParallelNightIntelligence` razrešava privatne nalaze Detektiva, Doušnika i Novinara pre napada. Potrebni su snimak uloga i živih učesnika na početku razrešavanja, više napada sa uzrokom i vrstom, pravila interakcije zaštita i primena rezultata pod postojećom bravom sobe. Server zamrzava blokade odvojeno pre brojanja mafijaških glasova i izuzima blokirane glasače u svakom krugu. `GameScheduler`, noćno stanje i `DayState` treba da koriste rokove podešene za tekuću partiju, uz očuvanje fiksnih rokova u postojećim režimima. |
 | Dnevni događaji i pobeda | `DayPhaseService` danas direktno menja status izglasanog i proverava pobedu nakon prikaza rezultata. Obradu smrti i transformacija treba deliti između dnevnih i noćnih ishoda. `WinConditionService`, `Winner`, `GameResult` i `GameResultResponse` treba proširiti za nove ishode i privatne uslove. Uzrok eliminacije i uloge u trenutku događaja treba sačuvati za posebne pobede. |
 | Privatnost i API | `GameService`, `PrivateRoleResponse` i `SessionSnapshotResponse` treba da osvežavaju ulogu, tim i dozvoljene privatne podatke po transformaciji i povratku. `NightGameService` zadržava postojeći binarni detektivski odgovor i pruža vlasniku autentifikovan pristup istoriji nalaza Doušnika i Novinara po rundama. Budući tipovi istrage proširuju taj obrazac. Proveru prava vezati za primaoca i dogovorenu dostupnost nakon smrti ili promene uloge. `NightResult` i javni DTO jutarnjih rezultata treba da podrže smrti i povratke, uz serverom kontrolisano otkrivanje uloga u svim odgovorima. |
 | Mobilni klijent | Proširiti tipove u `mobile/src/types`, API servise i srpske i engleske prevode. `NightActionView` i `useParallelNight` već podržavaju Novinarov izbor dve mete i mafijaške opcione akcije. Buduća proširenja treba da obuhvate i dozvoljene eliminisane mete. `RoomContext` i ekran partije treba da osveže sopstvenu karticu, nalaze i akcije po promeni uloge, partije ili statusa. `DayResultsView` i završni prikaz treba da prikažu nove ishode. Kreiranje sobe i lobi treba da dobiju CUSTOM podešavanja, odnosno prikaz autorizovanih opcija domaćinu. |
@@ -192,7 +207,7 @@ Sveštenik troši sposobnost tek po uspešnom oživljavanju. Neuspešan, blokira
 
 ### 4. Tamničar, Hipnotizer i mafijaško glasanje
 
-Kada Tamničar i Hipnotizer izaberu jedan drugog, zatvaranje uspeva, a Hipnotizerova blokada i mafijaški glas se poništavaju. Ako Hipnotizer cilja Tamničara koji je izabrao treću osobu, hipnoza sprečava zatvaranje.
+Kada Tamničar i Hipnotizer izaberu jedan drugog, zatvaranje uspeva, a Hipnotizerova blokada i mafijaški glas se poništavaju. Ako Hipnotizer cilja Tamničara koji je izabrao treću osobu, hipnoza sprečava zatvaranje. Ako Tamničar cilja Hipnotizera koji je izabrao treću osobu, zatvaranje sprečava hipnozu. Kada obojica ciljaju treće igrače, obe akcije uspevaju.
 
 Blokade i izbori ostalih noćnih akcija zaključavaju se po isteku prvog noćnog roka, pre brojanja. Glasovi blokiranih mafijaša se izuzimaju iz prvog i svakog dodatnog kruga. Ako nema važećih glasova, nema mafijaškog napada. U dodatnom krugu igrači mogu menjati samo mafijaški glas među važećim kandidatima. Tokom izbora privatni prikaz mafijaških glasova ne označava tuđe blokade niti otkriva njihov izvor.
 

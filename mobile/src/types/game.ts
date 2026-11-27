@@ -9,6 +9,8 @@ export type Role =
   | 'CLEANER'
   | 'FRAMER'
   | 'INFORMANT'
+  | 'HYPNOTIST'
+  | 'JAILOR'
   | 'CIVILIAN'
   | 'DOCTOR'
   | 'DETECTIVE'

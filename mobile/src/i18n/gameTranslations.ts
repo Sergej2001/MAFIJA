@@ -87,6 +87,18 @@ export const gameTranslations = {
         icon: '📰',
       },
 
+      HYPNOTIST: {
+        name: 'Hipnotizer',
+        description: 'Glasaš za žrtvu mafije. Možeš blokirati aktivnu noćnu sposobnost jednog živog protivnika.',
+        icon: '🌀',
+      },
+
+      JAILOR: {
+        name: 'Tamničar',
+        description: 'Možeš zatvoriti drugog živog igrača. Te noći njegove akcije su blokirane, a obični napadi na njega zaustavljeni. Istu metu ne možeš zatvoriti dve noći zaredom.',
+        icon: '🔐',
+      },
+
       BODYGUARD: {
         name: 'Telohranitelj',
         description:
@@ -196,6 +208,18 @@ export const gameTranslations = {
         name: 'Journalist',
         description: 'At night, choose two other living players and privately learn whether they are on the same team.',
         icon: '📰',
+      },
+
+      HYPNOTIST: {
+        name: 'Hypnotist',
+        description: 'You vote for the mafia target. You can block a living opponent’s active night ability.',
+        icon: '🌀',
+      },
+
+      JAILOR: {
+        name: 'Jailor',
+        description: 'You can jail another living player to block their actions and protect them from ordinary attacks that night. You cannot jail the same target on consecutive nights.',
+        icon: '🔐',
       },
 
       BODYGUARD: {

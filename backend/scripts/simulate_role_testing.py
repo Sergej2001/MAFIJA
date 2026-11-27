@@ -16,13 +16,14 @@ from simulator_sessions import REPOSITORY, SessionStore, check_permissions, writ
 
 BASE_URL = "http://127.0.0.1:8082/api/rooms"
 DEFAULT_ROOT = Path.home() / ".local" / "state" / "mafija-role-testing"
-MAFIA = {"MAFIOSO", "SILENCER", "CLEANER", "FRAMER", "INFORMANT"}
-TOWN = {"CIVILIAN", "DETECTIVE", "DOCTOR", "BODYGUARD", "MAYOR", "JOURNALIST"}
+MAFIA = {"MAFIOSO", "SILENCER", "CLEANER", "FRAMER", "INFORMANT", "HYPNOTIST"}
+TOWN = {"CIVILIAN", "DETECTIVE", "DOCTOR", "BODYGUARD", "MAYOR", "JOURNALIST", "JAILOR"}
 ACTIONS = {
     "MAFIOSO": {"MAFIA_KILL"}, "SILENCER": {"MAFIA_KILL", "SILENCE"},
     "CLEANER": {"MAFIA_KILL", "CLEAN"}, "FRAMER": {"MAFIA_KILL", "FRAME"},
     "INFORMANT": {"MAFIA_KILL", "INFORM"}, "DETECTIVE": {"INVESTIGATE"},
     "JOURNALIST": {"COMPARE_TEAMS"}, "DOCTOR": {"HEAL"}, "BODYGUARD": {"PROTECT"},
+    "HYPNOTIST": {"MAFIA_KILL", "HYPNOTIZE"}, "JAILOR": {"JAIL"},
     "CIVILIAN": {"SUSPICION"}, "MAYOR": {"SUSPICION"}, "JESTER": {"SUSPICION"},
 }
 
@@ -67,7 +68,7 @@ def validate_plan(plan):
                 raise ValueError("Invalid first-night action or target count.")
             allowed = {
                 name for name, role in zip(names, roles)
-                if (role not in MAFIA if action in {"MAFIA_KILL", "FRAME", "INFORM"}
+                if (role not in MAFIA if action in {"MAFIA_KILL", "FRAME", "INFORM", "HYPNOTIZE"}
                     else role in MAFIA and name != nickname if action == "CLEAN"
                     else name != nickname or action in {"HEAL", "SILENCE"})
             }
@@ -159,7 +160,7 @@ def play_night(game, living_bots, plan):
         if not state or not state["canAct"] or (state["gameId"], state["round"]) != (game["gameId"], game["round"]):
             continue
         for action in state["actions"]:
-            if action["selectedTargetId"] is not None or action.get("selectedTargetIds"):
+            if action.get("locked") or action["selectedTargetId"] is not None or action.get("selectedTargetIds"):
                 continue
             targets = night_targets(action, bot["nickname"], plan, game["round"], state["mafiaVotingRound"])
             if not targets:

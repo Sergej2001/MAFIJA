@@ -59,7 +59,8 @@ record ParallelNightIntelligence(
             LivingPlayer owner = living.get(ownerId);
             LivingPlayer first = living.get(pair.first());
             LivingPlayer second = living.get(pair.second());
-            if (owner != null && owner.role() == Role.JOURNALIST && first != null && second != null
+            if (owner != null && owner.role() == Role.JOURNALIST && !night.isBlocked(ownerId)
+                    && first != null && second != null
                     && !ownerId.equals(pair.first()) && !ownerId.equals(pair.second())) {
                 comparisons.add(new JournalistResult(game.getRound(), ownerId,
                         new JournalistResult.Target(pair.first(), first.nickname()),
@@ -81,7 +82,8 @@ record ParallelNightIntelligence(
         night.getActionsByType(action).forEach((actorId, targetId) -> {
             LivingPlayer actor = living.get(actorId);
             LivingPlayer target = living.get(targetId);
-            if (actor != null && actor.role() == requiredRole && target != null && !actorId.equals(targetId)
+            if (actor != null && actor.role() == requiredRole && !night.isBlocked(actorId)
+                    && target != null && !actorId.equals(targetId)
                     && (action == ParallelNightActionType.INVESTIGATE
                         || target.role().isMafia() == (action == ParallelNightActionType.CLEAN))) {
                 validTargets.put(actorId, targetId);

@@ -120,7 +120,7 @@ public class ParallelNightGameService {
                                 .stream()
 
                                 .filter(actionType -> !night.isActionLocked(actionType)
-                                        || actionType == ParallelNightActionType.COMPARE_TEAMS)
+                                        || actionType == ParallelNightActionType.COMPARE_TEAMS || actionType.isBlockAction())
                                 .map(actionType -> buildAction(room, game, night, actor, actionType))
                                 .toList()
 
@@ -173,11 +173,16 @@ public class ParallelNightGameService {
                         .toList();
             }
         }
+        UUID selected = night.getSelectedTarget(actor.getId(), action);
+        boolean lockedBlockAction = action.isBlockAction() && night.isActionLocked(action);
+        if (lockedBlockAction && selected != null) {
+            available = players.stream().filter(player -> player.getId().equals(selected)).toList();
+        }
         var targets = available.stream()
                 .map(player -> new NightPlayerResponse(player.getId(), player.getNickname()))
                 .toList();
         return new ParallelNightResponse.ActionResponse(action, targets, action.isOptional(),
-                night.getSelectedTarget(actor.getId(), action), selectedTargetIds);
+                selected, selectedTargetIds, lockedBlockAction ? Boolean.TRUE : null);
     }
 
     private Map<UUID, UUID> getVisibleMafiaVotes(

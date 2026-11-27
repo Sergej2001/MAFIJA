@@ -79,6 +79,7 @@ public class ParallelNightResolutionService {
 
                 if (victimRole != null
                         && !victimRole.isMafia()
+                        && !victim.getId().equals(night.getJailedPlayer())
                         && !victim.getId().equals(healedPlayer)) {
 
                     Player bodyguard =
@@ -148,7 +149,7 @@ public class ParallelNightResolutionService {
 
         for (Player actor : players) {
 
-            if (!actor.isAlive()) {
+            if (!actor.isAlive() || night.isBlocked(actor.getId())) {
 
                 continue;
             }
@@ -199,7 +200,7 @@ public class ParallelNightResolutionService {
 
         for (Player player : players) {
 
-            if (!player.isAlive()) {
+            if (!player.isAlive() || night.isBlocked(player.getId())) {
 
                 continue;
             }

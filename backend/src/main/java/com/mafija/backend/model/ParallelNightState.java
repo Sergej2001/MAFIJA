@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 public class ParallelNightState {
 
@@ -38,6 +39,11 @@ public class ParallelNightState {
             new HashSet<>();
 
     private UUID mafiaTarget;
+
+    private Set<UUID> blockedActors = Set.of();
+    private Set<UUID> blockedSelections = Set.of();
+    private UUID jailedPlayer;
+    private boolean blocksFrozen;
 
     public ParallelNightState(int round) {
 
@@ -129,6 +135,34 @@ public class ParallelNightState {
         return lockNonMafiaActionsDuringRunoff && isMafiaRunoff() && action != ParallelNightActionType.MAFIA_KILL;
     }
 
+    public synchronized boolean needsBlockingResolution() {
+        return !blocksFrozen && !isMafiaRunoff() && !isCompleted() && isExpired();
+    }
+
+    public synchronized void freezeBlocks(Set<UUID> blocked, UUID jailed) {
+        if (needsBlockingResolution()) {
+            blockedActors = Set.copyOf(blocked);
+            // The first-round votes are cleared if a runoff starts.
+            blockedSelections = blockedActors.stream()
+                    .filter(actorId -> !getPlayerActions(actorId).isEmpty() || comparisons.containsKey(actorId))
+                    .collect(Collectors.toUnmodifiableSet());
+            jailedPlayer = jailed;
+            blocksFrozen = true;
+        }
+    }
+
+    public synchronized boolean isBlocked(UUID actorId) {
+        return blockedActors.contains(actorId);
+    }
+
+    public synchronized boolean hadBlockedSelection(UUID actorId) {
+        return blockedSelections.contains(actorId);
+    }
+
+    public synchronized UUID getJailedPlayer() {
+        return jailedPlayer;
+    }
+
     public synchronized void submitAction(
 
             UUID actorId,
@@ -157,9 +191,7 @@ public class ParallelNightState {
 
                 && isMafiaRunoff()
 
-                && !mafiaCandidates.contains(
-                        targetId
-                )
+                && (!mafiaCandidates.contains(targetId) || isBlocked(actorId))
         ) {
 
             throw new IllegalArgumentException(
@@ -314,9 +346,7 @@ public class ParallelNightState {
         ) {
 
             if (
-                    !eligibleMafia.contains(
-                            vote.getKey()
-                    )
+                    !eligibleMafia.contains(vote.getKey()) || isBlocked(vote.getKey())
             ) {
 
                 continue;

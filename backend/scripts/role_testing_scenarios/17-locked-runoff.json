@@ -1,0 +1,50 @@
+{
+  "human": {
+    "nickname": "Tester",
+    "role": "JAILOR"
+  },
+  "bots": [
+    {
+      "nickname": "Cleaner",
+      "role": "CLEANER"
+    },
+    {
+      "nickname": "Mafia A",
+      "role": "MAFIOSO"
+    },
+    {
+      "nickname": "Mafia B",
+      "role": "MAFIOSO"
+    },
+    {
+      "nickname": "Civil A",
+      "role": "CIVILIAN"
+    },
+    {
+      "nickname": "Civil B",
+      "role": "CIVILIAN"
+    },
+    {
+      "nickname": "Civil C",
+      "role": "CIVILIAN"
+    }
+  ],
+  "seed": 20261127,
+  "firstNight": {
+    "Cleaner": {
+      "MAFIA_KILL": [
+        "Civil C"
+      ]
+    },
+    "Mafia A": {
+      "MAFIA_KILL": [
+        "Civil A"
+      ]
+    },
+    "Mafia B": {
+      "MAFIA_KILL": [
+        "Civil B"
+      ]
+    }
+  }
+}

@@ -24,6 +24,7 @@ import {
   roomService,
 } from '../../services/roomService';
 
+import { canShowNightAbilityNotice } from '../../services/nightAbilityNotice';
 import { getDayApiErrorMessage } from '../../services/dayApiError';
 
 import type { Role } from '../../types/game';
@@ -185,6 +186,14 @@ export default function DayResultsView({
           totalSeconds={15}
         />
       )}
+
+      {canShowNightAbilityNotice(state, gameId, round) && (
+          <View style={styles.card}>
+            <Text accessibilityLiveRegion="polite" style={styles.warning}>
+              {n.abilityBlocked}
+            </Text>
+          </View>
+        )}
 
       {requestError != null && (
         <View style={styles.card}>

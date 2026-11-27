@@ -1,0 +1,214 @@
+"""Exercise all development fixtures against a running role-testing backend on 8082."""
+
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+
+import simulate_players as api
+from simulate_role_testing import BASE_URL, DEFAULT_ROOT, validate_plan
+from simulator_sessions import SessionStore
+
+
+SCRIPTS = Path(__file__).resolve().parent
+SCENARIOS = SCRIPTS / "role_testing_scenarios"
+
+
+def wait_for(check, label, seconds=65):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        result = check()
+        if result:
+            return result
+        time.sleep(0.25)
+    raise AssertionError(f"Timed out waiting for {label}")
+
+
+class Game:
+    def __init__(self, path, state_dir):
+        self.path = path
+        self.plan = validate_plan(json.loads(path.read_text(encoding="utf-8")))
+        count = len(self.plan["bots"])
+        _, created = api.request("", method="POST", data={
+            "nickname": self.plan["human"]["nickname"], "maxPlayers": count + 1,
+            "discussionTime": 60, "gameMode": "EXTENDED",
+        })
+        self.room = f"/{created['room']['code']}"
+        self.host = created["sessionToken"]
+        self.state_dir = state_dir
+        self.store = SessionStore(state_dir, BASE_URL, created["room"]["code"])
+        self.log = state_dir / (path.stem + ".log")
+
+    @contextmanager
+    def simulator(self):
+        with self.log.open("a", encoding="utf-8") as output:
+            command = [sys.executable, str(SCRIPTS / "simulate_role_testing.py"), "--room", self.room[1:],
+                       "--config", str(self.path), "--state-dir", str(self.state_dir)]
+            process = subprocess.Popen(command, stdout=output, stderr=subprocess.STDOUT)
+            try:
+                wait_for(lambda: process.poll() is None and self.fixture_ready(),
+                         f"simulator preparation for {self.path.stem}", seconds=15)
+                yield process
+            finally:
+                if process.poll() is None:
+                    process.terminate()
+                try:
+                    process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait(timeout=5)
+
+    def fixture_ready(self):
+        state = self.store.load()
+        fixture_dir = Path(os.environ.get("MAFIJA_ROLE_TEST_DIR", DEFAULT_ROOT / "rooms"))
+        return state and (fixture_dir / (state["roomId"] + ".json")).is_file()
+
+    def get(self, suffix, token=None):
+        return api.request(self.room + suffix, token=token or self.host)[1]
+
+    def post(self, suffix, data=None, expected=(200,)):
+        return api.request(self.room + suffix, method="POST", token=self.host, data=data, expected=expected)[1]
+
+    def bots(self):
+        return {bot["nickname"]: bot for bot in self.store.load()["bots"]}
+
+    def phase(self, name):
+        def check():
+            game = self.get("/game/session")["game"]
+            return game if game and game["phase"] == name else None
+        return wait_for(check, name)
+
+    def action(self, kind, *names):
+        state = self.get("/game/night")
+        action = next(action for action in state["actions"] if action["actionType"] == kind)
+        ids = {target["nickname"]: target["id"] for target in action["availableTargets"]}
+        data = {"gameId": state["gameId"], "round": state["round"], "mafiaVotingRound": state["mafiaVotingRound"],
+                "actionType": kind, "targetId": ids[names[0]]}
+        if len(names) == 2:
+            data["secondTargetId"] = ids[names[1]]
+        self.post("/game/night/action", data)
+
+    def start(self):
+        self.post("/game/start")
+        snapshot = self.get("/game/session")
+        assert snapshot["privateRole"]["role"] == self.plan["human"]["role"]
+        game_id = snapshot["game"]["gameId"]
+        self.post("/game/ready", {"gameId": game_id})
+        self.phase("NIGHT")
+        return game_id
+
+    def verify_no_session_leak(self):
+        logs = self.log.read_text(encoding="utf-8")
+        assert self.host not in logs
+        assert all(bot["token"] not in logs for bot in self.bots().values())
+
+
+def check_scenario(path, state_dir):
+    number = int(path.name[:2])
+    game = Game(path, state_dir)
+    with game.simulator():
+        first_id = game.start()
+        expected = {
+            1: ("INVESTIGATE", ("Partner",)),
+            2: ("INVESTIGATE", ("Civil",)),
+            3: ("INFORM", ("Doctor",)),
+            4: ("COMPARE_TEAMS", ("Civil", "Doctor")),
+            5: ("COMPARE_TEAMS", ("Mafia", "Civil")),
+            6: ("COMPARE_TEAMS", ("Partner", "Civil")),
+            7: ("CLEAN", ("Informant",)),
+            8: ("FRAME", ("Doctor",)),
+        }
+        action, names = expected[number]
+        game.action(action, *names)
+        if number == 8:
+            before = game.bots()
+            journalist = before["Journalist"]["token"]
+            wait_for(lambda: game.get("/game/night", journalist)["actions"][0]["selectedTargetIds"],
+                     "journalist's pair before restart")
+
+        if number != 8:
+            morning = game.phase("DAY_RESULTS")
+            if number in (1, 2):
+                assert game.get("/game/night/investigation")["mafia"] is (number == 2)
+            elif number == 3:
+                assert game.get("/game/night/informant-reports")["reports"][0]["role"] == "DOCTOR"
+                civilian = game.bots()["Civil"]["token"]
+                api.request(game.room + "/game/night/informant-reports", token=civilian, expected=(403,))
+            elif number in (4, 5, 6):
+                reports = game.get("/game/night/journalist-reports")["reports"]
+                assert reports[0]["sameTeam"] is (number == 4)
+                assert [reports[0]["first"]["nickname"], reports[0]["second"]["nickname"]] == list(names)
+            elif number == 7:
+                bots = game.bots()
+                assert not game.get("/game/night/investigation", bots["Detective"]["token"])["mafia"]
+                assert game.get("/game/night/informant-reports", bots["Informant"]["token"])["reports"]
+                assert not game.get("/game/night/journalist-reports", bots["Journalist"]["token"])["reports"][0]["sameTeam"]
+            if number in (1, 3):
+                game.post("/game/day/confirm", {"gameId": first_id, "round": morning["round"]})
+                game.phase("VOTING")
+                if number == 3:
+                    assert game.get("/game/night/informant-reports")["reports"][0]["role"] == "DOCTOR"
+
+    if number == 8:
+        with game.simulator() as restarted:
+            assert restarted.poll() is None
+            assert game.bots() == before
+            morning = game.phase("DAY_RESULTS")
+            journalist = before["Journalist"]["token"]
+            informant = before["Informant"]["token"]
+            assert not game.get("/game/night/journalist-reports", journalist)["reports"][0]["sameTeam"]
+            assert game.get("/game/night/investigation", before["Detective"]["token"])["mafia"]
+            assert game.get("/game/night/informant-reports", informant)["reports"][0]["role"] == "DOCTOR"
+            game.post("/game/day/confirm", {"gameId": first_id, "round": morning["round"]})
+            game.phase("GAME_OVER")
+            wait_for(lambda: game.get("")["status"] == "FINISHED", "finished room before rematch")
+            game.post("/game/reset", {"gameId": first_id})
+            assert game.bots() == before
+            assert len(game.get("")["players"]) == len(before) + 1
+            second_id = game.start()
+            assert second_id != first_id
+            assert game.get("/game/night/journalist-reports", journalist) == {"gameId": second_id, "reports": []}
+            assert game.get("/game/night/informant-reports", informant) == {"gameId": second_id, "reports": []}
+    game.verify_no_session_leak()
+    return path.stem
+
+
+def check_local_gate():
+    _, created = api.request("", method="POST", data={
+        "nickname": "Gate Host", "maxPlayers": 4, "discussionTime": 60, "gameMode": "CLASSIC",
+    })
+    room = f"/{created['room']['code']}"
+    for index in range(3):
+        api.request(room + "/join", method="POST", data={"nickname": f"Gate Bot {index}"})
+    api.request(room + "/game/start", method="POST", token=created["sessionToken"], expected=(409,))
+    api.request(room + "/game/debug/roles", expected=(404,))
+
+
+def main():
+    api.BASE_URL = BASE_URL
+    check_local_gate()
+    with tempfile.TemporaryDirectory(prefix="mafija-role-testing-check-") as directory:
+        state_dir = Path(directory)
+        # Construct the private session directory before launching simultaneous processes.
+        state_dir.chmod(0o700)
+        paths = sorted(SCENARIOS.glob("*.json"))
+        with ThreadPoolExecutor(max_workers=len(paths)) as executor:
+            futures = [executor.submit(check_scenario, path, state_dir) for path in paths]
+            for path, future in zip(paths, futures):
+                try:
+                    print(f"PASS {future.result()}", flush=True)
+                except (AssertionError, KeyError, RuntimeError, OSError) as error:
+                    detail = str(error) if isinstance(error, (api.ApiError, AssertionError)) else type(error).__name__
+                    print(f"FAIL {path.stem}: {detail or type(error).__name__}", flush=True)
+                    return 1
+    print(f"SUMMARY {len(paths)}/{len(paths)} development scenarios passed.", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

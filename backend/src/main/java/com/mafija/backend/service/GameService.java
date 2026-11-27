@@ -81,11 +81,7 @@ public class GameService {
                 );
             }
 
-            List<Role> roles =
-                    roleAssignmentService.generateRoles(
-                            playerCount,
-                            room.getSettings().gameMode()
-                    );
+            List<Role> roles = roleAssignmentService.generateRoles(room);
 
             room.startGame(roles);
             gameScheduler.registerRoom(room);

@@ -2,6 +2,7 @@ package com.mafija.backend.service;
 
 import com.mafija.backend.model.GameMode;
 import com.mafija.backend.model.Role;
+import com.mafija.backend.model.Room;
 
 import org.springframework.stereotype.Service;
 
@@ -15,6 +16,10 @@ public class RoleAssignmentService {
 
     private final SecureRandom random =
             new SecureRandom();
+
+    public List<Role> generateRoles(Room room) {
+        return generateRoles(room.getPlayers().size(), room.getSettings().gameMode());
+    }
 
     public List<Role> generateRoles(
             int playerCount,

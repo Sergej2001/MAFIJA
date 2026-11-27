@@ -1,0 +1,26 @@
+{
+  "human": {
+    "nickname": "Tester",
+    "role": "JOURNALIST"
+  },
+  "bots": [
+    {
+      "nickname": "Mafia",
+      "role": "MAFIOSO"
+    },
+    {
+      "nickname": "Civil",
+      "role": "CIVILIAN"
+    },
+    {
+      "nickname": "Doctor",
+      "role": "DOCTOR"
+    }
+  ],
+  "seed": 20261127,
+  "firstNight": {
+    "Mafia": {
+      "MAFIA_KILL": []
+    }
+  }
+}

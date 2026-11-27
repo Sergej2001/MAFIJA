@@ -1,0 +1,67 @@
+{
+  "human": {
+    "nickname": "Tester",
+    "role": "FRAMER"
+  },
+  "bots": [
+    {
+      "nickname": "Cleaner",
+      "role": "CLEANER"
+    },
+    {
+      "nickname": "Informant",
+      "role": "INFORMANT"
+    },
+    {
+      "nickname": "Journalist",
+      "role": "JOURNALIST"
+    },
+    {
+      "nickname": "Detective",
+      "role": "DETECTIVE"
+    },
+    {
+      "nickname": "Civil",
+      "role": "CIVILIAN"
+    },
+    {
+      "nickname": "Doctor",
+      "role": "DOCTOR"
+    }
+  ],
+  "seed": 20261127,
+  "firstNight": {
+    "Cleaner": {
+      "CLEAN": [
+        "Informant"
+      ],
+      "MAFIA_KILL": [
+        "Civil"
+      ]
+    },
+    "Informant": {
+      "INFORM": [
+        "Doctor"
+      ],
+      "MAFIA_KILL": [
+        "Civil"
+      ]
+    },
+    "Journalist": {
+      "COMPARE_TEAMS": [
+        "Informant",
+        "Detective"
+      ]
+    },
+    "Detective": {
+      "INVESTIGATE": [
+        "Doctor"
+      ]
+    },
+    "Doctor": {
+      "HEAL": [
+        "Doctor"
+      ]
+    }
+  }
+}

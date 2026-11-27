@@ -76,15 +76,19 @@ class SessionStore:
         )
 
     def save(self, state):
-        path = None
-        try:
-            with tempfile.NamedTemporaryFile(dir=self.path.parent, mode="w", encoding="utf-8",
-                                             delete=False) as file:
-                path = Path(file.name)
-                json.dump(state, file)
-                file.flush()
-                os.fsync(file.fileno())
-            os.replace(path, self.path)
-        finally:
-            if path is not None:
-                path.unlink(missing_ok=True)
+        write_private_json(self.path, state)
+
+
+def write_private_json(destination, value):
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=destination.parent, mode="w", encoding="utf-8",
+                                         delete=False) as file:
+            temporary = Path(file.name)
+            json.dump(value, file)
+            file.flush()
+            os.fsync(file.fileno())
+        os.replace(temporary, destination)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)

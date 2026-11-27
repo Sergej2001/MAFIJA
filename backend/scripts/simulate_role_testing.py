@@ -1,0 +1,288 @@
+"""Local device-testing simulator with server-side, UUID-bound role fixtures."""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import stat
+import time
+from urllib.error import URLError
+from uuid import UUID
+
+import simulate_players as api
+from simulator_sessions import REPOSITORY, SessionStore, check_permissions, write_private_json
+
+
+BASE_URL = "http://127.0.0.1:8082/api/rooms"
+DEFAULT_ROOT = Path.home() / ".local" / "state" / "mafija-role-testing"
+MAFIA = {"MAFIOSO", "SILENCER", "CLEANER", "FRAMER", "INFORMANT"}
+TOWN = {"CIVILIAN", "DETECTIVE", "DOCTOR", "BODYGUARD", "MAYOR", "JOURNALIST"}
+ACTIONS = {
+    "MAFIOSO": {"MAFIA_KILL"}, "SILENCER": {"MAFIA_KILL", "SILENCE"},
+    "CLEANER": {"MAFIA_KILL", "CLEAN"}, "FRAMER": {"MAFIA_KILL", "FRAME"},
+    "INFORMANT": {"MAFIA_KILL", "INFORM"}, "DETECTIVE": {"INVESTIGATE"},
+    "JOURNALIST": {"COMPARE_TEAMS"}, "DOCTOR": {"HEAL"}, "BODYGUARD": {"PROTECT"},
+    "CIVILIAN": {"SUSPICION"}, "MAYOR": {"SUSPICION"}, "JESTER": {"SUSPICION"},
+}
+
+
+def validate_plan(plan):
+    if not isinstance(plan, dict) or not isinstance(plan.get("bots"), list):
+        raise ValueError("Provide a human and a list of bots in the scenario.")
+    players = [plan.get("human"), *plan["bots"]]
+    if not 4 <= len(players) <= 20:
+        raise ValueError("The scenario must contain 4 to 20 players including the human.")
+    for player in players:
+        if not isinstance(player, dict) or not isinstance(player.get("nickname"), str):
+            raise ValueError("Each player needs a nickname and a supported role.")
+        name = player["nickname"]
+        if name != name.strip() or not 2 <= len(name) <= 20 or player.get("role") not in ACTIONS:
+            raise ValueError("Use 2–20 character nicknames and supported roles.")
+    names = [entry["nickname"] for entry in players]
+    roles = [entry["role"] for entry in players]
+    special = [role for role in roles if role not in {"MAFIOSO", "CIVILIAN"}]
+    mafia = sum(role in MAFIA for role in roles)
+    if len({name.casefold() for name in names}) != len(names):
+        raise ValueError("Player nicknames must be distinct.")
+    if not 1 <= mafia <= (len(players) - 1) // 2 or not any(role in TOWN for role in roles):
+        raise ValueError("Use at least one town player and a mafia count below parity.")
+    if len(set(special)) != len(special) or ("SILENCER" in roles and mafia < 2):
+        raise ValueError("Special roles must be unique, and the Silencer needs a mafia partner.")
+
+    overrides = plan.get("firstNight", {})
+    seed = plan.get("seed", 20261127)
+    if not isinstance(overrides, dict) or type(seed) is not int:
+        raise ValueError("firstNight must be an object and seed must be an integer.")
+    bot_roles = {bot["nickname"]: bot["role"] for bot in plan["bots"]}
+    for nickname, actions in overrides.items():
+        if nickname not in bot_roles or not isinstance(actions, dict):
+            raise ValueError("First-night choices must belong to configured bots.")
+        for action, targets in actions.items():
+            size = 2 if action == "COMPARE_TEAMS" else 1
+            if (action not in ACTIONS[bot_roles[nickname]] or not isinstance(targets, list)
+                    or len(targets) not in (0, size)
+                    or any(not isinstance(name, str) or name not in names for name in targets)
+                    or len(set(targets)) != len(targets)):
+                raise ValueError("Invalid first-night action or target count.")
+            allowed = {
+                name for name, role in zip(names, roles)
+                if (role not in MAFIA if action in {"MAFIA_KILL", "FRAME", "INFORM"}
+                    else role in MAFIA and name != nickname if action == "CLEAN"
+                    else name != nickname or action in {"HEAL", "SILENCE"})
+            }
+            if not set(targets) <= allowed:
+                raise ValueError("A first-night choice violates that action's targeting rules.")
+    return {**plan, "firstNight": overrides, "seed": seed}
+
+
+def ranked_targets(targets, seed, *scope):
+    def rank(player):
+        key = json.dumps([seed, *scope, player["nickname"]], ensure_ascii=False)
+        return hashlib.sha256(key.encode("utf-8")).digest()
+    return sorted(targets, key=rank)
+
+
+def night_targets(action, nickname, plan, round_number, voting_round):
+    action_type = action["actionType"]
+    available = action["availableTargets"]
+    explicit = plan["firstNight"].get(nickname, {})
+    if round_number == 1 and voting_round == 1 and action_type in explicit:
+        by_name = {target["nickname"]: target["id"] for target in available}
+        names = explicit[action_type]
+        return [by_name[name] for name in names] if all(name in by_name for name in names) else []
+    size = 2 if action_type == "COMPARE_TEAMS" else 1
+    if len(available) < size:
+        return []
+    actor = "shared" if action_type == "MAFIA_KILL" else nickname
+    return [player["id"] for player in ranked_targets(
+        available, plan["seed"], round_number, voting_round, action_type, actor
+    )[:size]]
+
+
+def prepare_room(room, plan, store):
+    state = store.load()
+    host_name = plan["human"]["nickname"]
+    expected = {entry["nickname"] for entry in plan["bots"]}
+    current = {player["id"]: player for player in room["players"]}
+    hosts = [player for player in current.values() if player["host"] and player["nickname"] == host_name]
+    if len(hosts) != 1:
+        raise RuntimeError("Create the room on the phone with the exact human nickname from the scenario.")
+    host = hosts[0]
+    if state is None:
+        if room["status"] != "WAITING" or len(current) != 1:
+            raise RuntimeError("Use a new WAITING room with only the host, or the original saved bot sessions.")
+        state = {"roomId": room["id"], "count": len(expected), "bots": [], "pending": None, "plan": plan}
+    if state["roomId"] != room["id"] or state.get("plan") != plan:
+        raise RuntimeError("Use the same scenario for this room, or create a new room.")
+
+    bots = state["bots"]
+    known = {bot["id"] for bot in bots}
+    if any(bot["nickname"] not in expected or bot["id"] not in current
+           or current[bot["id"]]["nickname"] != bot["nickname"] for bot in bots):
+        raise RuntimeError("A saved bot is missing from the roster. Create a new room.")
+    if set(current) != known | {host["id"]}:
+        raise RuntimeError("The roster contains an unclaimed player. Use a new room to avoid duplicate joins.")
+    if room["settings"]["maxPlayers"] < len(expected) + 1:
+        raise RuntimeError("The room has too few slots for this scenario.")
+    if len(bots) < len(expected) and room["status"] != "WAITING":
+        raise RuntimeError("Bring all bots into the lobby before starting the game.")
+
+    saved = {bot["nickname"] for bot in bots}
+    for entry in plan["bots"]:
+        nickname = entry["nickname"]
+        if nickname in saved:
+            continue
+        state["pending"] = nickname
+        store.save(state)
+        _, joined = api.request(f"/{api.code}/join", method="POST", data={"nickname": nickname})
+        if joined["room"]["id"] != room["id"]:
+            raise RuntimeError("The room changed while joining.")
+        bots.append({"nickname": nickname, "id": joined["playerId"], "token": joined["sessionToken"]})
+        state["pending"] = None
+        store.save(state)
+
+    for bot in bots:
+        if api.get_session(bot)["room"]["id"] != room["id"]:
+            raise RuntimeError("A saved bot session does not belong to this room.")
+
+    roles_by_name = {entry["nickname"]: entry["role"] for entry in plan["bots"]}
+    fixture = {"roomId": room["id"], "hostId": host["id"],
+               "roles": {bot["id"]: roles_by_name[bot["nickname"]] for bot in bots}}
+    fixture["roles"][host["id"]] = plan["human"]["role"]
+    return state, fixture
+
+
+def play_night(game, living_bots, plan):
+    for bot in living_bots:
+        state = api.get_night(bot)
+        if not state or not state["canAct"] or (state["gameId"], state["round"]) != (game["gameId"], game["round"]):
+            continue
+        for action in state["actions"]:
+            if action["selectedTargetId"] is not None or action.get("selectedTargetIds"):
+                continue
+            targets = night_targets(action, bot["nickname"], plan, game["round"], state["mafiaVotingRound"])
+            if not targets:
+                continue
+            data = {"gameId": game["gameId"], "round": game["round"], "actionType": action["actionType"],
+                    "targetId": targets[0], "mafiaVotingRound": state["mafiaVotingRound"]}
+            if len(targets) == 2:
+                data["secondTargetId"] = targets[1]
+            status, _ = api.request(f"/{api.code}/game/night/action", method="POST",
+                                    token=bot["token"], data=data, expected=(200, 409))
+            if status == 409:
+                return
+
+
+def play_day(game, living_bots, seed):
+    commands = {
+        "DAY_RESULTS": ("confirm", "canConfirm"),
+        "DISCUSSION": ("discussion-skip", "canVoteToSkipDiscussion"),
+        "VOTING": ("vote", "canVote"),
+    }
+    command, permission = commands[game["phase"]]
+    for bot in living_bots:
+        state = api.get_day(bot)
+        if (state["gameId"], state["round"], state["phase"]) != (game["gameId"], game["round"], game["phase"]):
+            return
+        if not state[permission]:
+            continue
+        data = {"gameId": game["gameId"], "round": game["round"]}
+        if command == "discussion-skip":
+            if state["votedToSkipDiscussion"]:
+                continue
+            data["skip"] = True
+        elif command == "vote":
+            if state["voted"]:
+                continue
+            choices = ranked_targets(state["availableTargets"], seed, "day", game["round"], bot["nickname"])
+            data.update(skip=not choices, targetId=choices[0]["id"] if choices else None)
+        status, _ = api.request(f"/{api.code}/game/day/{command}", method="POST",
+                                token=bot["token"], data=data, expected=(200, 409))
+        if status == 409:
+            return
+
+
+def run(state, plan):
+    bots = state["bots"]
+    previous = None
+    roles = {bot["nickname"]: bot["role"] for bot in plan["bots"]}
+    while True:
+        try:
+            snapshot = api.get_session(bots[0])
+            room = snapshot["room"]
+            if room["id"] != state["roomId"]:
+                raise RuntimeError("The room changed. Create a new test lobby.")
+            game = snapshot["game"]
+            phase = game["phase"] if game else room["status"]
+            key = (game["gameId"], game["round"], phase) if game else (phase,)
+            if key != previous:
+                api.log(f"Room {api.code} · {phase}" + (f" · round {game['round']}" if game else ""))
+                previous = key
+            if phase == "ROLE_REVEAL":
+                snapshots = [(bot, api.get_session(bot)) for bot in bots]
+                if all(current["game"] and current["game"]["gameId"] == game["gameId"] for _, current in snapshots):
+                    if any(current["privateRole"]["role"] != roles[bot["nickname"]] for bot, current in snapshots):
+                        raise RuntimeError("Controlled roles were not assigned. Check the development launcher.")
+                    api.confirm_bot_roles(game["gameId"], snapshots)
+            elif phase in {"NIGHT", "DAY_RESULTS", "DISCUSSION", "VOTING"}:
+                alive = {player["id"] for player in room["players"] if player["alive"]}
+                living = [bot for bot in bots if bot["id"] in alive]
+                if phase == "NIGHT":
+                    play_night(game, living, plan)
+                else:
+                    play_day(game, living, plan["seed"])
+        except api.ApiError as error:
+            if error.status < 500 and error.status != 409:
+                raise
+        except (URLError, TimeoutError):
+            pass
+        time.sleep(api.POLL_INTERVAL)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--room", required=True, help="Existing six-digit lobby code from the phone.")
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--config", type=Path, help="Local JSON scenario.")
+    source.add_argument("--bot-roles", nargs="+", help="CLI roster with bots named Bot 01, Bot 02, etc.")
+    parser.add_argument("--human-role", help="Required with --bot-roles.")
+    parser.add_argument("--human-name", default="Tester")
+    parser.add_argument("--seed", type=int)
+    parser.add_argument("--state-dir", type=Path, default=DEFAULT_ROOT / "sessions")
+    options = parser.parse_args()
+    api.BASE_URL = BASE_URL
+    api.code = options.room
+    try:
+        if len(api.code) != 6 or not api.code.isascii() or not api.code.isdigit():
+            raise ValueError("The room code must have six digits.")
+        if options.config:
+            plan = json.loads(options.config.read_text(encoding="utf-8"))
+        else:
+            plan = {"human": {"nickname": options.human_name, "role": options.human_role},
+                    "bots": [{"nickname": f"Bot {index:02d}", "role": role}
+                             for index, role in enumerate(options.bot_roles, 1)]}
+        plan = validate_plan(plan)
+        if options.seed is not None:
+            plan["seed"] = options.seed
+
+        fixture_dir = Path(os.environ.get("MAFIJA_ROLE_TEST_DIR", DEFAULT_ROOT / "rooms")).expanduser().resolve()
+        if fixture_dir == REPOSITORY or REPOSITORY in fixture_dir.parents:
+            raise RuntimeError("Keep local role fixtures outside the Git repository.")
+        check_permissions(fixture_dir.stat(), stat.S_ISDIR)
+        store = SessionStore(options.state_dir, BASE_URL, api.code)
+        with store.locked():
+            state, fixture = prepare_room(api.get_room(), plan, store)
+            write_private_json(fixture_dir / f"{UUID(fixture['roomId'])}.json", fixture)
+            api.log(f"Room {api.code} prepared with {state['count']} bots. Start the game or rematch on your phone.")
+            run(state, plan)
+    except KeyboardInterrupt:
+        api.log("Stopped. Bot sessions are saved locally.")
+        return 0
+    except (RuntimeError, OSError, ValueError, TypeError) as error:
+        api.log(f"Simulator stopped: {error}")
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

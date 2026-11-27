@@ -1,0 +1,26 @@
+{
+  "human": {
+    "nickname": "Tester",
+    "role": "INFORMANT"
+  },
+  "bots": [
+    {
+      "nickname": "Doctor",
+      "role": "DOCTOR"
+    },
+    {
+      "nickname": "Detective",
+      "role": "DETECTIVE"
+    },
+    {
+      "nickname": "Civil",
+      "role": "CIVILIAN"
+    },
+    {
+      "nickname": "Observer",
+      "role": "CIVILIAN"
+    }
+  ],
+  "seed": 20261127,
+  "firstNight": {}
+}

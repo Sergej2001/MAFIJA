@@ -2,7 +2,7 @@
 
 MAFIJA is a mobile social deduction game for 4–20 players. Each player joins on their own phone, and the app runs the game in place of a human narrator.
 
-**Status: alpha.** The project has been tried with a real group and has automated tests for the current game flow. Multiplayer device checks for reconnection, timing and rematches are still pending.
+**Status: alpha.** The project has been tried with a real group and has automated tests for the current game flow. All 12 practical checks with the development simulator passed on iPhone. Android device checks are pending.
 
 ## Current features
 
@@ -84,8 +84,106 @@ python3 backend/scripts/simulate_full_game.py --suite --seed 20261127
 
 The suite runs 12 games including same-room rematches, with normal phase durations. The seed controls bot choices. The server randomly assigns roles.
 
+## Praktično testiranje uloga na telefonu
+
+Razvojni testni backend koristi profil `role-testing` i port **8082**.
+Expo koristi port **8083**. Standardna aplikacija može nezavisno da radi
+na portu **8080**. Radi iz `~/Documents/MAFIJA` i poveži MacBook i telefon
+na istu Wi-Fi mrežu.
+
+### Terminal 1 — razvojni backend
+
+```sh
+cd ~/Documents/MAFIJA/backend
+./mvnw spring-boot:test-run -Dspring-boot.run.main-class=com.mafija.roletesting.RoleTestingApplication
+```
+
+Pokretač i kontrolisana raspodela nalaze se u Maven testnim izvorima.
+Pokretač učitava lokalnu postavu vezanu za ID sobe, domaćina i svih igrača.
+Standardni `spring-boot:run` i produkcijski JAR koriste redovnu raspodelu.
+Sobe na razvojnom backendu zahtevaju pripremljenu postavu pre starta.
+Pravila raspodele proverava server prema [GAME_RULES.md](GAME_RULES.md).
+
+### Terminal 2 — Expo Go na iPhone-u ili Androidu
+
+```sh
+cd ~/Documents/MAFIJA/mobile
+npm ci
+EXPO_PUBLIC_API_URL="http://$(ipconfig getifaddr en0):8082/api" npx expo start --lan --port 8083 --clear
+```
+
+Ako Wi-Fi nije na `en0`, upiši stvarnu LAN IP adresu MacBook-a.
+Otvori QR kod u Expo Go. Kreiraj novu sobu kao **Tester**, sa kapacitetom
+najmanje prema tabeli. Sačekaj da simulator potvrdi pripremu, pa pritisni
+**Pokreni partiju** na telefonu. Uloga se otkriva na postojećem ekranu.
+
+### Terminal 3 — scenario i botovi
+
+Zameni `123456` kodom iz lobija i izaberi odgovarajući JSON iz tabele.
+
+```sh
+cd ~/Documents/MAFIJA
+python3 backend/scripts/simulate_role_testing.py --room 123456 \
+  --config backend/scripts/role_testing_scenarios/01-cleaner-detective.json
+```
+
+| JSON fajl | Igrača | Uloga na telefonu | Prvi potez i očekivanje |
+| --- | ---: | --- | --- |
+| `01-cleaner-detective.json` | 5 | Detektiv | Istraži `Partner`. Čistač ga prikriva i nalaz je negativan. |
+| `02-framer-detective.json` | 4 | Detektiv | Istraži `Civil`. Falsifikator ga označava i nalaz je pozitivan. |
+| `03-informant-history.json` | 5 | Doušnik | Istraži `Doctor`. Ujutru dobijaš njegovu ulogu. Otvori privatnu karticu uloge kasnije ili posle ponovnog povezivanja za isti nalaz. |
+| `04-journalist-same-team.json` | 4 | Novinar | Uporedi `Civil` i `Doctor`. Pripadaju istom timu. |
+| `05-journalist-different-teams.json` | 4 | Novinar | Uporedi `Mafia` i `Civil`. Pripadaju različitim timovima. |
+| `06-journalist-concealed-mafia.json` | 5 | Novinar | Uporedi `Partner` i `Civil`. Pripadaju različitim timovima iako je `Partner` prikriven. |
+| `07-all-four-roles.json` | 8 | Čistač | Prikrij `Informant`. Ostale tri nove uloge igraju kao botovi. |
+| `08-rematch-reconnect.json` | 7 | Falsifikator | Označi `Doctor`. Botovi glasaju za `Civil`. Sačekaj kraj partije, pokreni revanš u istoj sobi i proveri ponovno povezivanje. |
+
+Možeš zadati postavu i u komandnoj liniji. U ovom primeru telefon dobija
+Čistača, a botovi dobijaju uloge redom pod imenima `Bot 01`, `Bot 02` itd.
+
+```sh
+python3 backend/scripts/simulate_role_testing.py --room 123456 \
+  --human-name Tester --human-role CLEANER \
+  --bot-roles MAFIOSO DETECTIVE CIVILIAN DOCTOR
+```
+
+U sopstvenom JSON-u `human` i svaki član liste `bots` imaju `nickname`
+i `role`. Opcioni `seed` menja determinističke izbore. Opcioni
+`firstNight` mapira nadimak bota na tip akcije i listu nadimaka meta.
+Prazna lista preskače tu akciju prve noći. Botovi automatski potvrđuju
+faze, pokušavaju da preskoče diskusiju i glasaju.
+
+Za restart simulatora pritisni Ctrl+C i ponovi komandu sa istim kodom
+i postavom. Botovi zadržavaju sesije i već prihvaćene noćne izbore.
+Revanš pokreni na telefonu. Ako je proces prekinut između serverske
+prijave bota i čuvanja njegove sesije, koristi novu sobu. Simulator
+odbija ponovno prijavljivanje igrača čiju sesiju ne može da povrati.
+Restart backenda briše sobu iz memorije.
+
+Lokalne postave su u `~/.local/state/mafija-role-testing/rooms`, a
+privatne sesije botova u susednom direktorijumu `sessions`. Za drugu
+lokaciju, postavi `MAFIJA_ROLE_TEST_DIR` jednako u terminalima 1 i 3.
+`--state-dir` zasebno podešava direktorijum sesija. Pokretač nema HTTP
+rutu za dodelu uloga. Telefon i botovi koriste redovne autentifikovane rute.
+
+Zasebna HTTP provera svih osam scenarija koristi isti razvojni backend
+i kreira sopstvene testne sobe.
+
+```sh
+cd ~/Documents/MAFIJA
+python3 backend/scripts/verify_role_testing.py
+```
+
+### Rezultat praktičnog testiranja
+
+Na iPhone-u je prošlo svih **12 od 12** provera sa razvojnim simulatorom.
+Proverene su sve četiri nove uloge, izbor i promena meta, privatni nalazi,
+izvršavanje obe mafijaške akcije, ponovno otvaranje aplikacije, privremeni
+prekid Wi-Fi veze i revanš bez dupliranja botova ili prenosa starih nalaza.
+Praktična provera na Android uređaju je još u planu.
+
 ## Current limitations
 
 - Rooms and games live in backend memory. A backend restart clears them.
 - Local play requires network access to the development backend. Production hosting and persistent room storage are still planned.
-- Secure session restoration depends on the room still existing. Force-close recovery, Wi-Fi interruption and foreground timer resynchronization still need practical iOS and Android verification.
+- Secure session restoration depends on the room still existing. Reopening the app and temporary Wi-Fi loss were tested on iPhone with bots. Android device checks and dedicated foreground timer resynchronization checks are pending.

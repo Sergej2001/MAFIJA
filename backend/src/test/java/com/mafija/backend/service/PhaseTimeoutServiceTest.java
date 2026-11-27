@@ -53,7 +53,7 @@ class PhaseTimeoutServiceTest {
         DayPhaseService dayPhases = new DayPhaseService(new DayVotingService(), new WinConditionService());
         scheduler = new GameScheduler(nightActions, new ParallelNightResolutionService(), dayPhases, updates, rooms);
         RoleAssignmentService roles = mock(RoleAssignmentService.class);
-        when(roles.generateRoles(4, GameMode.CLASSIC)).thenReturn(ROLES);
+        when(roles.generateRoles(any(Room.class))).thenReturn(ROLES);
         games = new GameService(rooms, roles, scheduler);
         days = new DayGameService(rooms, dayPhases);
     }

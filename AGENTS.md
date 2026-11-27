@@ -466,7 +466,7 @@ The phase-one checks passed 388 backend tests, including 17 new cases,
 three frontend tests, TypeScript, ESLint, Expo exports for iOS, Android
 and web, Python syntax, and the 12-game CLASSIC/EXTENDED HTTP matrix
 with seed 20261127. The new roles are covered by fixtures. Device
-testing with those roles is pending.
+testing with those roles passed on iPhone. Android verification is pending.
 
 ## Implemented: Journalist
 
@@ -483,8 +483,33 @@ The Journalist checks passed 407 backend tests, including 19 new cases
 in `JournalistRoleTest`, and seven frontend tests, including four in
 `mobile/tests/journalist.test.mjs`. TypeScript, ESLint, all three Expo
 exports, Python syntax and the 12-game CLASSIC/EXTENDED HTTP matrix
-with seed 20261127 also passed. On-device testing with the Journalist
-remains pending.
+with seed 20261127 also passed. Practical Journalist checks passed on
+iPhone. Android verification is pending.
+
+## Development role testing
+
+Use the Mac commands under [Praktično testiranje uloga na telefonu](README.md#praktično-testiranje-uloga-na-telefonu).
+The role-testing launcher and assignment live in Maven test sources
+outside the standard Spring application's component scan. The launcher
+activates its own Spring profile and listens on 8082. Expo runs on 8083.
+The normal backend can continue to use 8080.
+
+The local simulator binds a private role fixture to the room, host and
+player IDs. The server validates composition and checks the exact
+roster before starting a game or rematch. Eight JSON scenarios and a
+CLI roster cover the four implemented expansion roles. The simulator
+uses the authenticated game API and stores bot sessions locally with
+the existing session storage. Resume with the same room and fixture.
+Do not expose fixture data, bot state or tokens through HTTP or logs.
+
+Verification passed 410 backend tests, seven frontend tests, TypeScript,
+ESLint, Python checks, eight development HTTP scenarios and the
+12-game CLASSIC/EXTENDED regression matrix. Metro responded on 8083.
+All 12 practical iPhone checks passed with the development simulator.
+They covered all four new roles, target selection and changes, private
+investigation reports, both mafia actions, reopening the app, temporary
+Wi-Fi loss, and a rematch with the same bot sessions and fresh reports.
+Physical Android verification is pending.
 
 ## Implemented: Game session protection
 

@@ -47,7 +47,7 @@ interface Props {
 }
 
 interface ChoiceCardProps {
-  label: string;
+  label?: string;
   title: string;
   description: string;
   targets: NightPlayer[];
@@ -75,9 +75,11 @@ function ChoiceCard({
   return (
     <View style={styles.card}>
 
-      <Text style={styles.label}>
-        {label}
-      </Text>
+      {label && (
+        <Text style={styles.label}>
+          {label}
+        </Text>
+      )}
 
       <Text style={styles.cardTitle}>
         {title}
@@ -192,35 +194,12 @@ function NightChoices({
     >
   >({});
 
-  const [decoySelection, setDecoySelection] =
-    useState<string | null>(null);
-
-  const [savedDecoy, setSavedDecoy] =
-    useState<string | null>(null);
-
-  const realActions = state.actions;
-
-  const needsDecoy =
-    realActions.length === 1;
+  const actions = state.actions;
 
   const players =
     session?.room.players ?? [];
 
-  const decoyTargets = players
-
-    .filter(player => player.alive)
-
-    .filter(
-      player =>
-        player.id !== session?.playerId
-    )
-
-    .map(player => ({
-      id: player.id,
-      nickname: player.nickname,
-    }));
-
-  const isMafia = realActions.some(
+  const isMafia = actions.some(
     action =>
       action.actionType === 'MAFIA_KILL'
   );
@@ -268,7 +247,7 @@ function NightChoices({
     actionType: ParallelNightActionType
   ) {
 
-    const action = realActions.find(
+    const action = actions.find(
       item =>
         item.actionType === actionType
     );
@@ -280,10 +259,10 @@ function NightChoices({
     );
   }
 
-  const validRealChoices =
-    realActions.length > 0 &&
+  const validChoices =
+    actions.length > 0 &&
 
-    realActions.every(action => {
+    actions.every(action => {
 
       const targetId =
         selectedTarget(action.actionType);
@@ -293,30 +272,13 @@ function NightChoices({
       );
     });
 
-  const validDecoy =
-    !needsDecoy ||
-
-    decoyTargets.some(
-      target =>
-        target.id === decoySelection
-    );
-
   const allChoicesSaved =
-    validRealChoices &&
+    validChoices &&
 
-    validDecoy &&
-
-    realActions.every(action =>
-
-      action.selectedTargetId != null &&
+    actions.every(action =>
 
       action.selectedTargetId ===
         selectedTarget(action.actionType)
-    ) &&
-
-    (
-      !needsDecoy ||
-      savedDecoy === decoySelection
     );
 
   const canSubmit =
@@ -324,9 +286,7 @@ function NightChoices({
 
     !submitting &&
 
-    validRealChoices &&
-
-    validDecoy &&
+    validChoices &&
 
     !allChoicesSaved;
 
@@ -337,7 +297,7 @@ function NightChoices({
     }
 
     const choices: NightChoice[] =
-      realActions.flatMap(action => {
+      actions.flatMap(action => {
 
         const targetId =
           selectedTarget(action.actionType);
@@ -352,19 +312,13 @@ function NightChoices({
         }];
       });
 
-    const success =
-      await submitChoices(choices);
-
-    if (success) {
-
-      setSavedDecoy(decoySelection);
-    }
+    await submitChoices(choices);
   }
 
   return (
     <View style={styles.container}>
 
-      {realActions.map((action, index) => {
+      {actions.map((action, index) => {
 
         const info =
           n.actions[action.actionType];
@@ -381,9 +335,9 @@ function NightChoices({
             <ChoiceCard
 
               label={
-                index === 0
-                  ? n.firstChoice
-                  : n.secondChoice
+                actions.length > 1
+                  ? [n.firstChoice, n.secondChoice][index]
+                  : undefined
               }
 
               title={info.title}
@@ -480,28 +434,6 @@ function NightChoices({
         );
       })}
 
-      {needsDecoy && (
-
-        <ChoiceCard
-
-          label={n.secondChoice}
-
-          title={n.decoy.title}
-
-          description={n.decoy.description}
-
-          targets={decoyTargets}
-
-          selectedId={decoySelection}
-
-          disabled={disabled || submitting}
-
-          noTargetsText={n.noTargets}
-
-          onSelect={setDecoySelection}
-        />
-      )}
-
       <AppButton
 
         title={
@@ -513,7 +445,7 @@ function NightChoices({
 
               ? `✓ ${n.saved}`
 
-              : realActions.some(
+              : actions.some(
                   action =>
                     action.selectedTargetId != null
                 )

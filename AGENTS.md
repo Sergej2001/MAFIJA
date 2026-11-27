@@ -268,9 +268,7 @@ Town wins when no mafia members remain.
 
 Preserve the implemented rules and their tests.
 
-## Latest completed implementation
-
-Feature: majority voting to skip discussion.
+## Implemented: Majority voting to skip discussion
 
 Branch expected:
 feature/discussion-skip
@@ -347,83 +345,43 @@ automatically vote to skip discussion.
 
 Do not describe the feature as fully integration-tested.
 
-## Next priority 1: Simplify night actions
+## Implemented: Simplified night actions
 
-Feedback from real players:
+The mobile night screen shows only the actions returned by the backend.
+The extra decoy selection and its confirmation requirement were removed.
 
-The additional decoy selection window is confusing.
-Players do not understand why they need to make
-two selections during the night.
+- Mafioso: one elimination target.
+- Silencer: one elimination target and one silence target.
+- Doctor: one healing target.
+- Detective: one investigation target.
+- Bodyguard: one protection target.
+- Civilian, Mayor and Jester: one suspicion target each.
 
-Required behavior:
+The 30-second night, parallel actions, private mafia vote visibility,
+and mafia runoff remain in place. Players can change their selections
+before the deadline.
 
-MAFIOSO:
-One victim selection.
+## Implemented: Silencer abilities
 
-SILENCER:
-One mafia victim selection.
-One silence target selection.
+- Silencer can silence any living player, including themselves,
+  their mafia partner, and any other mafia member.
+- Eliminated players cannot be selected for silence. If the target
+  is eliminated that night, the silence does not carry into discussion.
+- Detective can investigate Silencer and receives a NOT MAFIA result.
+  Once Silencer becomes a regular Mafioso, subsequent checks identify
+  that player as mafia.
+- Silencer remains on the mafia team and participates in mafia voting.
+  Mafia elimination targets still exclude mafia members.
 
-DOCTOR:
-One healing selection.
+The active parallel night services enforce these rules. The mobile
+screen uses the available targets returned by the backend, and the
+Silencer descriptions were updated in Serbian and English.
 
-DETECTIVE:
-One investigation selection.
+After both changes, all 410 backend tests passed, along with TypeScript,
+ESLint, and git diff --check. Practical multiplayer testing for these
+two changes and discussion skipping has yet to be performed.
 
-BODYGUARD:
-One protection selection.
-
-CIVILIAN:
-One suspicion selection.
-
-MAYOR:
-One suspicion selection.
-
-JESTER:
-One suspicion selection.
-
-Remove the unnecessary second decoy selection.
-
-Keep the existing night duration and simultaneous
-night actions.
-
-Preserve mafia vote visibility and runoff logic.
-
-Inspect NightActionView.tsx and useParallelNight.ts
-before implementation.
-
-## Next priority 2: Improve Silencer abilities
-
-Requested changes:
-
-- Silencer may silence themselves.
-- Silencer may silence another mafia member.
-- Silencer may silence other living players.
-- Eliminated players cannot be silence targets.
-- Detective can investigate Silencer,
-  but the result must indicate NOT MAFIA.
-- Silencer remains a mafia team member.
-- Silencer still participates in mafia voting.
-- Mafia elimination targets must still exclude
-  mafia teammates and themselves.
-
-Proposed additional rule:
-
-After Silencer becomes a regular Mafioso,
-Detective should identify that player as mafia.
-
-Confirm this behavior with me if clarification
-is needed.
-
-Inspect active parallel night rule and resolution
-services and their tests.
-
-Do not accidentally implement changes only in
-the obsolete sequential night system.
-
-## Next priority 3: Integration testing
-
-After the two remaining gameplay improvements:
+## Next priority: Integration testing
 
 - Update the Python simulator.
 - Test discussion skipping by multiple players.

@@ -298,6 +298,23 @@ class ParallelNightGameServiceTest {
     }
 
     @Test
+    void shouldExposeAllLivingSilenceTargetsWithoutExpandingMafiaKillTargets() {
+        doctor.setAlive(false);
+
+        ParallelNightResponse response = getState(silencer);
+        var killTargets = response.actions().getFirst().availableTargets();
+        var silenceTargets = response.actions().getLast().availableTargets();
+
+        assertEquals(
+                room.getPlayers().stream().filter(Player::isAlive).map(Player::getId).toList(),
+                silenceTargets.stream().map(NightPlayerResponse::id).toList()
+        );
+        assertFalse(killTargets.stream().anyMatch(target ->
+                target.id().equals(mafia.getId()) || target.id().equals(silencer.getId())
+        ));
+    }
+
+    @Test
     void shouldReturnSuspicionActionForCivilian() {
 
         ParallelNightResponse response =

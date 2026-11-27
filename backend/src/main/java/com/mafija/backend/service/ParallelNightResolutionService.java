@@ -176,20 +176,6 @@ public class ParallelNightResolutionService {
                 continue;
             }
 
-            if (actionType
-                    == ParallelNightActionType.SILENCE) {
-
-                Role targetRole =
-                        game.getPlayerRole(targetId);
-
-                if (targetRole == null
-                        || targetRole.isMafia()
-                        || actor.getId().equals(targetId)) {
-
-                    continue;
-                }
-            }
-
             return targetId;
         }
 
@@ -260,7 +246,7 @@ public class ParallelNightResolutionService {
 
                     targetId,
 
-                    targetRole.isMafia()
+                    targetRole != Role.SILENCER && targetRole.isMafia()
             );
         }
 

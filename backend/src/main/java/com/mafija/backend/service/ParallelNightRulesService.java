@@ -208,13 +208,7 @@ public class ParallelNightRulesService {
                                     .contains(target.getId())
                     );
 
-            case SILENCE ->
-
-                    !selfTarget
-
-                    && !targetRole.isMafia();
-
-            case HEAL -> true;
+            case SILENCE, HEAL -> true;
 
             case INVESTIGATE,
 

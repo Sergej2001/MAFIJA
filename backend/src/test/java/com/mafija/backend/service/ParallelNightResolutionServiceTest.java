@@ -483,56 +483,77 @@ class ParallelNightResolutionServiceTest {
     }
 
     @Test
-    void shouldResolveInvestigationEvenIfDetectiveDies() {
+    void shouldReturnNegativeInvestigationForSilencer() {
+        action(ParallelNightActionType.INVESTIGATE, detective, silencer);
 
-        attack(detective);
+        assertTrue(service.resolveNight(room));
 
-        action(
+        InvestigationResult result = captureInvestigation();
+        assertEquals(silencer.getId(), result.targetId());
+        assertFalse(result.mafia());
+    }
 
-                ParallelNightActionType.INVESTIGATE,
-
-                detective,
-
-                silencer
+    @Test
+    void shouldReturnPositiveInvestigationAfterSilencerBecomesMafioso() {
+        GameState roles = new GameState(
+                List.of(mafia, silencer, detective, civilian),
+                List.of(Role.MAFIOSO, Role.SILENCER, Role.DETECTIVE, Role.CIVILIAN)
         );
+        mafia.setAlive(false);
+        assertTrue(roles.updateSilencerRole(List.of(mafia, silencer, detective, civilian)));
+        when(game.getPlayerRole(silencer.getId()))
+                .thenReturn(roles.getPlayerRole(silencer.getId()));
+        action(ParallelNightActionType.INVESTIGATE, detective, silencer);
 
-        assertTrue(
-                service.resolveNight(room)
-        );
+        assertTrue(service.resolveNight(room));
 
-        assertFalse(detective.isAlive());
-
-        InvestigationResult result =
-                captureInvestigation();
-
-        assertNotNull(result);
-
+        InvestigationResult result = captureInvestigation();
+        assertEquals(silencer.getId(), result.targetId());
         assertTrue(result.mafia());
     }
 
     @Test
-    void shouldSilenceLivingPlayer() {
+    void shouldResolveInvestigationEvenIfDetectiveDies() {
+        attack(detective);
+        action(ParallelNightActionType.INVESTIGATE, detective, mafia);
 
-        action(
+        assertTrue(service.resolveNight(room));
 
-                ParallelNightActionType.SILENCE,
+        assertFalse(detective.isAlive());
+        assertTrue(captureInvestigation().mafia());
+    }
 
-                silencer,
+    @Test
+    void shouldSilenceSelf() {
+        assertSilenceResolved(silencer);
+    }
 
-                civilian
-        );
+    @Test
+    void shouldSilenceMafiaPartner() {
+        assertSilenceResolved(mafia);
+    }
 
-        assertTrue(
-                service.resolveNight(room)
-        );
+    @Test
+    void shouldSilenceOtherLivingPlayer() {
+        assertSilenceResolved(civilian);
+    }
 
-        assertEquals(
+    private void assertSilenceResolved(Player target) {
+        action(ParallelNightActionType.SILENCE, silencer, target);
 
-                civilian.getId(),
+        assertTrue(service.resolveNight(room));
 
-                captureResult()
-                        .silencedPlayerId()
-        );
+        assertEquals(target.getId(), captureResult().silencedPlayerId());
+    }
+
+    @Test
+    void shouldIgnoreSilenceTargetEliminatedBeforeResolution() {
+        civilian.setAlive(false);
+        action(ParallelNightActionType.SILENCE, silencer, civilian);
+
+        assertTrue(service.resolveNight(room));
+
+        assertNull(captureResult().silencedPlayerId());
     }
 
     @Test

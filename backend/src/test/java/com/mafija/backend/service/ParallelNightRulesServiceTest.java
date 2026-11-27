@@ -344,34 +344,22 @@ class ParallelNightRulesServiceTest {
     }
 
     @Test
-    void shouldRejectSilencingMafiaTeammates() {
+    void shouldAllowSilencingSelfMafiaTeammateAndOtherLivingPlayer() {
+        assertTrue(allowed(silencer, ParallelNightActionType.SILENCE, silencer));
+        assertTrue(allowed(silencer, ParallelNightActionType.SILENCE, mafia));
+        assertTrue(allowed(silencer, ParallelNightActionType.SILENCE, detective));
+    }
 
-        assertFalse(
+    @Test
+    void shouldRejectSilencingEliminatedPlayer() {
+        civilian.setAlive(false);
 
-                allowed(
-                        silencer,
-                        ParallelNightActionType.SILENCE,
-                        mafia
-                )
-        );
+        assertFalse(allowed(silencer, ParallelNightActionType.SILENCE, civilian));
+    }
 
-        assertFalse(
-
-                allowed(
-                        silencer,
-                        ParallelNightActionType.SILENCE,
-                        silencer
-                )
-        );
-
-        assertTrue(
-
-                allowed(
-                        silencer,
-                        ParallelNightActionType.SILENCE,
-                        detective
-                )
-        );
+    @Test
+    void shouldAllowDetectiveToInvestigateSilencer() {
+        assertTrue(allowed(detective, ParallelNightActionType.INVESTIGATE, silencer));
     }
 
     @Test

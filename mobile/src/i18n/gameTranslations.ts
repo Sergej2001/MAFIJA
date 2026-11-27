@@ -37,7 +37,7 @@ export const gameTranslations = {
       SILENCER: {
         name: 'Kurva',
         description:
-          'Član si mafije. Svake noći možeš da ućutkaš jednog igrača tokom naredne diskusije. Ako tvoj partner bude izglasan, postaješ običan mafijaš.',
+          'Član si mafije. Svake noći možeš da ućutkaš bilo kog živog igrača tokom naredne diskusije, uključujući sebe i druge članove mafije. Detektiv te vidi kao igrača van mafije dok imaš ovu ulogu. Ako tvoj partner bude eliminisan, postaješ običan mafijaš.',
         icon: '🤫',
       },
 
@@ -123,7 +123,7 @@ export const gameTranslations = {
       SILENCER: {
         name: 'Silencer',
         description:
-          'You are a mafia member. Every night you can silence one player during the next discussion. If your partner is voted out, you become a regular mafioso.',
+          'You are a mafia member. Every night you can silence any living player during the next discussion, including yourself and fellow mafia members. The detective sees you as outside the mafia while you have this role. If your partner is eliminated, you become a regular mafioso.',
         icon: '🤫',
       },
 

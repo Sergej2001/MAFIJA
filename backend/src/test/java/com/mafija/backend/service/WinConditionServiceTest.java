@@ -116,7 +116,7 @@ class WinConditionServiceTest {
     }
 
     @Test
-    void shouldDeclareMafiaWinnerAtParity() {
+    void shouldDeclareMafiaWinnerAtParityCountingSilencer() {
 
         civilian.setAlive(false);
 

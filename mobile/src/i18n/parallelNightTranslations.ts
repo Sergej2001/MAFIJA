@@ -49,14 +49,6 @@ export const parallelNightTranslations = {
 
     retry: 'Pokušaj ponovo',
 
-    decoy: {
-
-      title: 'Izaberi drugog osumnjičenog',
-
-      description:
-        'Razmisli ko bi još mogao da pripada mafiji.',
-    },
-
     actions: {
 
       MAFIA_KILL: {
@@ -67,7 +59,7 @@ export const parallelNightTranslations = {
       SILENCE: {
         title: 'Izaberi koga ćeš ućutkati',
         description:
-          'Izabrani igrač ne sme da govori tokom diskusije.',
+          'Možeš izabrati bilo kog živog igrača, uključujući sebe i članove mafije. Izabrani igrač ne sme da govori tokom naredne diskusije.',
       },
 
       HEAL: {
@@ -145,14 +137,6 @@ export const parallelNightTranslations = {
 
     retry: 'Try again',
 
-    decoy: {
-
-      title: 'Choose another suspect',
-
-      description:
-        'Think about who else might belong to the mafia.',
-    },
-
     actions: {
 
       MAFIA_KILL: {
@@ -163,7 +147,7 @@ export const parallelNightTranslations = {
       SILENCE: {
         title: 'Choose someone to silence',
         description:
-          'The selected player cannot speak during discussion.',
+          'You can choose any living player, including yourself and fellow mafia members. The selected player cannot speak during the next discussion.',
       },
 
       HEAL: {

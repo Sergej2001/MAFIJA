@@ -268,6 +268,16 @@ cd ~/Documents/MAFIJA
 python3 backend/scripts/verify_role_testing.py
 ```
 
+Završni [plan praktičnog testiranja](MANUAL_TEST_PLAN.md) pokriva svih
+19 uloga, iPhone i Android, dodatne krugove i grupnu partiju.
+Proširena automatizovana matrica koristi stvarne aplikacione HTTP rute
+preko MockMvc-a, kontrolisani sat i tri stvarne loopback WebSocket veze.
+
+```sh
+cd backend
+./mvnw -Dtest=ExpandedReleaseIntegrationTest test
+```
+
 ### Rezultat praktičnog testiranja
 
 Na iPhone-u je prošlo svih **12 od 12** provera sa razvojnim simulatorom.

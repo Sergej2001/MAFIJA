@@ -1,0 +1,174 @@
+# Praktična provera MAFIJA v0.2.0-alpha
+
+Prvo završi ciljani prolaz sa botovima na oba sistema, a zatim odigraj grupnu partiju u standardnom režimu. Za svaki slučaj zabeleži model uređaja, verziju OS-a, jezik, oznaku postave, korak i rezultat. Za grešku zabeleži rundu, fazu, očekivani i stvarni rezultat. Sa snimaka ukloni privatne podatke drugih igrača.
+
+## Priprema na MacBook-u
+
+Poveži uređaje i MacBook na istu Wi-Fi mrežu. Sve komande pokreći iz `~/Documents/MAFIJA`.
+
+**Terminal 1 — izolovani razvojni backend na portu 8082**
+
+```sh
+cd ~/Documents/MAFIJA/backend
+./mvnw spring-boot:test-run -Dspring-boot.run.main-class=com.mafija.roletesting.RoleTestingApplication
+```
+
+**Terminal 2 — Expo Go na portu 8083**
+
+```sh
+cd ~/Documents/MAFIJA/mobile
+npm ci
+LAN_IP="$(ipconfig getifaddr en0)"
+EXPO_PUBLIC_API_URL="http://${LAN_IP}:8082/api" npx expo start --lan --port 8083 --clear
+```
+
+Ako `ipconfig getifaddr en0` vrati praznu vrednost, popuni `LAN_IP` IPv4 adresom aktivnog Wi-Fi interfejsa u macOS mrežnim podešavanjima. Otvori QR kod u Expo Go. U aplikaciji kreiraj novu sobu sa domaćinom **Tester**, kapacitetom najmanje koliko postava traži i diskusijom od 60 sekundi.
+
+**Terminal 3 — simulator i postojeća postava**
+
+```sh
+cd ~/Documents/MAFIJA
+ROOM=123456
+SCENARIO=01-cleaner-detective.json
+python3 backend/scripts/simulate_role_testing.py --room "$ROOM" \
+  --config "backend/scripts/role_testing_scenarios/$SCENARIO"
+```
+
+Zameni primer koda stvarnim kodom sobe i ime fajla postavom iz sledeće tabele. Kada su svi botovi u lobiju i simulator potvrdi postavu, pritisni **Pokreni partiju** na telefonu. Za restart simulatora koristi isti kod i isti fajl. Za prelazak na drugu postavu otvori novu sobu. Kod iste sobe koristi za proveru revanša. Restart backenda briše sobe iz memorije.
+
+## Uloge i očekivani ekrani
+
+Za postojeće numerisane postave, potpuna imena fajlova i broj igrača nalaze se u README-u. Za redove sa CLI postavom postavi navedene vrednosti `ROLE` i `BOTS`, pa upotrebi ovu komandu. Broj mesta je jedan plus broj uloga botova.
+
+```sh
+cd ~/Documents/MAFIJA
+ROOM=123456
+ROLE=DOCTOR
+BOTS=(MAFIOSO DETECTIVE CIVILIAN CIVILIAN)
+python3 backend/scripts/simulate_role_testing.py --room "$ROOM" \
+  --human-name Tester --human-role "$ROLE" --bot-roles "${BOTS[@]}"
+```
+
+| Uloga na telefonu | Postava | Potez i očekivani ekran |
+|---|---|---|
+| Mafijaš | Poseban runoff JSON ispod | Privatna kartica pokazuje saigrača. Noćni ekran pokazuje samo žive protivnike i predate mafijaške glasove. Izazovi oba dodatna kruga. |
+| Kurva | CLI `SILENCER`, botovi `MAFIOSO DETECTIVE DOCTOR CIVILIAN CIVILIAN` | Kartica pokazuje partnera. Potvrdi napad i ućutkivanje odvojeno. Izaberi sebe za ućutkivanje i metu izvan mafije za napad. Ako preživiš, ekran diskusije prikazuje da si ućutkan. |
+| Čistač | `07-all-four-roles.json` | Prikrij `Informant`. Lista prikrivanja sadrži samo druge žive mafijaše. Odvojeno proveri zajednički glas. |
+| Falsifikator | `08-rematch-reconnect.json` | Označi `Doctor`. Posle kraja partije pokreni revanš. U novoj noći nema starog izbora. |
+| Doušnik | `03-informant-history.json` | Istraži `Doctor`. Ujutru vidiš njegovu stvarnu ulogu, a privatna kartica zadržava nalaz. Ostavi je otvorenu do sledećeg jutra i proveri dopunu istorije. |
+| Hipnotizer | `09-hypnotist.json` | Hipnotiši `Detective` i glasaj za `Civil`. Noćni ekran prihvata obe akcije. Ujutru je `Civil` eliminisan. Hipnotizeru se ne izlaže Detektivov privatni nalaz. |
+| Civil | CLI `CIVILIAN`, botovi `MAFIOSO DETECTIVE DOCTOR CIVILIAN` | Potvrdi sumnju na drugog živog igrača. Jutarnji ekran ne prikazuje privatnu sumnju ili posledicu te akcije. |
+| Doktor | CLI `DOCTOR`, botovi `MAFIOSO DETECTIVE CIVILIAN CIVILIAN` | Promeni metu sa sebe na drugog živog igrača, potvrdi i proveri sačuvani izbor posle povratka. Ishod napada zavisi od botove mete. |
+| Detektiv | `01-cleaner-detective.json` i `02-framer-detective.json` | Istraži `Partner` u 01, a `Civil` u 02. Prvi nalaz je negativan, drugi je pozitivan. |
+| Telohranitelj | CLI `BODYGUARD`, botovi `MAFIOSO DETECTIVE CIVILIAN CIVILIAN` | Izaberi drugog živog igrača. Tebe nema na listi meta. Ako napad pogodi tvoju metu i ranije zaštite izostanu, jutro prikazuje žrtvu Telohranitelja i preživljavanje mete. Determinističku žrtvu potvrdi i kroz scenario 23 kao Serijski ubica. |
+| Gradonačelnik | CLI `MAYOR`, botovi `MAFIOSO DETECTIVE DOCTOR CIVILIAN CIVILIAN` | Proveri jedan doprinos preskakanju diskusije i dva glasa uz svoju metu u rezultatu eliminacionog glasanja. Ako bot glasa za istu metu, zbir uključuje i njegov glas. |
+| Novinar | `04-journalist-same-team.json` i `05-journalist-different-teams.json` | U 04 izaberi `Civil` i `Doctor`, u 05 `Mafia` i `Civil`. Proveri 0/2 → 1/2 → 2/2, promenu para i potvrdu. Nalaz kaže samo isti ili različiti timovi. |
+| Tamničar | `11-mutual-blocks.json`, zatim `17-locked-runoff.json` | U 11 zatvori `Hypnotist`; nema mafijaškog napada. U 17 zatvori `Cleaner`; dodatni krug ima samo `Civil A` i `Civil B`, a posle povratka tvoj sačuvani izbor je zaključan. |
+| Šerif | `19-sheriff-correct.json` i `20-sheriff-penalty.json` | U 19 napadni `Mafia`. U 20 izaberi `Civil`. U prvom strada mafijaš, u drugom Šerif uprkos zaštiti. Proveri dugme za preskakanje pre konačnog izbora. |
+| Sveštenik | `34-priest-revives-town.json` ili `36-priest-block-and-retry.json` | U 34 oživi `Target` druge noći. U 36 ponovi pokušaj treće noći. Posle blokade sposobnost ostaje dostupna, a posle uspeha prelazi u potrošeno stanje. Jutro odvojeno prikazuje povratak i privatnu potvrdu. |
+| Luda | `backend/scripts/manual_test_scenarios/jester.json`, 4 igrača | Potvrdi noćnu sumnju i preskoči dnevni glas. Botovi izglasavaju `Tester`. Završni ekran prikazuje posebnu pobedu i samo Ludu među pobednicima. |
+| Serijski ubica | `23-shared-target-bodyguard.json`, `24-serial-shield.json` i `25-doctor-saves-shield.json` | U 23 napadni `Civil`. Telohranitelj strada jednom. U 24 ostavi izbor prazan i proveri privatnu poruku o potrošenom štitu i karticu posle hladnog starta. U 25 nema poruke, štit je dostupan. |
+| Dželat | `29-executioner-day-win.json` i `33-executioner-reconnect-rematch.json` | U 29 proveri tajnu metu i posebnu pobedu pri njenom izglasavanju. U 33 ujutru proveri privatnu transformaciju u Ludu, pobedu nakon izglasavanja i svežu ulogu/cilj u revanšu. |
+| Mimic | `40-mimic-inherits-town.json`, `41-mimic-inherits-mafia.json` i `43-mimic-revives-original.json` | Izaberi `Target`. Kartica se menja u Doktora, Mafijaša ili Sveštenika prema postavi. Samo posle ulaska u mafiju dobijaš saigrače. U 43 oživi prvobitnog Sveštenika kao Civila. |
+
+## Oba dodatna kruga sa telefona
+
+Napravi novu sobu za pet igrača. U terminalu 3 pokreni:
+
+```sh
+cd ~/Documents/MAFIJA
+ROOM=123456
+python3 backend/scripts/simulate_role_testing.py --room "$ROOM" \
+  --config backend/scripts/manual_test_scenarios/mafia-runoff.json
+```
+
+Za direktan test Lude zameni `mafia-runoff.json` sa `jester.json` u istoj komandi i koristi novu sobu sa četiri mesta.
+
+1. Kao Mafijaš potvrdi glas za `Detective`. Bot `Mafia` glasa za `Civil`.
+2. U prvom dodatnom krugu sačekaj da se pojavi predati glas bota. Glasaj za suprotnog kandidata. Rok treba da počne od približno 30 sekundi i lista da sadrži samo te dve mete.
+3. Ponovi u drugom dodatnom krugu. Očekuj jutro bez mafijaške eliminacije i bez trećeg dodatnog kruga.
+4. Pri ponavljanju izaberi istu metu kao bot u drugom dodatnom krugu. Očekuj jednu mafijašku eliminaciju. Pre isteka roka prekini Wi-Fi nakon potvrde, vrati se i proveri sačuvani glas.
+5. U postavi 17 na jednom telefonu možeš proveriti Tamničarev zaključani izbor. Proveru iz ugla blokiranog mafijaša uradi u koordinisanoj razvojnoj postavi ispod. Automatizovani scenariji 48–51 već pokrivaju brojanje tih glasova.
+
+### Koordinisana postava sa stvarnim sesijama
+
+Za poređenje dva privatna ekrana koristi razvojni backend na 8082 i odvojene prijavljene sesije. Za dodatni krug sa blokiranim glasom potrebno je sedam igrača. Kreiraj sobu sa domaćinom `Tester`; ostali ulaze kao `Mafia`, `Partner`, `Cleaner`, `Civil A`, `Civil B` i `Civil C`. Simulator ostaje ugašen. Kada su svi u lobiju, sa MacBook-a pripremi postavu kroz isti lokalni fajl koji koristi razvojni pokretač:
+
+```sh
+cd ~/Documents/MAFIJA/backend/scripts
+ROOM=123456 python3 - <<'PYTHON'
+import json
+import os
+from pathlib import Path
+from urllib.request import urlopen
+from simulator_sessions import write_private_json
+from simulate_role_testing import DEFAULT_ROOT
+
+roles = {
+    "Tester": "JAILOR", "Mafia": "MAFIOSO", "Partner": "MAFIOSO", "Cleaner": "CLEANER",
+    "Civil A": "CIVILIAN", "Civil B": "CIVILIAN", "Civil C": "CIVILIAN",
+}
+with urlopen(f"http://127.0.0.1:8082/api/rooms/{os.environ['ROOM']}", timeout=5) as reply:
+    room = json.load(reply)
+players = room["players"]
+if room["status"] != "WAITING" or len(players) != len(roles) or {p["nickname"] for p in players} != set(roles):
+    raise SystemExit("Lobi mora tačno odgovarati postavi.")
+host = next(p for p in players if p["host"])
+if host["nickname"] != "Tester":
+    raise SystemExit("Domaćin mora biti Tester.")
+folder = Path(os.environ.get("MAFIJA_ROLE_TEST_DIR", DEFAULT_ROOT / "rooms"))
+write_private_json(folder / f"{room['id']}.json", {
+    "roomId": room["id"], "hostId": host["id"],
+    "roles": {p["id"]: roles[p["nickname"]] for p in players},
+})
+PYTHON
+```
+
+Pokreni partiju sa telefona domaćina. Tamničar zatvara `Cleaner`. U prvom glasanju `Mafia` bira `Civil A`, `Partner` bira `Civil B`, a `Cleaner` glasa za `Civil C`. U dodatnom krugu i blokirani i neblokirani mafijaš vide samo A i B. `Cleaner` potvrdi i promeni glas. Za konačan ishod samo `Mafia` glasa za A, a `Partner` ostavlja izbor prazan. Očekuj eliminaciju A i privatnu jutarnju poruku samo kod Čistača.
+
+Za proveru povratka iz posmatrača koristi isti lokalni postupak sa pet sesija i postavom `Tester: PRIEST`, `Mafia: MAFIOSO`, `Target: CIVILIAN`, `Doctor: DOCTOR`, `Observer: CIVILIAN`. Pre pokretanja prilagodi mapu `roles`. Mafija prve noći eliminiše `Target`. Preskočite dnevno izglasavanje, pa druge noći Sveštenik oživljava `Target`. Na tom telefonu proveri povratak u aktivni režim i privatnu jutarnju poruku.
+
+## Povratak, privatnost, oba jezika i revanš
+
+Na **svakom** uređaju izvrši sledeće korake unutar već izabranih postava, po jedan prekid po fazi. Prvo odradi brzi povratak unutar iste faze, zatim jedan povratak nakon isteka faze. Serverov rok nastavlja da teče dok je telefon van mreže.
+
+| Tačka provere | Potez | Očekivanje |
+|---|---|---|
+| Lobi i otkrivanje | Ugasiti i otvoriti aplikaciju nakon ulaska. Ponoviti za vreme otkrivanja uloge. | Isti nadimak i mesto. Ako je otkrivanje završeno, otvara se trenutna faza. Privatna uloga pripada prijavljenom igraču. |
+| Noć i dodatni krug | Potvrditi akciju ili Novinarov par. Prekinuti Wi-Fi, zatim vratiti vezu. | Prikaz se uskladi sa serverom. Prihvaćeni izbor ostaje, rok se ne vraća na početak. Zaključani izbor se ne može izmeniti. |
+| Jutro | U scenariju 24 ili 33 ugasiti aplikaciju i vratiti se unutar jutarnjeg roka. | Svoje obaveštenje vidiš u odgovarajućoj rundi. U tuđoj sesiji privatni nalaz, tajna meta, stanje štita i izvor blokade nisu prikazani. |
+| Oživljavanje | U razvojnom testu 34 ili 43 proveri i sesiju igrača koji se vraća kada je dostupan drugi uređaj. | Isti igrač izlazi iz posmatrača, dobija trenutnu privatnu ulogu i ponovo može da deluje. Dozvoljena stara istorija ostaje vlasniku. |
+| Diskusija i glasanje | Vratiti aplikaciju iz pozadine, pa prekinuti mrežu nakon glasanja. | Tajmer prati server. Ako je glas prihvaćen, prikazuje se po ponovnom povezivanju. Ako je faza prošla, prikazuju se trenutni rezultati ili sledeća faza. |
+| Rezultati i kraj | Ponovo otvoriti aplikaciju pri rezultatu eliminacije i posle kraja igre. | Prikaz pobednika i početne/konačne uloge odgovaraju partiji. Tajne mete i istražni nalazi nisu na završnom spisku. |
+| Revanš | Domaćin pokreće revanš u istoj sobi. Zaustaviti i ponovo pokrenuti isti simulator ako se proverava obnova botova. | Isti igrači, sveža partija, puni početni kapaciteti sposobnosti i prazni prethodni nalazi i izabrane mete. Nema duplih botova. |
+
+Prvi prolaz uradi na srpskom. Pređi na engleski i ponovi reprezentativne ekrane u postavama 04/05, 24 i 33. Proveri karticu uloge, 2/2 izbor, privatni nalaz, obaveštenje o štitu i transformaciju. Očekivane Novinarove poruke su „Pripadaju istom timu.“ / „Pripadaju različitim timovima.“ i „They belong to the same team.“ / „They belong to different teams.“ Ako je moguće, započni na iPhone-u na srpskom, a na Androidu na engleskom, pa zameni jezike za kraći drugi prolaz.
+
+## Grupna partija sa stvarnim igračima
+
+Pokreni standardni backend u odvojenom terminalu i restartuj Expo sa standardnom API adresom. Na oba uređaja izađi iz razvojne sobe pre prelaska.
+
+```sh
+cd ~/Documents/MAFIJA/backend
+./mvnw spring-boot:run
+```
+
+```sh
+cd ~/Documents/MAFIJA/mobile
+LAN_IP="$(ipconfig getifaddr en0)"
+EXPO_PUBLIC_API_URL="http://${LAN_IP}:8080/api" npx expo start --lan --port 8081 --clear
+```
+
+Odigraj jednu celu partiju u **CLASSIC** sa najmanje četiri igrača. U revanšu izaberi **EXTENDED** dok je soba u lobiju. Ako je dostupno 8 ili više ljudi, prošireni režim može dodeliti Kurvu i Telohranitelja, od 10 i Ludu, a od 11 i Gradonačelnika. Proveri većinsko preskakanje diskusije, privatne kartice, jutarnje i izborne faze, jedan planirani prekid Wi-Fi veze i kraj obe partije. Proširene razvojne uloge testiraju se u izolovanom profilu.
+
+## Evidencija
+
+| Oblast | iPhone | Android | Beleška |
+|---|---|---|---|
+| Svih 19 privatnih kartica i akcije po postavama | Na čekanju | Na čekanju | |
+| Srpski i engleski | Na čekanju | Na čekanju | |
+| Dodatni krugovi i ponovno povezivanje | Na čekanju | Na čekanju | |
+| Privatne poruke, transformacija i oživljavanje | Na čekanju | Na čekanju | |
+| Hladni start i prekid Wi-Fi veze kroz faze | Na čekanju | Na čekanju | |
+| Revanš sa botovima | Na čekanju | Na čekanju | |
+| Grupna CLASSIC i EXTENDED partija | Na čekanju | Na čekanju | |

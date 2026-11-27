@@ -770,6 +770,11 @@ and verify navigation and the splash screen on iOS and Android.
 - Verify phase timers, private role displays, and mafia votes on real devices.
 - Play a full group session with discussion skipping and same-room rematches.
 
+The release integration matrix is `ExpandedReleaseIntegrationTest`.
+It uses valid role rosters, a controlled clock, MockMvc and real
+loopback WebSocket connections. Follow `MANUAL_TEST_PLAN.md` for the
+pending device and real-group checks.
+
 ## Known technical limitations
 
 - Rooms are currently stored in memory.

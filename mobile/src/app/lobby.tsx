@@ -16,7 +16,6 @@ import { Colors } from '../constants/colors';
 import { AppButton } from '../components/ui/AppButton';
 import { useRoom } from '../stores/RoomContext';
 import { useLanguage } from '../i18n/LanguageContext';
-import { useRoomWebSocket } from '../hooks/useRoomWebSocket';
 import { gameTranslations } from '../i18n/gameTranslations';
 
 import {
@@ -33,15 +32,13 @@ export default function LobbyScreen() {
   const {
     session,
     clearSession,
-    setSession,
+    refreshRoom,
+    connectionError,
   } = useRoom();
 
   const { t, language } = useLanguage();
 
   const g = gameTranslations[language];
-
-  const { connectionError } =
-    useRoomWebSocket();
 
   const [leaving, setLeaving] =
     useState(false);
@@ -53,7 +50,7 @@ export default function LobbyScreen() {
     return <Redirect href="/" />;
   }
 
-  if (session.room.status === 'IN_PROGRESS') {
+  if (session.room.status !== 'WAITING') {
     return <Redirect href="/game" />;
   }
 
@@ -100,7 +97,7 @@ export default function LobbyScreen() {
 
   function returnHome() {
 
-    clearSession();
+    clearSession(sessionToken);
     router.replace('/');
   }
 
@@ -112,29 +109,8 @@ export default function LobbyScreen() {
 
     try {
 
-      const updatedRoom =
-        await roomService.startGame(
-          room.code,
-          sessionToken
-        );
-
-      setSession((current) => {
-
-        if (
-          !current ||
-          current.playerId !== playerId ||
-          current.room.code !== room.code ||
-          current.sessionToken !== sessionToken ||
-          (current.room.gameId !== null && current.room.gameId !== updatedRoom.gameId)
-        ) {
-          return current;
-        }
-
-        return {
-          ...current,
-          room: updatedRoom,
-        };
-      });
+      await roomService.startGame(room.code, sessionToken);
+      refreshRoom();
 
     } catch (error) {
 
@@ -241,8 +217,8 @@ export default function LobbyScreen() {
         </Text>
 
         {connectionError && (
-          <Text style={styles.error}>
-            {t.lobby.connectionLost}
+          <Text accessibilityLiveRegion="polite" style={styles.error}>
+            {t.reconnection.offline}
           </Text>
         )}
 

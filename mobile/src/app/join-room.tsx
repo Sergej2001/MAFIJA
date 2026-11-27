@@ -14,7 +14,7 @@ import { getApiErrorMessage } from '../services/apiError';
 export default function JoinRoomScreen() {
   const { t } = useLanguage();
   const router = useRouter();
-  const { setSession } = useRoom();
+  const { beginSession } = useRoom();
 
   const [nickname, setNickname] = useState('');
   const [roomCode, setRoomCode] = useState('');
@@ -57,7 +57,7 @@ export default function JoinRoomScreen() {
         }
       );
 
-      setSession(session);
+      await beginSession(session);
 
       router.replace('/lobby');
     } catch (error) {

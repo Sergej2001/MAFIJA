@@ -24,7 +24,7 @@ type GameMode = 'classic' | 'extended';
 export default function CreateRoomScreen() {
   const { t } = useLanguage();
   const router = useRouter();
-  const { setSession } = useRoom();
+  const { beginSession } = useRoom();
 
   const [nickname, setNickname] = useState('');
   const [maxPlayers, setMaxPlayers] = useState(8);
@@ -59,7 +59,7 @@ export default function CreateRoomScreen() {
             : 'EXTENDED',
       });
 
-      setSession(session);
+      await beginSession(session);
 
       router.replace('/lobby');
     } catch (error) {

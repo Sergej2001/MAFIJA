@@ -32,7 +32,7 @@ export default function DiscussionView({
   sessionToken,
   round,
 }: Props) {
-  const { session } = useRoom();
+  const { session, refreshVersion } = useRoom();
   const { language, t } = useLanguage();
 
   const d = dayTranslations[language];
@@ -100,7 +100,7 @@ export default function DiscussionView({
     return () => {
       active = false;
     };
-  }, [roomCode, sessionToken, gameId, round]);
+  }, [roomCode, sessionToken, gameId, round, refreshVersion]);
 
   const players = session?.room.players ?? [];
 

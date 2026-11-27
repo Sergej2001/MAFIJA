@@ -4,11 +4,14 @@ import com.mafija.backend.dto.ConfirmRoleRequest;
 import com.mafija.backend.dto.GameResponse;
 import com.mafija.backend.dto.PrivateRoleResponse;
 import com.mafija.backend.dto.RoomResponse;
+import com.mafija.backend.dto.SessionSnapshotResponse;
 import com.mafija.backend.service.GameService;
 import com.mafija.backend.websocket.RoomWebSocketHandler;
 
 import jakarta.validation.Valid;
 
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -64,6 +67,16 @@ public class GameController {
                 code,
                 sessionToken
         );
+    }
+
+    @GetMapping("/session")
+    public ResponseEntity<SessionSnapshotResponse> getSessionSnapshot(
+            @PathVariable String code,
+            @RequestHeader(value = "X-Session-Token", required = false) String sessionToken
+    ) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(gameService.getSessionSnapshot(code, sessionToken));
     }
 
     @GetMapping("/my-role")

@@ -36,7 +36,7 @@ export default function GameOverView({
   sessionToken,
 }: Props) {
 
-  const { session, setSession } = useRoom();
+  const { session, refreshRoom } = useRoom();
 
   const { language } = useLanguage();
 
@@ -69,22 +69,8 @@ export default function GameOverView({
 
     try {
 
-      const room =
-        await rematchService.resetGame(
-          roomCode,
-          sessionToken,
-          gameId
-        );
-
-      setSession(current => {
-        if (
-          current?.sessionToken !== sessionToken ||
-          current.room.code !== roomCode ||
-          current.room.gameId !== gameId
-        ) return current;
-
-        return { ...current, room };
-      });
+      await rematchService.resetGame(roomCode, sessionToken, gameId);
+      refreshRoom();
 
     } catch (error) {
 

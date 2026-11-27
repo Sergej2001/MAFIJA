@@ -1,3 +1,5 @@
+import type { GameState, PrivateRole } from './game';
+
 export type GameMode = 'CLASSIC' | 'EXTENDED';
 
 export type RoomStatus =
@@ -31,6 +33,13 @@ export interface RoomSession {
   playerId: string;
   sessionToken: string;
   room: Room;
+}
+
+export interface SessionSnapshot {
+  playerId: string;
+  room: Room;
+  game: GameState | null;
+  privateRole: PrivateRole | null;
 }
 
 export interface CreateRoomRequest {

@@ -11,6 +11,16 @@ export const translations = {
       settings: 'Podešavanja',
     },
 
+    reconnection: {
+      offline: 'Veza je prekinuta. Pokušavamo ponovo da se povežemo.',
+      restoring: 'Vraćamo te u sobu…',
+      storageUnavailable: 'Sačuvana sesija trenutno nije dostupna.',
+      roomMissing: 'Tvoja soba više ne postoji.',
+      invalidSession: 'Tvoja sesija više nije važeća.',
+      retry: 'Pokušaj ponovo',
+      dismiss: 'U redu',
+    },
+
     common: {
       back: 'Nazad',
       nickname: 'Tvoje ime',
@@ -99,6 +109,16 @@ export const translations = {
       joinGame: 'Join game',
       howToPlay: 'How to play?',
       settings: 'Settings',
+    },
+
+    reconnection: {
+      offline: 'Connection lost. Trying to reconnect.',
+      restoring: 'Restoring your room…',
+      storageUnavailable: 'The saved session is currently unavailable.',
+      roomMissing: 'Your room no longer exists.',
+      invalidSession: 'Your session is no longer valid.',
+      retry: 'Try again',
+      dismiss: 'OK',
     },
 
     common: {

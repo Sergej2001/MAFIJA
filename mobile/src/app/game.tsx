@@ -27,56 +27,25 @@ import GameOverView from '../components/game/GameOverView';
 
 import { useRoom } from '../stores/RoomContext';
 import { useLanguage } from '../i18n/LanguageContext';
-import { useRoomWebSocket } from '../hooks/useRoomWebSocket';
 
 import { gameTranslations } from '../i18n/gameTranslations';
 
 import { roomService } from '../services/roomService';
 import { getApiErrorMessage } from '../services/apiError';
 
-import type {
-  GameState,
-  PrivateRole,
-} from '../types/game';
-
 export default function GameScreen() {
-  const { session } = useRoom();
-
+  const { session, game, privateRole, clockOffset, connectionError, refreshRoom } = useRoom();
   const { language, t } = useLanguage();
-
   const g = gameTranslations[language];
 
-  const { connectionError } =
-    useRoomWebSocket();
-
-  const [game, setGame] =
-    useState<GameState | null>(null);
-
-  const [privateRole, setPrivateRole] =
-    useState<PrivateRole | null>(null);
-
-  const [error, setError] =
-    useState<string | null>(null);
-
-  const [confirmingGameId, setConfirmingGameId] =
-    useState<string | null>(null);
-
-  const [roleRevealDeadline, setRoleRevealDeadline] =
-    useState<number | null>(null);
-
+  const [confirmingGameId, setConfirmingGameId] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now);
-
-  const [visibleRoleGameId, setVisibleRoleGameId] =
-    useState<string | null>(null);
-
-  const [refreshKey, setRefreshKey] =
-    useState(0);
-
-  const room = session?.room;
+  const [visibleRoleGameId, setVisibleRoleGameId] = useState<string | null>(null);
 
   const sessionToken = session?.sessionToken;
-  const roomGameId = room?.gameId;
+  const roomGameId = session?.room.gameId;
   const currentGameId = useRef(roomGameId);
+  const roleRevealDeadline = game?.roleRevealDeadline;
 
   useEffect(() => {
     currentGameId.current = roomGameId;
@@ -86,96 +55,16 @@ export default function GameScreen() {
   }, [roomGameId, sessionToken]);
 
   useEffect(() => {
-    if (!room || !sessionToken) return;
-
-    const code = room.code;
-    const token = sessionToken;
-    const expectedGameId = room.gameId;
-
-    let active = true;
-
-    let timer:
-      ReturnType<typeof setTimeout>;
-
-    async function loadGame() {
-      const startedAt = Date.now();
-      try {
-        const [gameData, roleData] =
-          await Promise.all([
-            roomService.getGame(
-              code,
-              token
-            ),
-
-            roomService.getMyRole(
-              code,
-              token
-            ),
-          ]);
-
-        if (
-          !active ||
-          gameData.gameId !== expectedGameId ||
-          gameData.gameId !== roleData.gameId
-        ) return;
-
-        const receivedAt = Date.now();
-        setRoleRevealDeadline(
-          gameData.roleRevealDeadline
-            ? Date.parse(gameData.roleRevealDeadline) -
-              Date.parse(gameData.serverTime) +
-              (startedAt + receivedAt) / 2
-            : null
-        );
-        setNow(receivedAt);
-        setGame(gameData);
-        setPrivateRole(roleData);
-        setError(null);
-      } catch (error) {
-        if (!active) return;
-
-        setError(
-          getApiErrorMessage(
-            error,
-            t.network
-          )
-        );
-      }
-    }
-
-    async function refreshLoop() {
-      await loadGame();
-
-      if (active) {
-        timer = setTimeout(
-          refreshLoop,
-          2000
-        );
-      }
-    }
-
-    void refreshLoop();
-
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [
-    room,
-    sessionToken,
-    refreshKey,
-    t.network,
-  ]);
-
-  useEffect(() => {
-    if (roleRevealDeadline === null) return;
+    if (!roleRevealDeadline) return;
     const timer = setInterval(() => setNow(Date.now()), 200);
     return () => clearInterval(timer);
   }, [roleRevealDeadline]);
 
-  const roleRevealSeconds = roleRevealDeadline === null
-    ? 0
-    : Math.max(0, Math.ceil((roleRevealDeadline - now) / 1000));
+  const roleRevealSeconds = roleRevealDeadline
+    ? Math.min(30, Math.max(0, Math.ceil(
+        (Date.parse(roleRevealDeadline) - (now + clockOffset)) / 1000
+      )))
+    : 0;
 
   if (!session) {
     return <Redirect href="/" />;
@@ -211,9 +100,7 @@ export default function GameScreen() {
 
       if (currentGameId.current !== gameId) return;
 
-      setRefreshKey(
-        previous => previous + 1
-      );
+      refreshRoom();
     } catch (error) {
       if (currentGameId.current !== gameId) return;
 
@@ -241,34 +128,8 @@ export default function GameScreen() {
 
         <View style={styles.centerContent}>
 
-          {error ? (
-            <>
-              <Text style={styles.error}>
-                {error}
-              </Text>
-
-              <AppButton
-                title={g.retry}
-                onPress={() => {
-                  setRefreshKey(
-                    previous => previous + 1
-                  );
-                }}
-              />
-            </>
-          ) : (
-            <>
-              <ActivityIndicator
-                size="large"
-                color={Colors.gold}
-              />
-
-              <Text style={styles.description}>
-                {g.loading}
-              </Text>
-            </>
-          )}
-
+          <ActivityIndicator size="large" color={Colors.gold} />
+          <Text style={styles.description}>{g.loading}</Text>
         </View>
       </SafeAreaView>
     );
@@ -424,6 +285,7 @@ export default function GameScreen() {
             roomCode={phaseProps.roomCode}
             sessionToken={phaseProps.sessionToken}
             role={privateRole!.role}
+            round={phaseProps.round}
           />
         );
 
@@ -570,29 +432,9 @@ export default function GameScreen() {
       >
 
         {connectionError && (
-          <Text style={styles.error}>
-            {t.lobby.connectionLost}
+          <Text accessibilityLiveRegion="polite" style={styles.description}>
+            {t.reconnection.offline}
           </Text>
-        )}
-
-        {error && (
-          <View style={styles.statusCard}>
-
-            <Text style={styles.error}>
-              {error}
-            </Text>
-
-            <AppButton
-              title={g.retry}
-              variant="text"
-              onPress={() => {
-                setRefreshKey(
-                  previous => previous + 1
-                );
-              }}
-            />
-
-          </View>
         )}
 
         {game.phase !== 'ROLE_REVEAL' && (

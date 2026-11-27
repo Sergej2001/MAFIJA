@@ -1,139 +1,81 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
-import {
-  WS_BASE_URL,
-  WS_RECONNECT_DELAY,
-} from '../constants/api';
+import { WS_BASE_URL, WS_RECONNECT_DELAY } from '../constants/api';
+import { createRoomRefreshQueue } from '../services/roomRefreshQueue';
+import { ApiError, roomService } from '../services/roomService';
+import type { StoredSession } from '../services/sessionStorage';
+import type { SessionSnapshot } from '../types/room';
 
-import {
-  ApiError,
-  roomService,
-} from '../services/roomService';
+export type SessionLoss = 'roomMissing' | 'invalidSession';
 
-import { useRoom } from '../stores/RoomContext';
-
-export function useRoomWebSocket() {
-  const { session, setSession } = useRoom();
-
-  const roomCode = session?.room.code;
-  const playerId = session?.playerId;
-  const sessionToken = session?.sessionToken;
-  const gameId = session?.room.gameId;
-  const latestGameId = useRef(gameId);
+export function useRoomWebSocket(
+  credentials: StoredSession | null,
+  onSnapshot: (credentials: StoredSession, snapshot: SessionSnapshot, startedAt: number) => void,
+  onSessionLoss: (credentials: StoredSession, reason: SessionLoss) => void,
+) {
+  const refreshRef = useRef<() => void>(() => {});
+  const [connectionError, setConnectionError] = useState(false);
+  const [refreshVersion, setRefreshVersion] = useState(0);
 
   useEffect(() => {
-    latestGameId.current = gameId;
-  }, [gameId]);
+    if (!credentials) return;
 
-  const [connectionError, setConnectionError] =
-    useState(false);
-
-  const [connected, setConnected] =
-    useState(false);
-
-  useEffect(() => {
-    if (!roomCode || !playerId || !sessionToken) return;
-
-    const code = roomCode;
-
+    const identity = credentials;
     let active = true;
+    let foreground = AppState.currentState == null || AppState.currentState === 'active';
     let socket: WebSocket | null = null;
-
-    let reconnectTimer:
-      ReturnType<typeof setTimeout> | undefined;
-
-    let refreshing = false;
-    let refreshPending = false;
+    let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
     let refreshFailed = false;
 
-    async function refreshRoom() {
-      if (!active) return;
-
-      if (refreshing) {
-        refreshPending = true;
-        return;
-      }
-
-      refreshing = true;
-      const requestedGameId = latestGameId.current;
+    const queue = createRoomRefreshQueue(async signal => {
+      const startedAt = Date.now();
 
       try {
-        const room =
-          await roomService.getRoom(code);
-
-        if (!active) return;
-
-        refreshFailed = false;
-
-        setSession((current) => {
-          if (
-            !current ||
-            current.room.code !== code ||
-            current.playerId !== playerId ||
-            current.sessionToken !== sessionToken
-          ) {
-            return current;
-          }
-
-          // A start or reset may have updated the room during this request.
-          if (
-            current.room.gameId !== requestedGameId &&
-            current.room.gameId !== room.gameId
-          ) return current;
-
-          const playerExists = room.players.some(
-            (player) => player.id === playerId
-          );
-
-          if (!playerExists) {
-            return null;
-          }
-
-          return {
-            ...current,
-            room,
-          };
-        });
-
-        setConnectionError(
-          socket?.readyState !== WebSocket.OPEN
+        const snapshot = await roomService.getSessionSnapshot(
+          identity.roomCode, identity.sessionToken, signal
         );
-      } catch (error) {
-        if (!active) return;
 
-        refreshFailed = true;
+        if (!active || signal.aborted) return;
 
-        if (
-          error instanceof ApiError &&
-          error.status === 404
-        ) {
-          setSession((current) =>
-            current?.room.code === code &&
-            current.playerId === playerId &&
-            current.sessionToken === sessionToken &&
-            current.room.gameId === requestedGameId
-              ? null
-              : current
-          );
-
+        if (snapshot.playerId !== identity.playerId || snapshot.room.code !== identity.roomCode) {
+          queue.cancel();
+          onSessionLoss(identity, 'invalidSession');
           return;
         }
 
-        setConnectionError(true);
-      } finally {
-        refreshing = false;
+        onSnapshot(identity, snapshot, startedAt);
+        if (refreshFailed) setRefreshVersion(version => version + 1);
+        refreshFailed = false;
+        setConnectionError(false);
+      } catch (error) {
+        if (!active || signal.aborted) return;
 
-        if (active && refreshPending) {
-          refreshPending = false;
-          void refreshRoom();
+        if (error instanceof ApiError && (error.status === 401 || error.status === 404)) {
+          queue.cancel();
+          onSessionLoss(identity, error.status === 404 ? 'roomMissing' : 'invalidSession');
+          return;
         }
+
+        refreshFailed = true;
+        setConnectionError(true);
+        closeSocket();
+        scheduleReconnect();
       }
+    });
+
+    function refreshRoom(force = false) {
+      if (active && foreground) void queue.refresh(force);
+    }
+
+    function closeSocket() {
+      const previous = socket;
+      socket = null;
+      if (previous) previous.close();
     }
 
     function scheduleReconnect() {
-      if (!active || reconnectTimer) return;
-
+      if (!active || !foreground || reconnectTimer !== undefined) return;
       reconnectTimer = setTimeout(() => {
         reconnectTimer = undefined;
         connect();
@@ -141,101 +83,73 @@ export function useRoomWebSocket() {
     }
 
     function connect() {
-      if (!active) return;
-
-      if (
-        socket?.readyState === WebSocket.OPEN ||
-        socket?.readyState === WebSocket.CONNECTING
-      ) {
-        return;
-      }
-
-      const ws = new WebSocket(
-        `${WS_BASE_URL}/ws/rooms?code=${code}`
-      );
-
+      if (!active || !foreground || socket) return;
+      const ws = new WebSocket(`${WS_BASE_URL}/ws/rooms?code=${identity.roomCode}`);
       socket = ws;
 
       ws.onopen = () => {
-        if (!active || socket !== ws) return;
-
-        setConnected(true);
-
-        void refreshRoom();
+        if (active && socket === ws) refreshRoom();
       };
 
-      ws.onmessage = (event) => {
-        if (!active || socket !== ws) return;
+      ws.onmessage = event => {
+        if (active && socket === ws && event.data === 'ROOM_UPDATED') refreshRoom();
+      };
 
-        if (event.data === 'ROOM_UPDATED') {
-          void refreshRoom();
+      function disconnected() {
+        if (!active || socket !== ws) return;
+        closeSocket();
+        if (foreground) {
+          setConnectionError(true);
+          scheduleReconnect();
         }
-      };
+      }
 
-      ws.onerror = () => {
-        if (!active || socket !== ws) return;
-
-        setConnectionError(true);
-        setConnected(false);
-
-        ws.close();
-        scheduleReconnect();
-      };
-
-      ws.onclose = () => {
-        if (!active || socket !== ws) return;
-
-        setConnected(false);
-        setConnectionError(true);
-
-        scheduleReconnect();
-      };
+      ws.onerror = disconnected;
+      ws.onclose = disconnected;
     }
 
-    const appStateSubscription =
-      AppState.addEventListener(
-        'change',
-        (state) => {
-          if (state === 'active') {
-            connect();
-            void refreshRoom();
-          }
-        }
-      );
+    refreshRef.current = () => { refreshRoom(true); };
 
-    const recoveryTimer = setInterval(() => {
-      if (
-        refreshFailed ||
-        socket?.readyState !== WebSocket.OPEN
-      ) {
-        connect();
-        void refreshRoom();
+    const subscription = AppState.addEventListener('change', state => {
+      const wasForeground = foreground;
+      foreground = state === 'active';
+
+      if (!foreground) {
+        queue.cancel();
+        closeSocket();
+        return;
       }
-    }, 5000);
 
+      if (!wasForeground) {
+        setRefreshVersion(version => version + 1);
+        refreshRoom(true);
+        connect();
+      }
+    });
+
+    // Poll even while the socket looks healthy, in case an update was missed.
+    const fallbackTimer = setInterval(() => {
+      connect();
+      refreshRoom();
+    }, 3000);
+
+    refreshRoom();
     connect();
 
     return () => {
       active = false;
-
+      refreshRef.current = () => {};
+      queue.cancel();
+      closeSocket();
       clearTimeout(reconnectTimer);
-      clearInterval(recoveryTimer);
-
-      appStateSubscription.remove();
-
-      if (socket) {
-        socket.onopen = null;
-        socket.onmessage = null;
-        socket.onerror = null;
-        socket.onclose = null;
-
-        socket.close();
-      }
+      clearInterval(fallbackTimer);
+      subscription.remove();
     };
-  }, [roomCode, playerId, sessionToken, setSession]);
+  }, [credentials, onSnapshot, onSessionLoss]);
 
   return {
-    connected,
-    connectionError,
+    connectionError: credentials !== null && connectionError,
+    refreshVersion,
+    refreshRoom: () => refreshRef.current(),
   };
 }

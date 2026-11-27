@@ -8,11 +8,11 @@ import type {
   JoinRoomRequest,
   Room,
   RoomSession,
+  SessionSnapshot,
 } from '../types/room';
 
 import type {
   GameState,
-  PrivateRole,
 } from '../types/game';
 
 import type {
@@ -38,6 +38,10 @@ async function request<T>(
 ): Promise<T> {
 
   const controller = new AbortController();
+  const abort = () => controller.abort();
+  const signal = options.signal;
+  if (signal?.aborted) abort();
+  signal?.addEventListener('abort', abort);
 
   const timeout = setTimeout(
     () => controller.abort(),
@@ -81,6 +85,7 @@ async function request<T>(
   } finally {
 
     clearTimeout(timeout);
+    signal?.removeEventListener('abort', abort);
   }
 }
 
@@ -108,11 +113,11 @@ export const roomService = {
     );
   },
 
-  getRoom(code: string) {
-
-    return request<Room>(
-      `/rooms/${code}`
-    );
+  getSessionSnapshot(code: string, sessionToken: string, signal: AbortSignal) {
+    return request<SessionSnapshot>(`/rooms/${code}/game/session`, {
+      headers: { 'X-Session-Token': sessionToken },
+      signal,
+    });
   },
 
   leaveRoom(
@@ -140,36 +145,6 @@ export const roomService = {
       `/rooms/${code}/game/start`,
       {
         method: 'POST',
-        headers: {
-          'X-Session-Token': sessionToken,
-        },
-      }
-    );
-  },
-
-  getGame(
-    code: string,
-    sessionToken: string
-  ) {
-
-    return request<GameState>(
-      `/rooms/${code}/game`,
-      {
-        headers: {
-          'X-Session-Token': sessionToken,
-        },
-      }
-    );
-  },
-
-  getMyRole(
-    code: string,
-    sessionToken: string
-  ) {
-
-    return request<PrivateRole>(
-      `/rooms/${code}/game/my-role`,
-      {
         headers: {
           'X-Session-Token': sessionToken,
         },

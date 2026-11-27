@@ -1,68 +1,145 @@
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+
+import { useRoomWebSocket } from '../hooks/useRoomWebSocket';
+import type { SessionLoss } from '../hooks/useRoomWebSocket';
 import {
-  createContext,
-  useContext,
-  useState,
-} from 'react';
-
-import type {
-  ReactNode,
-  Dispatch,
-  SetStateAction,
-} from 'react';
-
-import type {
-  Room,
-  RoomSession,
-} from '../types/room';
+  loadStoredSession,
+  removeStoredSession,
+  saveStoredSession,
+  toStoredSession,
+} from '../services/sessionStorage';
+import type { StoredSession } from '../services/sessionStorage';
+import type { GameState, PrivateRole } from '../types/game';
+import type { RoomSession, SessionSnapshot } from '../types/room';
 
 type RoomContextType = {
   session: RoomSession | null;
-  setSession: Dispatch<
-    SetStateAction<RoomSession | null>
-  >;
-  updateRoom: (room: Room) => void;
-  clearSession: () => void;
+  game: GameState | null;
+  privateRole: PrivateRole | null;
+  clockOffset: number;
+  restoring: boolean;
+  storageError: boolean;
+  sessionLoss: SessionLoss | null;
+  connectionError: boolean;
+  refreshVersion: number;
+  refreshRoom: () => void;
+  retryRestore: () => void;
+  dismissSessionLoss: () => void;
+  beginSession: (session: RoomSession) => Promise<void>;
+  clearSession: (expectedToken?: string) => void;
 };
 
-const RoomContext =
-  createContext<RoomContextType | undefined>(
-    undefined
-  );
+const RoomContext = createContext<RoomContextType | undefined>(undefined);
 
-export function RoomProvider({
-  children,
-}: {
-  children: ReactNode;
-}) {
-  const [session, setSession] =
-    useState<RoomSession | null>(null);
+export function RoomProvider({ children }: { children: ReactNode }) {
+  const credentialsRef = useRef<StoredSession | null>(null);
+  const identityVersion = useRef(0);
+  const [credentials, setCredentials] = useState<StoredSession | null>(null);
+  const [snapshot, setSnapshot] = useState<SessionSnapshot | null>(null);
+  const [clockOffset, setClockOffset] = useState(0);
+  const [loadingStorage, setLoadingStorage] = useState(true);
+  const [storageError, setStorageError] = useState(false);
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
+  const [sessionLoss, setSessionLoss] = useState<SessionLoss | null>(null);
 
-  function updateRoom(room: Room) {
-    setSession((current) => {
-      if (!current || current.room.code !== room.code) {
-        return current;
+  useEffect(() => {
+    let active = true;
+    const version = identityVersion.current;
+    async function restore() {
+      try {
+        const stored = await loadStoredSession();
+        if (!active || version !== identityVersion.current) return;
+
+        credentialsRef.current = stored;
+        setCredentials(stored);
+        setStorageError(false);
+      } catch {
+        if (active && version === identityVersion.current) setStorageError(true);
+      } finally {
+        if (active && version === identityVersion.current) setLoadingStorage(false);
       }
+    }
 
-      return {
-        ...current,
-        room,
-      };
+    void restore();
+    return () => { active = false; };
+  }, [restoreAttempt]);
+
+  const clearSession = useCallback((expectedToken?: string) => {
+    if (expectedToken && credentialsRef.current?.sessionToken !== expectedToken) return;
+    const version = ++identityVersion.current;
+    credentialsRef.current = null;
+    setCredentials(null);
+    setSnapshot(null);
+    setLoadingStorage(false);
+    setStorageError(false);
+    setSessionLoss(null);
+    void removeStoredSession().catch(() => {
+      if (version === identityVersion.current) setStorageError(true);
+    });
+  }, []);
+
+  async function beginSession(session: RoomSession) {
+    const version = ++identityVersion.current;
+    const stored = toStoredSession(session);
+    credentialsRef.current = stored;
+    setCredentials(stored);
+    setSnapshot({ room: session.room, playerId: session.playerId, game: null, privateRole: null });
+    setClockOffset(0);
+    setLoadingStorage(false);
+    setStorageError(false);
+    setSessionLoss(null);
+    await saveStoredSession(stored).catch(() => {
+      if (version === identityVersion.current) setStorageError(true);
     });
   }
 
-  function clearSession() {
-    setSession(null);
+  const applySnapshot = useCallback((identity: StoredSession, data: SessionSnapshot, startedAt: number) => {
+    if (credentialsRef.current !== identity) return;
+
+    if (data.game) {
+      setClockOffset(Date.parse(data.game.serverTime) - (startedAt + Date.now()) / 2);
+    }
+    setSnapshot(data);
+  }, []);
+
+  const loseSession = useCallback((identity: StoredSession, reason: SessionLoss) => {
+    if (credentialsRef.current !== identity) return;
+    clearSession();
+    setSessionLoss(reason);
+  }, [clearSession]);
+
+  const connection = useRoomWebSocket(credentials, applySnapshot, loseSession);
+  const session = credentials && snapshot
+    ? { room: snapshot.room, playerId: snapshot.playerId, sessionToken: credentials.sessionToken }
+    : null;
+
+  function retryRestore() {
+    if (credentialsRef.current) {
+      connection.refreshRoom();
+      return;
+    }
+
+    setLoadingStorage(true);
+    setStorageError(false);
+    setRestoreAttempt(attempt => attempt + 1);
   }
 
   return (
-    <RoomContext.Provider
-      value={{
-        session,
-        setSession,
-        updateRoom,
-        clearSession,
-      }}
-    >
+    <RoomContext.Provider value={{
+      session,
+      game: snapshot?.game ?? null,
+      privateRole: snapshot?.privateRole ?? null,
+      clockOffset,
+      restoring: loadingStorage || (credentials !== null && snapshot === null),
+      storageError,
+      sessionLoss,
+      ...connection,
+      retryRestore,
+      dismissSessionLoss: () => setSessionLoss(null),
+      beginSession,
+      clearSession,
+    }}>
       {children}
     </RoomContext.Provider>
   );
@@ -70,12 +147,6 @@ export function RoomProvider({
 
 export function useRoom() {
   const context = useContext(RoomContext);
-
-  if (!context) {
-    throw new Error(
-      'useRoom must be used within RoomProvider'
-    );
-  }
-
+  if (!context) throw new Error('useRoom must be used within RoomProvider');
   return context;
 }

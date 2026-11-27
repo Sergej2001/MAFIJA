@@ -11,11 +11,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors } from '../constants/colors';
 import { AppButton } from '../components/ui/AppButton';
 import { useLanguage } from '../i18n/LanguageContext';
+import { useRoom } from '../stores/RoomContext';
 
 export default function HomeScreen() {
   const router = useRouter();
 
   const { language, setLanguage, t } = useLanguage();
+
+  const { restoring, storageError, sessionLoss, connectionError, retryRestore, dismissSessionLoss } = useRoom();
 
   return (
     <SafeAreaView style={styles.container}>
@@ -66,13 +69,40 @@ export default function HomeScreen() {
       </View>
 
       <View style={styles.actions}>
+        {restoring && (
+          <Text accessibilityLiveRegion="polite" style={styles.version}>
+            {connectionError ? t.reconnection.offline : t.reconnection.restoring}
+          </Text>
+        )}
+
+        {storageError && (
+          <Text accessibilityLiveRegion="polite" style={styles.version}>
+            {t.reconnection.storageUnavailable}
+          </Text>
+        )}
+
+        {(storageError || (restoring && connectionError)) && (
+          <AppButton title={t.reconnection.retry} variant="text" onPress={retryRestore} />
+        )}
+
+        {sessionLoss && (
+          <>
+            <Text accessibilityLiveRegion="polite" style={styles.version}>
+              {t.reconnection[sessionLoss]}
+            </Text>
+            <AppButton title={t.reconnection.dismiss} variant="text" onPress={dismissSessionLoss} />
+          </>
+        )}
+
         <AppButton
           title={t.home.createGame}
+          disabled={restoring}
           onPress={() => router.push('/create-room')}
         />
 
         <AppButton
           title={t.home.joinGame}
+          disabled={restoring}
           variant="secondary"
           onPress={() => router.push('/join-room')}
         />

@@ -3,6 +3,7 @@ package com.mafija.backend.service;
 import com.mafija.backend.dto.GameResponse;
 import com.mafija.backend.dto.PrivateRoleResponse;
 import com.mafija.backend.dto.RoomResponse;
+import com.mafija.backend.dto.SessionSnapshotResponse;
 
 import com.mafija.backend.model.GamePhase;
 import com.mafija.backend.model.GameState;
@@ -130,38 +131,58 @@ public class GameService {
             GameState gameState =
                     requireGameState(room);
 
-            Role role = gameState.getPlayerRole(
-                    player.getId()
-            );
+            return buildPrivateRole(gameState, player);
+        }
+    }
 
-            List<UUID> mafiaTeammates =
-                    role.isMafia()
-                            ? gameState.getMafiaPlayerIds()
-                                    .stream()
-                                    .filter(id ->
-                                            !id.equals(
-                                                player.getId()
-                                            )
-                                    )
-                                    .toList()
-                            : List.of();
+    public SessionSnapshotResponse getSessionSnapshot(String code, String sessionToken) {
+        Room room = findRoom(code);
+        synchronized (room) {
+            ensureRoomExists(code, room);
+            Player player = authenticate(room, sessionToken);
+            GameState game = room.getGameState();
 
-            UUID partnerId =
-                    role == Role.SILENCER
-                            ? gameState.getSilencerPartnerId()
-                            : null;
-
-            return new PrivateRoleResponse(
-                    gameState.getGameId(),
-                    role,
-                    role.getTeam(),
-                    gameState.isPlayerReady(
-                            player.getId()
-                    ),
-                    mafiaTeammates,
-                    partnerId
+            return new SessionSnapshotResponse(
+                    player.getId(),
+                    RoomResponse.from(room),
+                    game == null ? null : GameResponse.from(game),
+                    game == null ? null : buildPrivateRole(game, player)
             );
         }
+    }
+
+    private PrivateRoleResponse buildPrivateRole(GameState gameState, Player player) {
+        Role role = gameState.getPlayerRole(
+                player.getId()
+        );
+
+        List<UUID> mafiaTeammates =
+                role.isMafia()
+                        ? gameState.getMafiaPlayerIds()
+                                .stream()
+                                .filter(id ->
+                                        !id.equals(
+                                            player.getId()
+                                        )
+                                )
+                                .toList()
+                        : List.of();
+
+        UUID partnerId =
+                role == Role.SILENCER
+                        ? gameState.getSilencerPartnerId()
+                        : null;
+
+        return new PrivateRoleResponse(
+                gameState.getGameId(),
+                role,
+                role.getTeam(),
+                gameState.isPlayerReady(
+                        player.getId()
+                ),
+                mafiaTeammates,
+                partnerId
+        );
     }
 
     public GameResponse confirmRole(

@@ -411,6 +411,29 @@ live API are still pending.
 All 423 backend tests passed, along with TypeScript and ESLint.
 Practical multiplayer testing of timeout and reconnection is pending.
 
+## Implemented: Session restoration and reconnection
+
+- The mobile app persists the room code, player ID and session token
+  in Expo SecureStore. A cold start validates the stored credentials
+  before routing the player to the lobby or current game.
+- The authenticated session snapshot returns the room, game and
+  requesting player's private role together. A reconnect preserves
+  the server's player identity and alive status and reads the new
+  gameId and role after a rematch.
+- A single WebSocket connection triggers room refreshes. Foregrounding
+  starts an immediate refresh, cancels obsolete reads and refreshes
+  phase data and timers. Periodic HTTP refreshes cover missed messages.
+- Temporary network failures preserve the session. A missing room or
+  rejected credentials clear it and show a localized message on the
+  main screen. Hosts are subject to the same server-side phase timers.
+
+Automated checks cover snapshot authentication, eliminated players,
+rematches, and ordering of overlapping refreshes. On-device testing
+of process restart, network loss and app backgrounding is pending.
+
+Frontend refresh tests:
+node --test mobile/tests/roomRefreshQueue.test.mjs
+
 ## Next priority: Integration testing
 
 - Update the Python simulator.

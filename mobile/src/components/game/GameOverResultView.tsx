@@ -36,7 +36,7 @@ export default function GameOverView({
   gameId,
   sessionToken,
 }: Props) {
-  const { session, clearSession } = useRoom();
+  const { session, clearSession, refreshVersion } = useRoom();
   const { language } = useLanguage();
 
   const d = dayTranslations[language];
@@ -77,7 +77,7 @@ export default function GameOverView({
     return () => {
       active = false;
     };
-  }, [roomCode, sessionToken, gameId, refreshKey]);
+  }, [roomCode, sessionToken, gameId, refreshKey, refreshVersion]);
 
   const winnerInfo: Record<
     Winner,
@@ -126,7 +126,7 @@ export default function GameOverView({
     ) ?? false;
 
   function goToMainMenu() {
-    clearSession();
+    clearSession(sessionToken);
     router.replace('/');
   }
 

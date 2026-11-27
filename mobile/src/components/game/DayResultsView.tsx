@@ -37,6 +37,7 @@ interface Props {
   gameId: string;
   sessionToken: string;
   role: Role;
+  round: number;
 }
 
 export default function DayResultsView({
@@ -44,8 +45,9 @@ export default function DayResultsView({
   gameId,
   sessionToken,
   role,
+  round,
 }: Props) {
-  const { session } = useRoom();
+  const { session, refreshVersion } = useRoom();
   const { language } = useLanguage();
 
   const d = dayTranslations[language];
@@ -86,7 +88,7 @@ export default function DayResultsView({
             sessionToken
           );
 
-        if (!active || nightResult.gameId !== gameId) return;
+        if (!active || nightResult.gameId !== gameId || nightResult.round !== round) return;
 
         let detectiveResult:
           InvestigationResult | null = null;
@@ -112,7 +114,7 @@ export default function DayResultsView({
 
         setResult(nightResult);
         setInvestigation(
-          detectiveResult?.gameId === gameId ? detectiveResult : null
+          detectiveResult?.gameId === gameId && detectiveResult.round === round ? detectiveResult : null
         );
         setResultError(null);
       } catch (error) {
@@ -136,7 +138,9 @@ export default function DayResultsView({
     sessionToken,
     gameId,
     role,
+    round,
     refreshKey,
+    refreshVersion,
   ]);
 
   function retry() {

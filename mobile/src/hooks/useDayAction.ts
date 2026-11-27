@@ -8,6 +8,8 @@ import {
   dayService,
 } from '../services/dayService';
 
+import { useRoom } from '../stores/RoomContext';
+
 import type {
   DayActionState,
 } from '../types/day';
@@ -17,6 +19,11 @@ export function useDayAction(
   sessionToken: string,
   gameId: string
 ) {
+
+  const { game, refreshVersion } = useRoom();
+  const expectedRound = game?.round;
+
+  const expectedPhase = game?.phase;
 
   const [state, setState] =
     useState<DayActionState | null>(null);
@@ -96,7 +103,9 @@ export function useDayAction(
           if (
             !active ||
             version !== requestVersion.current ||
-            data.gameId !== gameId
+            data.gameId !== gameId ||
+            data.round !== expectedRound ||
+            data.phase !== expectedPhase
           ) {
 
             return;
@@ -157,6 +166,9 @@ export function useDayAction(
     sessionToken,
     gameId,
     refreshKey,
+    refreshVersion,
+    expectedRound,
+    expectedPhase,
   ]);
 
   useEffect(() => {
@@ -215,7 +227,8 @@ export function useDayAction(
       if (
         !mountedRef.current ||
         version !== requestVersion.current ||
-        data.gameId !== gameId
+        data.gameId !== gameId ||
+        data.round !== expectedRound
       ) {
 
         return;

@@ -10,6 +10,8 @@ import {
   parallelNightService,
 } from '../services/parallelNightService';
 
+import { useRoom } from '../stores/RoomContext';
+
 import type {
   ParallelNightState,
   ParallelNightActionType,
@@ -30,6 +32,9 @@ export function useParallelNight(
   gameId: string
 
 ) {
+
+  const { game, refreshVersion } = useRoom();
+  const expectedRound = game?.round;
 
   const [state, setState] =
     useState<ParallelNightState | null>(null);
@@ -139,7 +144,8 @@ export function useParallelNight(
           if (
             !active ||
             version !== versionRef.current ||
-            data.gameId !== gameId
+            data.gameId !== gameId ||
+            data.round !== expectedRound
           ) {
 
             return;
@@ -206,6 +212,8 @@ export function useParallelNight(
     gameId,
 
     refreshKey,
+    refreshVersion,
+    expectedRound,
   ]);
 
   useEffect(() => {
@@ -338,7 +346,8 @@ export function useParallelNight(
 
           version !== versionRef.current ||
 
-          response.gameId !== gameId
+          response.gameId !== gameId ||
+          response.round !== round
 
         ) {
 
@@ -351,8 +360,6 @@ export function useParallelNight(
         );
 
         if (
-
-          response.round !== round ||
 
           response.mafiaVotingRound !== mafiaVotingRound
 

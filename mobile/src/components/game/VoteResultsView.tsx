@@ -1,3 +1,4 @@
+import { useRoom } from '../../stores/RoomContext';
 import { useEffect, useState } from 'react';
 
 import {
@@ -34,6 +35,7 @@ export default function VoteResultsView({
   sessionToken,
   round,
 }: Props) {
+  const { refreshVersion } = useRoom();
   const { language } = useLanguage();
 
   const d = dayTranslations[language];
@@ -65,7 +67,7 @@ export default function VoteResultsView({
             sessionToken
           );
 
-        if (!active || data.gameId !== gameId) return;
+        if (!active || data.gameId !== gameId || data.round !== round) return;
 
         setResult(data);
         setResultError(null);
@@ -81,7 +83,7 @@ export default function VoteResultsView({
     return () => {
       active = false;
     };
-  }, [roomCode, sessionToken, gameId, refreshKey]);
+  }, [roomCode, sessionToken, gameId, round, refreshKey, refreshVersion]);
 
   function retry() {
     setRefreshKey(previous => previous + 1);

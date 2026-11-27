@@ -12,6 +12,19 @@ The project is currently in the alpha development phase.
 It has already been tested with a real group of friends,
 with generally positive feedback.
 
+## Game rules specification
+
+See [GAME_RULES.md](GAME_RULES.md) for the rules specification.
+The implemented v0.1.0-alpha baseline has eight roles in CLASSIC
+and EXTENDED. The 19-role expansion rules and edge-case decisions
+are approved for future implementation. CUSTOM settings are planned.
+The specification includes expected outcomes for future automated
+tests. Use the current code and tests to verify the implemented baseline.
+
+Develop only in `~/Documents/MAFIJA`. The separate
+`~/Documents/MAFIJA-STABLE` checkout is the stable v0.1.0-alpha
+version and must not be modified during development.
+
 ## Developer communication
 
 - Communicate with me in Serbian.

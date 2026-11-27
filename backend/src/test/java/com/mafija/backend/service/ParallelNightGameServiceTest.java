@@ -15,6 +15,7 @@ import java.time.ZoneOffset;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -44,6 +45,8 @@ class ParallelNightGameServiceTest {
     private Player civilian2;
 
     private List<Player> players;
+
+    private static final UUID GAME_ID = UUID.randomUUID();
 
     private static final String CODE = "123456";
 
@@ -116,6 +119,8 @@ class ParallelNightGameServiceTest {
         when(room.getPlayers())
                 .thenReturn(players);
 
+        when(game.getGameId()).thenReturn(GAME_ID);
+
         when(room.getGameState())
                 .thenReturn(game);
 
@@ -187,6 +192,8 @@ class ParallelNightGameServiceTest {
                 actor.getSessionToken(),
 
                 new ParallelNightActionRequest(
+
+                        GAME_ID,
 
                         actionType,
 

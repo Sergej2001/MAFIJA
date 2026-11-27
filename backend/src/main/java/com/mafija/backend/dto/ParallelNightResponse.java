@@ -9,6 +9,8 @@ import java.util.UUID;
 
 public record ParallelNightResponse(
 
+        UUID gameId,
+
         int round,
 
         boolean alive,

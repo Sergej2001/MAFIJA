@@ -123,7 +123,9 @@ export default function LobbyScreen() {
         if (
           !current ||
           current.playerId !== playerId ||
-          current.room.code !== room.code
+          current.room.code !== room.code ||
+          current.sessionToken !== sessionToken ||
+          (current.room.gameId !== null && current.room.gameId !== updatedRoom.gameId)
         ) {
           return current;
         }

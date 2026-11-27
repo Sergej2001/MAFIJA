@@ -33,12 +33,14 @@ import type {
 
 interface Props {
   roomCode: string;
+  gameId: string;
   sessionToken: string;
   role: Role;
 }
 
 export default function DayResultsView({
   roomCode,
+  gameId,
   sessionToken,
   role,
 }: Props) {
@@ -54,7 +56,7 @@ export default function DayResultsView({
     submitting,
     confirmResults,
     refresh,
-  } = useDayAction(roomCode, sessionToken);
+  } = useDayAction(roomCode, sessionToken, gameId);
 
   const [result, setResult] =
     useState<NightResult | null>(null);
@@ -82,6 +84,8 @@ export default function DayResultsView({
             sessionToken
           );
 
+        if (!active || nightResult.gameId !== gameId) return;
+
         let detectiveResult:
           InvestigationResult | null = null;
 
@@ -105,7 +109,9 @@ export default function DayResultsView({
         if (!active) return;
 
         setResult(nightResult);
-        setInvestigation(detectiveResult);
+        setInvestigation(
+          detectiveResult?.gameId === gameId ? detectiveResult : null
+        );
         setResultError(null);
       } catch (error) {
         if (active) {
@@ -126,6 +132,7 @@ export default function DayResultsView({
   }, [
     roomCode,
     sessionToken,
+    gameId,
     role,
     refreshKey,
   ]);

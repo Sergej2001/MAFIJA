@@ -151,6 +151,7 @@ public class GameService {
                             : null;
 
             return new PrivateRoleResponse(
+                    gameState.getGameId(),
                     role,
                     role.getTeam(),
                     gameState.isPlayerReady(
@@ -164,7 +165,8 @@ public class GameService {
 
     public GameResponse confirmRole(
         String code,
-        String sessionToken
+        String sessionToken,
+        UUID gameId
 ) {
 
     Room room = findRoom(code);
@@ -176,8 +178,9 @@ public class GameService {
         Player player =
                 authenticate(room, sessionToken);
 
-        GameState gameState =
-                requireGameState(room);
+        GameSessionGuard.requireCurrentGame(room, gameId);
+
+        GameState gameState = requireGameState(room);
 
         if (gameState.getPhase()
                 == GamePhase.ROLE_REVEAL) {

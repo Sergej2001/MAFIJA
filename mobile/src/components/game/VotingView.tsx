@@ -21,6 +21,7 @@ import { getDayApiErrorMessage } from '../../services/dayApiError';
 
 interface Props {
   roomCode: string;
+  gameId: string;
   sessionToken: string;
   round: number;
 }
@@ -32,6 +33,7 @@ type Selection =
 
 export default function VotingView({
   roomCode,
+  gameId,
   sessionToken,
   round,
 }: Props) {
@@ -47,7 +49,7 @@ export default function VotingView({
     remainingSeconds,
     submitVote,
     refresh,
-  } = useDayAction(roomCode, sessionToken);
+  } = useDayAction(roomCode, sessionToken, gameId);
 
   const [selection, setSelection] =
     useState<Selection>(null);

@@ -16,11 +16,14 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class ParallelNightMafiaVisibilityTest {
+
+    private static final UUID GAME_ID = UUID.randomUUID();
 
     private static final String CODE = "123456";
 
@@ -94,6 +97,8 @@ class ParallelNightMafiaVisibilityTest {
         when(room.getPlayers())
                 .thenReturn(players);
 
+        when(game.getGameId()).thenReturn(GAME_ID);
+
         when(room.getGameState())
                 .thenReturn(game);
 
@@ -153,6 +158,8 @@ class ParallelNightMafiaVisibilityTest {
                 actor.getSessionToken(),
 
                 new ParallelNightActionRequest(
+
+                        GAME_ID,
 
                         type,
 

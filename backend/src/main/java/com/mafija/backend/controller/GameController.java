@@ -1,10 +1,13 @@
 package com.mafija.backend.controller;
 
+import com.mafija.backend.dto.ConfirmRoleRequest;
 import com.mafija.backend.dto.GameResponse;
 import com.mafija.backend.dto.PrivateRoleResponse;
 import com.mafija.backend.dto.RoomResponse;
 import com.mafija.backend.service.GameService;
 import com.mafija.backend.websocket.RoomWebSocketHandler;
+
+import jakarta.validation.Valid;
 
 import org.springframework.web.bind.annotation.*;
 
@@ -84,13 +87,15 @@ public class GameController {
             @RequestHeader(
                     value = "X-Session-Token",
                     required = false
-            ) String sessionToken
+            ) String sessionToken,
+            @Valid @RequestBody ConfirmRoleRequest request
     ) {
 
         GameResponse response =
                 gameService.confirmRole(
                         code,
-                        sessionToken
+                        sessionToken,
+                        request.gameId()
                 );
 
         roomWebSocketHandler.notifyRoomUpdated(code);

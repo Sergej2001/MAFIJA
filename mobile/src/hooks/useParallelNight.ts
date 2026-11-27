@@ -26,7 +26,8 @@ export function useParallelNight(
 
   roomCode: string,
 
-  sessionToken: string
+  sessionToken: string,
+  gameId: string
 
 ) {
 
@@ -73,7 +74,7 @@ export function useParallelNight(
       invalidateRequests();
     };
 
-  }, [roomCode, sessionToken]);
+  }, [roomCode, sessionToken, gameId]);
 
   function applyState(
 
@@ -137,7 +138,8 @@ export function useParallelNight(
 
           if (
             !active ||
-            version !== versionRef.current
+            version !== versionRef.current ||
+            data.gameId !== gameId
           ) {
 
             return;
@@ -201,6 +203,7 @@ export function useParallelNight(
     roomCode,
 
     sessionToken,
+    gameId,
 
     refreshKey,
   ]);
@@ -317,6 +320,8 @@ export function useParallelNight(
 
             {
 
+              gameId,
+
               actionType: choice.actionType,
 
               targetId: choice.targetId,
@@ -331,7 +336,9 @@ export function useParallelNight(
 
           !mountedRef.current ||
 
-          version !== versionRef.current
+          version !== versionRef.current ||
+
+          response.gameId !== gameId
 
         ) {
 

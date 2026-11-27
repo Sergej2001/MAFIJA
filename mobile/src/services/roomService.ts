@@ -179,13 +179,15 @@ export const roomService = {
 
   confirmRole(
     code: string,
-    sessionToken: string
+    sessionToken: string,
+    gameId: string
   ) {
 
     return request<GameState>(
       `/rooms/${code}/game/ready`,
       {
         method: 'POST',
+        body: JSON.stringify({ gameId }),
         headers: {
           'X-Session-Token': sessionToken,
         },

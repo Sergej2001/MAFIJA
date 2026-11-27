@@ -65,6 +65,8 @@ public class ParallelNightGameService {
 
             Player actor = authenticate(room, token);
 
+            GameSessionGuard.requireCurrentGame(room, request.gameId());
+
             actionService.submitAction(
 
                     room,
@@ -182,6 +184,7 @@ public class ParallelNightGameService {
                 );
 
         return new ParallelNightResponse(
+                game.getGameId(),
 
                 game.getRound(),
 

@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.UUID;
 
 public record PrivateRoleResponse(
+        UUID gameId,
         Role role,
         Team team,
         boolean ready,

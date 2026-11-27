@@ -27,11 +27,13 @@ import type {
 
 interface Props {
   roomCode: string;
+  gameId: string;
   sessionToken: string;
 }
 
 export default function GameOverView({
   roomCode,
+  gameId,
   sessionToken,
 }: Props) {
   const { session, clearSession } = useRoom();
@@ -59,7 +61,7 @@ export default function GameOverView({
             sessionToken
           );
 
-        if (!active) return;
+        if (!active || data.gameId !== gameId) return;
 
         setResult(data);
         setError(null);
@@ -75,7 +77,7 @@ export default function GameOverView({
     return () => {
       active = false;
     };
-  }, [roomCode, sessionToken, refreshKey]);
+  }, [roomCode, sessionToken, gameId, refreshKey]);
 
   const winnerInfo: Record<
     Winner,

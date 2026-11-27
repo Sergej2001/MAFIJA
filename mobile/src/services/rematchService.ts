@@ -54,25 +54,6 @@ async function request(
 
 export const rematchService = {
 
-  async getGameId(
-    roomCode: string,
-    sessionToken: string
-  ): Promise<string> {
-
-    const game = await request(
-      roomCode,
-      sessionToken,
-      '',
-      'GET'
-    );
-
-    if (!game.gameId || game.phase !== 'GAME_OVER') {
-      throw new Error('Game is not finished');
-    }
-
-    return game.gameId;
-  },
-
   async resetGame(
     roomCode: string,
     sessionToken: string,

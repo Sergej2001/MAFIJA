@@ -11,15 +11,18 @@ public record RoomResponse(
         UUID id,
         String code,
         RoomStatus status,
+        UUID gameId,
         RoomSettings settings,
         List<PlayerResponse> players
 ) {
 
     public static RoomResponse from(Room room) {
+        var game = room.getGameState();
         return new RoomResponse(
                 room.getId(),
                 room.getCode(),
                 room.getStatus(),
+                game == null ? null : game.getGameId(),
                 room.getSettings(),
                 room.getPlayers()
                         .stream()

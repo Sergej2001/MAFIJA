@@ -22,6 +22,7 @@ export interface Room {
   id: string;
   code: string;
   status: RoomStatus;
+  gameId: string | null;
   settings: RoomSettings;
   players: Player[];
 }

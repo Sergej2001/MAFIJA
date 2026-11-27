@@ -7,6 +7,7 @@ import java.util.UUID;
 
 public record VoteResultResponse(
 
+        UUID gameId,
         int round,
 
         VoteOutcome outcome,

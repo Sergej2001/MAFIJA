@@ -21,12 +21,14 @@ import { roomService } from '../../services/roomService';
 
 interface Props {
   roomCode: string;
+  gameId: string;
   sessionToken: string;
   round: number;
 }
 
 export default function DiscussionView({
   roomCode,
+  gameId,
   sessionToken,
   round,
 }: Props) {
@@ -66,7 +68,7 @@ export default function DiscussionView({
     remainingSeconds,
     toggleDiscussionSkipVote,
     refresh,
-  } = useDayAction(roomCode, sessionToken);
+  } = useDayAction(roomCode, sessionToken, gameId);
 
   const [silencedPlayerId, setSilencedPlayerId] =
     useState<string | null>(null);
@@ -82,7 +84,7 @@ export default function DiscussionView({
             sessionToken
           );
 
-        if (active && result.round === round) {
+        if (active && result.gameId === gameId && result.round === round) {
           setSilencedPlayerId(
             result.silencedPlayer?.id ?? null
           );
@@ -98,7 +100,7 @@ export default function DiscussionView({
     return () => {
       active = false;
     };
-  }, [roomCode, sessionToken, round]);
+  }, [roomCode, sessionToken, gameId, round]);
 
   const players = session?.room.players ?? [];
 

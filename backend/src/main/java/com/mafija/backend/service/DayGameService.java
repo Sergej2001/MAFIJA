@@ -70,6 +70,8 @@ public class DayGameService {
             Player player =
                     authenticate(room, sessionToken);
 
+            GameSessionGuard.requireCurrentGame(room, request.gameId());
+
             dayPhaseService.confirmDayResults(
                     room,
                     player,
@@ -139,6 +141,8 @@ public class DayGameService {
 
             Player player =
                     authenticate(room, sessionToken);
+
+            GameSessionGuard.requireCurrentGame(room, request.gameId());
 
             DayVote vote;
 
@@ -249,6 +253,7 @@ public class DayGameService {
                     .toList();
 
             return new VoteResultResponse(
+                    game.getGameId(),
                     result.round(),
                     result.outcome(),
 
@@ -306,6 +311,7 @@ public class DayGameService {
                             .toList();
 
             return new GameResultResponse(
+                    game.getGameId(),
                     result.winner(),
                     result.round(),
                     winners

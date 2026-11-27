@@ -23,12 +23,14 @@ import type { VoteResult } from '../../types/day';
 
 interface Props {
   roomCode: string;
+  gameId: string;
   sessionToken: string;
   round: number;
 }
 
 export default function VoteResultsView({
   roomCode,
+  gameId,
   sessionToken,
   round,
 }: Props) {
@@ -41,7 +43,7 @@ export default function VoteResultsView({
     error,
     remainingSeconds,
     refresh,
-  } = useDayAction(roomCode, sessionToken);
+  } = useDayAction(roomCode, sessionToken, gameId);
 
   const [result, setResult] =
     useState<VoteResult | null>(null);
@@ -63,7 +65,7 @@ export default function VoteResultsView({
             sessionToken
           );
 
-        if (!active) return;
+        if (!active || data.gameId !== gameId) return;
 
         setResult(data);
         setResultError(null);
@@ -79,7 +81,7 @@ export default function VoteResultsView({
     return () => {
       active = false;
     };
-  }, [roomCode, sessionToken, refreshKey]);
+  }, [roomCode, sessionToken, gameId, refreshKey]);
 
   function retry() {
     setRefreshKey(previous => previous + 1);

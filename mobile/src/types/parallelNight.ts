@@ -18,6 +18,7 @@ export interface ParallelNightAction {
 }
 
 export interface ParallelNightState {
+  gameId: string;
 
   round: number;
 
@@ -37,6 +38,7 @@ export interface ParallelNightState {
 }
 
 export interface ParallelNightActionRequest {
+  gameId: string;
 
   actionType: ParallelNightActionType;
 

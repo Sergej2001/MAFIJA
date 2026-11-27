@@ -8,6 +8,8 @@ import java.util.UUID;
 public record DayVoteRequest(
 
         @NotNull
+        UUID gameId,
+        @NotNull
         @Min(1)
         Integer round,
 

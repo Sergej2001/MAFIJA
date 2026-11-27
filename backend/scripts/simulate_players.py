@@ -214,7 +214,7 @@ def process_night(game):
 
             continue
 
-        if state["round"] != round_number:
+        if state["gameId"] != game["gameId"] or state["round"] != round_number:
 
             continue
 
@@ -273,6 +273,8 @@ def process_night(game):
 
                 data={
 
+                    "gameId": game["gameId"],
+
                     "actionType":
                         action_type,
 
@@ -313,6 +315,7 @@ def process_day_results(game):
 
         if (
             state["phase"] != "DAY_RESULTS"
+            or state["gameId"] != game["gameId"]
             or state["round"] != round_number
         ):
 
@@ -345,6 +348,7 @@ def process_day_results(game):
             token=bot["token"],
 
             data={
+                "gameId": game["gameId"],
                 "round": round_number
             },
 
@@ -372,6 +376,7 @@ def process_voting(game):
 
         if (
             state["phase"] != "VOTING"
+            or state["gameId"] != game["gameId"]
             or state["round"] != round_number
         ):
 
@@ -418,6 +423,7 @@ def process_voting(game):
 
             data={
 
+                "gameId": game["gameId"],
                 "round": round_number,
 
                 "targetId": (
@@ -572,7 +578,7 @@ def wait_for_game_start():
 
         if room["status"] == "IN_PROGRESS":
 
-            return
+            return get_game()
 
         time.sleep(1)
 
@@ -581,7 +587,7 @@ def wait_for_game_start():
     )
 
 
-def confirm_bot_roles():
+def confirm_bot_roles(game_id):
 
     log("\nBots are confirming their roles...")
 
@@ -593,7 +599,8 @@ def confirm_bot_roles():
 
             method="POST",
 
-            token=bot["token"]
+            token=bot["token"],
+            data={"gameId": game_id}
         )
 
         log(
@@ -603,7 +610,7 @@ def confirm_bot_roles():
     log("\nConfirm your role on the phone.")
 
 
-def run_simulation():
+def run_simulation(game_id):
 
     previous_phase_key = None
 
@@ -617,6 +624,10 @@ def run_simulation():
     while time.monotonic() < deadline:
 
         game = get_game()
+
+        if game["gameId"] != game_id:
+            log("The room has moved on to a new game. Stopping simulation.")
+            return
 
         phase = game["phase"]
 
@@ -811,11 +822,11 @@ log("\nAll five simulated players joined.")
 
 try:
 
-    wait_for_game_start()
+    game = wait_for_game_start()
 
-    confirm_bot_roles()
+    confirm_bot_roles(game["gameId"])
 
-    run_simulation()
+    run_simulation(game["gameId"])
 
 except KeyboardInterrupt:
 

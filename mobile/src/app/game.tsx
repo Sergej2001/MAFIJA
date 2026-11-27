@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   View,
@@ -55,11 +55,8 @@ export default function GameScreen() {
   const [error, setError] =
     useState<string | null>(null);
 
-  const [confirming, setConfirming] =
-    useState(false);
-
-  const [confirmed, setConfirmed] =
-    useState(false);
+  const [confirmingGameId, setConfirmingGameId] =
+    useState<string | null>(null);
 
   const [refreshKey, setRefreshKey] =
     useState(0);
@@ -67,12 +64,22 @@ export default function GameScreen() {
   const room = session?.room;
 
   const sessionToken = session?.sessionToken;
+  const roomGameId = room?.gameId;
+  const currentGameId = useRef(roomGameId);
+
+  useEffect(() => {
+    currentGameId.current = roomGameId;
+    return () => {
+      currentGameId.current = undefined;
+    };
+  }, [roomGameId, sessionToken]);
 
   useEffect(() => {
     if (!room || !sessionToken) return;
 
     const code = room.code;
     const token = sessionToken;
+    const expectedGameId = room.gameId;
 
     let active = true;
 
@@ -94,7 +101,11 @@ export default function GameScreen() {
             ),
           ]);
 
-        if (!active) return;
+        if (
+          !active ||
+          gameData.gameId !== expectedGameId ||
+          gameData.gameId !== roleData.gameId
+        ) return;
 
         setGame(gameData);
         setPrivateRole(roleData);
@@ -143,27 +154,37 @@ export default function GameScreen() {
     return <Redirect href="/lobby" />;
   }
 
+  const confirming = game !== null && confirmingGameId === game.gameId;
+
   async function confirmRole() {
-    if (!session || confirming || confirmed) {
+    if (
+      !session ||
+      !game ||
+      session.room.gameId !== game.gameId ||
+      confirming ||
+      privateRole?.ready
+    ) {
       return;
     }
 
-    setConfirming(true);
+    const gameId = game.gameId;
+    setConfirmingGameId(gameId);
 
     try {
-      const updatedGame =
-        await roomService.confirmRole(
-          session.room.code,
-          session.sessionToken
-        );
+      await roomService.confirmRole(
+        session.room.code,
+        session.sessionToken,
+        gameId
+      );
 
-      setGame(updatedGame);
-      setConfirmed(true);
+      if (currentGameId.current !== gameId) return;
 
       setRefreshKey(
         previous => previous + 1
       );
     } catch (error) {
+      if (currentGameId.current !== gameId) return;
+
       Alert.alert(
         t.network.error,
         getApiErrorMessage(
@@ -172,11 +193,11 @@ export default function GameScreen() {
         )
       );
     } finally {
-      setConfirming(false);
+      setConfirmingGameId(current => current === gameId ? null : current);
     }
   }
 
-  if (!game || !privateRole) {
+  if (!game || game.gameId !== session.room.gameId || !privateRole) {
     return (
       <SafeAreaView style={styles.container}>
 
@@ -247,7 +268,7 @@ export default function GameScreen() {
     );
 
   const isReady =
-    confirmed || privateRole.ready;
+    privateRole.ready;
 
   const readyProgress =
     game.totalPlayerCount > 0
@@ -265,12 +286,13 @@ export default function GameScreen() {
     game.phase === 'VOTE_RESULTS';
 
   const phaseKey =
-    `${session.room.code}-${session.playerId}-${game.round}-${game.phase}`;
+    `${session.room.code}-${session.playerId}-${game.gameId}-${game.round}-${game.phase}`;
 
   const phaseProps = {
     roomCode: session.room.code,
     sessionToken: session.sessionToken,
     round: game.round,
+    gameId: game.gameId,
   };
 
   function renderPhase() {
@@ -288,6 +310,7 @@ export default function GameScreen() {
         return (
           <DayResultsView
             key={phaseKey}
+            gameId={phaseProps.gameId}
             roomCode={phaseProps.roomCode}
             sessionToken={phaseProps.sessionToken}
             role={privateRole!.role}
@@ -322,6 +345,7 @@ export default function GameScreen() {
         return (
           <GameOverView
             key={phaseKey}
+            gameId={phaseProps.gameId}
             roomCode={phaseProps.roomCode}
             sessionToken={phaseProps.sessionToken}
           />

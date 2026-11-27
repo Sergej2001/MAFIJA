@@ -14,7 +14,8 @@ import type {
 
 export function useDayAction(
   roomCode: string,
-  sessionToken: string
+  sessionToken: string,
+  gameId: string
 ) {
 
   const [state, setState] =
@@ -60,7 +61,7 @@ export function useDayAction(
       invalidateRequests();
     };
 
-  }, [roomCode, sessionToken]);
+  }, [roomCode, sessionToken, gameId]);
 
   useEffect(() => {
 
@@ -94,7 +95,8 @@ export function useDayAction(
 
           if (
             !active ||
-            version !== requestVersion.current
+            version !== requestVersion.current ||
+            data.gameId !== gameId
           ) {
 
             return;
@@ -153,6 +155,7 @@ export function useDayAction(
   }, [
     roomCode,
     sessionToken,
+    gameId,
     refreshKey,
   ]);
 
@@ -211,7 +214,8 @@ export function useDayAction(
 
       if (
         !mountedRef.current ||
-        version !== requestVersion.current
+        version !== requestVersion.current ||
+        data.gameId !== gameId
       ) {
 
         return;
@@ -276,7 +280,7 @@ export function useDayAction(
       dayService.confirmDayResults(
         roomCode,
         sessionToken,
-        { round }
+        { gameId, round }
       )
     );
   }
@@ -294,8 +298,6 @@ export function useDayAction(
 
       return;
     }
-
-    const gameId = state.gameId;
 
     const round = state.round;
 
@@ -355,6 +357,7 @@ export function useDayAction(
         roomCode,
         sessionToken,
         {
+          gameId,
           round,
           targetId,
           skip,

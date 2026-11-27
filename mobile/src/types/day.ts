@@ -61,6 +61,7 @@ export interface DayActionState {
 }
 
 export interface ConfirmDayRequest {
+  gameId: string;
 
   round: number;
 }
@@ -75,6 +76,7 @@ export interface DiscussionSkipRequest {
 }
 
 export interface DayVoteRequest {
+  gameId: string;
 
   round: number;
 
@@ -93,6 +95,7 @@ export interface CandidateResult {
 }
 
 export interface VoteResult {
+  gameId: string;
 
   round: number;
 
@@ -110,6 +113,7 @@ export interface VoteResult {
 }
 
 export interface GameResult {
+  gameId: string;
 
   winner: Winner;
 

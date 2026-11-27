@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import {
@@ -18,6 +18,13 @@ export function useRoomWebSocket() {
 
   const roomCode = session?.room.code;
   const playerId = session?.playerId;
+  const sessionToken = session?.sessionToken;
+  const gameId = session?.room.gameId;
+  const latestGameId = useRef(gameId);
+
+  useEffect(() => {
+    latestGameId.current = gameId;
+  }, [gameId]);
 
   const [connectionError, setConnectionError] =
     useState(false);
@@ -26,7 +33,7 @@ export function useRoomWebSocket() {
     useState(false);
 
   useEffect(() => {
-    if (!roomCode || !playerId) return;
+    if (!roomCode || !playerId || !sessionToken) return;
 
     const code = roomCode;
 
@@ -49,6 +56,7 @@ export function useRoomWebSocket() {
       }
 
       refreshing = true;
+      const requestedGameId = latestGameId.current;
 
       try {
         const room =
@@ -62,10 +70,17 @@ export function useRoomWebSocket() {
           if (
             !current ||
             current.room.code !== code ||
-            current.playerId !== playerId
+            current.playerId !== playerId ||
+            current.sessionToken !== sessionToken
           ) {
             return current;
           }
+
+          // A start or reset may have updated the room during this request.
+          if (
+            current.room.gameId !== requestedGameId &&
+            current.room.gameId !== room.gameId
+          ) return current;
 
           const playerExists = room.players.some(
             (player) => player.id === playerId
@@ -95,7 +110,9 @@ export function useRoomWebSocket() {
         ) {
           setSession((current) =>
             current?.room.code === code &&
-            current.playerId === playerId
+            current.playerId === playerId &&
+            current.sessionToken === sessionToken &&
+            current.room.gameId === requestedGameId
               ? null
               : current
           );
@@ -215,7 +232,7 @@ export function useRoomWebSocket() {
         socket.close();
       }
     };
-  }, [roomCode, playerId, setSession]);
+  }, [roomCode, playerId, sessionToken, setSession]);
 
   return {
     connected,

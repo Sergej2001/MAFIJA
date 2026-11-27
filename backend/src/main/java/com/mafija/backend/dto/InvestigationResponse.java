@@ -4,6 +4,7 @@ import java.util.UUID;
 
 public record InvestigationResponse(
 
+        UUID gameId,
         int round,
 
         UUID targetId,

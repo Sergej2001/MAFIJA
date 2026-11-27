@@ -25,16 +25,18 @@ import GameOverResultView from './GameOverResultView';
 interface Props {
 
   roomCode: string;
+  gameId: string;
 
   sessionToken: string;
 }
 
 export default function GameOverView({
   roomCode,
+  gameId,
   sessionToken,
 }: Props) {
 
-  const { session, updateRoom } = useRoom();
+  const { session, setSession } = useRoom();
 
   const { language } = useLanguage();
 
@@ -67,12 +69,6 @@ export default function GameOverView({
 
     try {
 
-      const gameId =
-        await rematchService.getGameId(
-          roomCode,
-          sessionToken
-        );
-
       const room =
         await rematchService.resetGame(
           roomCode,
@@ -80,7 +76,15 @@ export default function GameOverView({
           gameId
         );
 
-      updateRoom(room);
+      setSession(current => {
+        if (
+          current?.sessionToken !== sessionToken ||
+          current.room.code !== roomCode ||
+          current.room.gameId !== gameId
+        ) return current;
+
+        return { ...current, room };
+      });
 
     } catch (error) {
 
@@ -162,6 +166,7 @@ export default function GameOverView({
       </View>
 
       <GameOverResultView
+        gameId={gameId}
 
         roomCode={roomCode}
 

@@ -127,6 +127,7 @@ public class NightGameService {
             );
 
             return new NightResultResponse(
+                    game.getGameId(),
                     result.round(),
                     eliminated,
                     silenced == null
@@ -192,6 +193,7 @@ public class NightGameService {
             }
 
             return new InvestigationResponse(
+                    game.getGameId(),
                     result.round(),
                     target.getId(),
                     target.getNickname(),

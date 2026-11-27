@@ -14,11 +14,14 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class DayGameServiceTest {
+
+    private static final UUID GAME_ID = UUID.randomUUID();
 
     private static final String CODE = "123456";
 
@@ -81,6 +84,8 @@ class DayGameServiceTest {
                 .thenReturn(
                         Optional.of(room)
                 );
+
+        when(game.getGameId()).thenReturn(GAME_ID);
 
         when(room.getGameState())
                 .thenReturn(game);
@@ -269,7 +274,7 @@ class DayGameServiceTest {
 
                 doctor.getSessionToken(),
 
-                new ConfirmDayRequest(1)
+                new ConfirmDayRequest(GAME_ID, 1)
         );
 
         verify(phaseService)
@@ -483,6 +488,7 @@ class DayGameServiceTest {
                 doctor.getSessionToken(),
 
                 new DayVoteRequest(
+                        GAME_ID,
                         1,
                         mafia.getId(),
                         false
@@ -512,6 +518,7 @@ class DayGameServiceTest {
                 doctor.getSessionToken(),
 
                 new DayVoteRequest(
+                        GAME_ID,
                         1,
                         null,
                         true
@@ -540,6 +547,7 @@ class DayGameServiceTest {
                         doctor.getSessionToken(),
 
                         new DayVoteRequest(
+                                GAME_ID,
                                 1,
                                 mafia.getId(),
                                 true
@@ -568,6 +576,7 @@ class DayGameServiceTest {
                         doctor.getSessionToken(),
 
                         new DayVoteRequest(
+                                GAME_ID,
                                 1,
                                 null,
                                 false

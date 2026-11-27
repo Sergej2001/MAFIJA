@@ -10,6 +10,8 @@ import java.util.UUID;
 public record ParallelNightActionRequest(
 
         @NotNull
+        UUID gameId,
+        @NotNull
         ParallelNightActionType actionType,
 
         @NotNull

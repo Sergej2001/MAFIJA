@@ -23,6 +23,7 @@ export type GamePhase =
   | 'GAME_OVER';
 
 export interface GameState {
+  gameId: string;
   phase: GamePhase;
   round: number;
   readyPlayerCount: number;
@@ -30,6 +31,7 @@ export interface GameState {
 }
 
 export interface PrivateRole {
+  gameId: string;
   role: Role;
   team: Team;
   ready: boolean;

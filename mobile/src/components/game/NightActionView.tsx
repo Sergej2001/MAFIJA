@@ -42,6 +42,7 @@ import type {
 
 interface Props {
   roomCode: string;
+  gameId: string;
   sessionToken: string;
   round: number;
 }
@@ -483,6 +484,7 @@ function NightChoices({
 
 export default function NightActionView({
   roomCode,
+  gameId,
   sessionToken,
   round,
 }: Props) {
@@ -502,7 +504,8 @@ export default function NightActionView({
     refresh,
   } = useParallelNight(
     roomCode,
-    sessionToken
+    sessionToken,
+    gameId
   );
 
   const disabled =

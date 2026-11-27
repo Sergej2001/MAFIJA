@@ -381,6 +381,21 @@ After both changes, all 410 backend tests passed, along with TypeScript,
 ESLint, and git diff --check. Practical multiplayer testing for these
 two changes and discussion skipping has yet to be performed.
 
+## Implemented: Game session protection
+
+Role confirmation, parallel night actions, morning confirmation, and
+elimination voting require the current gameId. Missing or malformed
+identifiers return HTTP 400. Requests carrying a previous game's ID
+return HTTP 409 even if the phase and round match. Discussion skipping
+and rematch reset retain their existing gameId checks.
+
+The mobile client ties game state and results to the current gameId.
+The active Python simulator sends the ID of the game it is simulating.
+
+All 414 backend tests passed, along with TypeScript and ESLint.
+Practical rematch testing on phones and a simulator run against the
+live API are still pending.
+
 ## Next priority: Integration testing
 
 - Update the Python simulator.
@@ -401,7 +416,7 @@ two changes and discussion skipping has yet to be performed.
 - Backend restart removes current games.
 - Role reveal can wait indefinitely for a player.
 - Morning confirmation can wait indefinitely.
-- Older APIs may not validate gameId.
+- Legacy simulation scripts may use request formats from before gameId was required.
 - Some older night classes remain in the project.
 - Python simulation scripts need maintenance.
 - Full reconnect behavior needs practical testing.

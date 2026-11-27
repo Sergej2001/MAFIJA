@@ -387,22 +387,11 @@ export function useDayAction(
     );
   }
 
-  const minutes =
-    Math.floor(remainingSeconds / 60);
-
-  const seconds =
-    remainingSeconds % 60;
-
-  const formattedTime =
-    `${String(minutes).padStart(2, '0')}:` +
-    `${String(seconds).padStart(2, '0')}`;
-
   return {
     state,
     error,
     submitting,
     remainingSeconds,
-    formattedTime,
     confirmResults,
     toggleDiscussionSkipVote,
     submitVote,

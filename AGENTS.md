@@ -129,10 +129,6 @@ the per-game limit in seconds (default 420). The seed controls bot choices.
 Role assignment remains random on the server. The HTTP simulator preserves
 production phase durations and leaves the interactive script available.
 
-The legacy scripts test_full_game.py and test_night.py omit gameId on
-some game mutations. For example, their POST /game/ready requests
-currently return HTTP 400. Use simulate_full_game.py for the current API.
-
 ## Existing functionality
 
 - Create and join rooms using six-digit codes.
@@ -287,11 +283,6 @@ Town wins when no mafia members remain.
 Preserve the implemented rules and their tests.
 
 ## Implemented: Majority voting to skip discussion
-
-Branch expected:
-feature/discussion-skip
-
-Verify branch and commit status locally.
 
 Rules:
 
@@ -465,6 +456,17 @@ Two runs at seed 20261127 completed 12/12 games each on a separate
 loopback backend. All 426 backend tests and three frontend tests passed,
 along with TypeScript, ESLint, Python syntax and git diff --check.
 
+## Implemented: Low-risk code cleanup
+
+Removed the unused mobile sequential-night client, starter-template
+components and assets, unused translations and helpers, and obsolete
+simulation utilities. The active parallel-night client, both supported
+simulators, and the assets referenced by app.json are retained.
+
+All 426 backend tests and three frontend tests passed. TypeScript,
+ESLint, Python syntax and git diff --check passed. Expo export
+completed for iOS, Android and web.
+
 ## Next priority: Multiplayer device testing
 
 - Test app restart and background/foreground transitions on iPhone and Android.
@@ -476,7 +478,6 @@ along with TypeScript, ESLint, Python syntax and git diff --check.
 
 - Rooms are currently stored in memory.
 - Backend restart removes current games.
-- Legacy simulation scripts may use request formats from before gameId was required.
 - Some older night classes remain in the project.
 - Full reconnect behavior needs practical testing.
 - LAN development is not production hosting.

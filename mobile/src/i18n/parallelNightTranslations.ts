@@ -43,7 +43,6 @@ export const parallelNightTranslations = {
     noTargets:
       'Trenutno nema dostupnih igrača.',
 
-    selected: 'Izabrano',
 
     loading: 'Učitavanje...',
 
@@ -131,7 +130,6 @@ export const parallelNightTranslations = {
     noTargets:
       'No players are currently available.',
 
-    selected: 'Selected',
 
     loading: 'Loading...',
 

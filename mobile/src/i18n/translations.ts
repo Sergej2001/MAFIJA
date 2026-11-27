@@ -84,7 +84,6 @@ export const translations = {
       leaving: 'Napuštanje sobe...',
       share: 'Podeli kod',
 
-      connectionLost: 'Veza sa serverom je prekinuta.',
       discussion: 'Vreme diskusije',
       gameMode: 'Režim igre',
     },
@@ -184,7 +183,6 @@ export const translations = {
       leaving: 'Leaving room...',
       share: 'Share code',
 
-      connectionLost: 'Connection to the server was lost.',
       discussion: 'Discussion time',
       gameMode: 'Game mode',
     },

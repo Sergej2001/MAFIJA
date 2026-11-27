@@ -16,12 +16,7 @@ export const gameTranslations = {
       'Igra počinje kada svi potvrde svoju ulogu.',
     teammates: 'Tvoji saveznici',
     partner: 'Tvoj partner',
-    night: 'Noć',
-    citySleeps: 'Grad je zaspao...',
-    nightDescription:
-      'Sačekaj početak noćnih akcija.',
     loading: 'Učitavanje partije...',
-    retry: 'Pokušaj ponovo',
 
     teams: {
       MAFIA: 'Tim mafije',
@@ -105,12 +100,7 @@ export const gameTranslations = {
       'The game begins when everyone confirms their role.',
     teammates: 'Your teammates',
     partner: 'Your partner',
-    night: 'Night',
-    citySleeps: 'The city has fallen asleep...',
-    nightDescription:
-      'Wait for the night actions to begin.',
     loading: 'Loading game...',
-    retry: 'Try again',
 
     teams: {
       MAFIA: 'Mafia team',

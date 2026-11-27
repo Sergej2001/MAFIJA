@@ -23,10 +23,6 @@ public class RoomRepository {
         return Optional.ofNullable(rooms.get(code));
     }
 
-    public boolean existsByCode(String code) {
-        return rooms.containsKey(code);
-    }
-
     public void deleteByCode(String code) {
         rooms.remove(code);
     }

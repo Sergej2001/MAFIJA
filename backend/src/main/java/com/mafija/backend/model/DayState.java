@@ -79,11 +79,6 @@ public class DayState {
                 !clock.instant().isBefore(deadline);
     }
 
-    public synchronized Set<UUID> getConfirmedPlayers() {
-
-        return Set.copyOf(confirmedPlayers);
-    }
-
     public synchronized int getConfirmedPlayerCount() {
 
         return confirmedPlayers.size();

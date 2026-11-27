@@ -16,8 +16,6 @@ import type {
 } from '../types/game';
 
 import type {
-  NightActionState,
-  NightActionRequest,
   NightResult,
   InvestigationResult,
 } from '../types/night';
@@ -166,39 +164,6 @@ export const roomService = {
         headers: {
           'X-Session-Token': sessionToken,
         },
-      }
-    );
-  },
-
-  getNightAction(
-    code: string,
-    sessionToken: string
-  ) {
-
-    return request<NightActionState>(
-      `/rooms/${code}/game/night`,
-      {
-        headers: {
-          'X-Session-Token': sessionToken,
-        },
-      }
-    );
-  },
-
-  submitNightAction(
-    code: string,
-    sessionToken: string,
-    data: NightActionRequest
-  ) {
-
-    return request<NightActionState>(
-      `/rooms/${code}/game/night/action`,
-      {
-        method: 'POST',
-        headers: {
-          'X-Session-Token': sessionToken,
-        },
-        body: JSON.stringify(data),
       }
     );
   },

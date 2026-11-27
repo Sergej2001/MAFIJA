@@ -1,7 +1,6 @@
 package com.mafija.backend.model;
 
 import java.time.Clock;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -13,7 +12,6 @@ public class Room {
     private final String code;
     private RoomSettings settings;
     private final List<Player> players;
-    private final Instant createdAt;
 
     private GameState gameState;
     private RoomStatus status;
@@ -35,7 +33,6 @@ public class Room {
         this.code = code;
         this.settings = settings;
         this.players = new ArrayList<>();
-        this.createdAt = Instant.now();
         this.status = RoomStatus.WAITING;
 
         this.players.add(host);
@@ -57,18 +54,8 @@ public class Room {
         return List.copyOf(players);
     }
 
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
     public synchronized RoomStatus getStatus() {
         return status;
-    }
-
-    public synchronized void setStatus(
-            RoomStatus status
-    ) {
-        this.status = status;
     }
 
     public synchronized boolean isFull() {

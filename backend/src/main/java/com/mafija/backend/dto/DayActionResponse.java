@@ -57,7 +57,10 @@ public record DayActionResponse(
         Boolean nightAbilityBlocked,
 
         @JsonInclude(JsonInclude.Include.NON_NULL)
-        Boolean shieldSpentTonight
+        Boolean shieldSpentTonight,
+
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        Boolean executionerBecameJester
 
 ) {
 }

@@ -48,6 +48,8 @@ public class ParallelNightRulesService {
                     ParallelNightActionType.PROTECT
             );
 
+            case EXECUTIONER -> List.of();
+
             case CIVILIAN, MAYOR, JESTER -> List.of(
                     ParallelNightActionType.SUSPICION
             );

@@ -52,6 +52,8 @@ export const parallelNightTranslations = {
 
     skipSheriffAttack: 'Preskoči napad',
 
+    noActions: 'Trenutno nemaš noćnih akcija. Sačekaj jutro.',
+
     actions: {
       SHERIFF_ATTACK: {
         title: 'Izaberi metu Šerifa',
@@ -184,6 +186,8 @@ export const parallelNightTranslations = {
     lockedChoice: 'Your selection is locked during the mafia runoff.',
 
     skipSheriffAttack: 'Skip attack',
+
+    noActions: 'You have no night actions right now. Wait for morning.',
 
     actions: {
       SHERIFF_ATTACK: {

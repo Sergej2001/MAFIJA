@@ -1,6 +1,6 @@
 import type { DayActionState } from '../types/day';
 
-type Notice = 'nightAbilityBlocked' | 'shieldSpentTonight';
+type Notice = 'nightAbilityBlocked' | 'shieldSpentTonight' | 'executionerBecameJester';
 type MorningState = Pick<DayActionState, 'gameId' | 'round' | 'phase' | Notice>;
 
 export function canShowNightAbilityNotice(

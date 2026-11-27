@@ -19,7 +19,8 @@ public enum Role {
     MAYOR(Team.TOWN),
 
     JESTER(Team.NEUTRAL),
-    SERIAL_KILLER(Team.NEUTRAL);
+    SERIAL_KILLER(Team.NEUTRAL),
+    EXECUTIONER(Team.NEUTRAL);
 
     private final Team team;
 

@@ -27,7 +27,14 @@ export const gameTranslations = {
     shieldAvailable: 'Lični štit je dostupan.',
     shieldSpent: 'Lični štit je potrošen.',
 
+    executionerTarget: 'Tvoja tajna meta',
+
     roles: {
+      EXECUTIONER: {
+        name: 'Dželat',
+        description: 'Pobeđuješ ako tvoja tajna meta bude eliminisana dnevnim glasanjem dok si živ. Ako meta umre noću dok si živ, postaješ Luda.',
+        icon: '⚔️',
+      },
       SHERIFF: {
         name: 'Šerif',
         description: 'Možeš pokušati napad svake noći. Ako meta nije u mafiji, umireš. Možeš preskočiti napad.',
@@ -165,7 +172,14 @@ export const gameTranslations = {
     shieldAvailable: 'Your personal shield is available.',
     shieldSpent: 'Your personal shield has been spent.',
 
+    executionerTarget: 'Your secret target',
+
     roles: {
+      EXECUTIONER: {
+        name: 'Executioner',
+        description: 'Win if your secret target is eliminated by the daytime vote while you are alive. If your target dies at night while you are alive, you become the Jester.',
+        icon: '⚔️',
+      },
       SHERIFF: {
         name: 'Sheriff',
         description: 'You can attempt an attack each night. If the target is outside the mafia, you die. You can skip the attack.',

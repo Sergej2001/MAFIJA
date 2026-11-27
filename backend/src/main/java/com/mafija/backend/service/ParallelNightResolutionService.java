@@ -36,7 +36,7 @@ public class ParallelNightResolutionService {
                     })
                     .toList();
 
-            game.updateSilencerRole(players);
+            RoleTransitions.afterEliminations(game, players, eliminated);
             NightResult result = new NightResult(game.getRound(), eliminatedPlayers,
                     silenced != null && !eliminated.contains(silenced) ? silenced : null);
             game.completeParallelNight(result, intelligence.investigation(),

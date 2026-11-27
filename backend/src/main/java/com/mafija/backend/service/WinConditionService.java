@@ -57,6 +57,17 @@ public class WinConditionService {
                 .filter(Player::isAlive)
                 .toList();
 
+        if (votedOutPlayerId != null && players.stream().anyMatch(
+                player -> player.getId().equals(votedOutPlayerId) && !player.isAlive())) {
+            Optional<Player> executioner = alivePlayers.stream()
+                    .filter(player -> votedOutPlayerId.equals(game.getExecutionerTarget(player.getId())))
+                    .findFirst();
+            if (executioner.isPresent()) {
+                return Optional.of(new GameResult(Winner.EXECUTIONER, game.getRound(),
+                        List.of(executioner.get().getId())));
+            }
+        }
+
         if (alivePlayers.isEmpty()) {
 
             return Optional.of(

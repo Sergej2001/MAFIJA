@@ -42,9 +42,9 @@ Javni podaci o sobi sadrže status igrača, dok privatni snimak sesije daje sops
 ## Status implementacije v0.2.0-alpha
 
 Backend i mobilni klijent podržavaju **Čistača, Falsifikatora, Doušnika,
-Novinara, Hipnotizera, Tamničara, Šerifa i Serijskog ubicu** u kontrolisanim
+Novinara, Hipnotizera, Tamničara, Šerifa, Serijskog ubicu i Dželata** u kontrolisanim
 testnim postavkama. Automatska raspodela u CLASSIC i EXTENDED i dalje koristi
-originalnih osam uloga. Dželat, Sveštenik, Mimic i režim CUSTOM su planirani.
+originalnih osam uloga. Sveštenik, Mimic i režim CUSTOM su planirani.
 
 U postavci sa novim ulogama dodatni krug mafijaškog glasanja čuva i
 zaključava ostale odluke. Kurvin partner može biti bilo koji drugi član
@@ -89,6 +89,13 @@ kojoj je štit potrošen, uključujući povratak u tu jutarnju fazu.
 Poruka ne navodi izvor, vrstu ni broj napada. Ako Tamničar ili Doktor
 zaustave napad i štit ostane dostupan, obaveštenje se ne prikazuje.
 Javni API i WebSocket ne prenose stanje štita ili obaveštenje.
+
+Dželat dobija tajnu metu iz grada pre otkrivanja uloga. Samo njegova
+autentifikovana sesija dobija ID mete. Noćna smrt mete menja ulogu u
+Ludu tek pošto su obrađene sve eliminacije i samo ako Dželat preživi.
+Jutarnja poruka o transformaciji vezana je za njegovu sesiju, partiju
+i rundu. Na kraju partije javno se prikazuju početna i konačna uloga
+svakog igrača, uz očuvanu privatnost tajnih meta i nalaza.
 
 ## Usvojena pravila proširenja na 19 uloga (v0.2.0-alpha)
 

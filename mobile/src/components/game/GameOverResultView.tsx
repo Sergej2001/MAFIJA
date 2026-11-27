@@ -15,6 +15,7 @@ import { AppButton } from '../ui/AppButton';
 import { useRoom } from '../../stores/RoomContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 
+import { gameTranslations } from '../../i18n/gameTranslations';
 import { dayTranslations } from '../../i18n/dayTranslations';
 
 import { dayService } from '../../services/dayService';
@@ -113,6 +114,13 @@ export default function GameOverView({
       title: d.serialKillerWins,
       description: d.serialKillerWinsDescription,
       icon: '🗡️',
+      color: Colors.neutral,
+    },
+
+    EXECUTIONER: {
+      title: d.executionerWins,
+      description: d.executionerWinsDescription,
+      icon: '⚔️',
       color: Colors.neutral,
     },
 
@@ -229,6 +237,22 @@ export default function GameOverView({
                   </Text>
                 </View>
               ))}
+            </View>
+          )}
+
+          {result.playerRoles?.length > 0 && (
+            <View style={styles.card}>
+              <Text style={styles.heading}>{d.playerRoles}</Text>
+              {result.playerRoles.map(player => {
+                const roles = gameTranslations[language].roles;
+                return (
+                  <View key={player.id}>
+                    <Text style={styles.playerName}>{player.nickname}</Text>
+                    <Text style={styles.description}>{d.initialRole} · {roles[player.initialRole].name}</Text>
+                    <Text style={styles.description}>{d.finalRole} · {roles[player.finalRole].name}</Text>
+                  </View>
+                );
+              })}
             </View>
           )}
 

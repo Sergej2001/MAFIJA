@@ -318,7 +318,7 @@ public class DayPhaseService {
 
             eliminatedPlayer.setAlive(false);
 
-            game.updateSilencerRole(players);
+            RoleTransitions.afterEliminations(game, players, Set.of());
         }
 
         game.completeVoting(result);

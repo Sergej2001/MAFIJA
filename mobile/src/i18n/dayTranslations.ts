@@ -117,6 +117,12 @@ export const dayTranslations = {
     serialKillerWins: 'SERIJSKI UBICA POBEĐUJE!',
     serialKillerWinsDescription: 'Serijski ubica je ostao poslednji živ.',
 
+    executionerWins: 'DŽELAT POBEĐUJE!',
+    executionerWinsDescription: 'Dželatova meta je eliminisana dnevnim glasanjem.',
+    playerRoles: 'Uloge igrača',
+    initialRole: 'Početna uloga',
+    finalRole: 'Konačna uloga',
+
     draw: 'NEREŠENO!',
 
     drawDescription:
@@ -269,6 +275,12 @@ export const dayTranslations = {
 
     serialKillerWins: 'SERIAL KILLER WINS!',
     serialKillerWinsDescription: 'The Serial Killer was the last player alive.',
+
+    executionerWins: 'EXECUTIONER WINS!',
+    executionerWinsDescription: 'The Executioner’s target was eliminated by the daytime vote.',
+    playerRoles: 'Player roles',
+    initialRole: 'Initial role',
+    finalRole: 'Final role',
 
     draw: 'DRAW!',
 

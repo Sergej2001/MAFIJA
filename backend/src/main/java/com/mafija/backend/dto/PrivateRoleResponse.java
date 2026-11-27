@@ -14,6 +14,7 @@ public record PrivateRoleResponse(
         boolean ready,
         List<UUID> mafiaTeammateIds,
         UUID partnerId,
-        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean shieldAvailable
+        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean shieldAvailable,
+        @JsonInclude(JsonInclude.Include.NON_NULL) UUID executionerTargetId
 ) {
 }

@@ -35,6 +35,11 @@ final class LocalRoleAssignment extends RoleAssignmentService {
 
     @Override
     public List<Role> generateRoles(Room room) {
+        return assignmentFor(room).roles();
+    }
+
+    @Override
+    public Assignment assignmentFor(Room room) {
         Path file = directory.resolve(room.getId() + ".json");
         try {
             if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) || !isPrivate(file, "rw-------")
@@ -52,7 +57,13 @@ final class LocalRoleAssignment extends RoleAssignmentService {
 
             List<Role> roles = players.stream().map(player -> fixture.roles().get(player.getId())).toList();
             validate(roles);
-            return roles;
+            UUID target = fixture.executionerTargetId();
+            if (target != null && (!roles.contains(Role.EXECUTIONER)
+                    || !fixture.roles().containsKey(target)
+                    || fixture.roles().get(target).getTeam() != Team.TOWN)) {
+                throw new IllegalArgumentException("Invalid executioner target");
+            }
+            return new Assignment(roles, target);
         } catch (IOException | IllegalArgumentException | tools.jackson.core.JacksonException error) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Prepare a valid local role-testing fixture before starting this room");
@@ -82,5 +93,9 @@ final class LocalRoleAssignment extends RoleAssignmentService {
                 .equals(PosixFilePermissions.fromString(permissions));
     }
 
-    public record Fixture(UUID roomId, UUID hostId, Map<UUID, Role> roles) {}
+    public record Fixture(UUID roomId, UUID hostId, Map<UUID, Role> roles, UUID executionerTargetId) {
+        public Fixture(UUID roomId, UUID hostId, Map<UUID, Role> roles) {
+            this(roomId, hostId, roles, null);
+        }
+    }
 }

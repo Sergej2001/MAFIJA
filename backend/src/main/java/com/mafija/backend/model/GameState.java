@@ -27,6 +27,11 @@ public class GameState {
     private int round;
 
     private final Map<UUID, Role> playerRoles;
+    private final Map<UUID, Role> initialRoles;
+
+    private final UUID executionerId;
+    private UUID executionerTargetId;
+    private int executionerTransformationRound;
 
     private final Set<UUID> readyPlayers;
 
@@ -60,6 +65,10 @@ public class GameState {
     }
 
     public GameState(List<Player> players, List<Role> roles, Clock clock) {
+        this(players, roles, clock, null);
+    }
+
+    public GameState(List<Player> players, List<Role> roles, Clock clock, UUID fixedExecutionerTarget) {
         this.clock = Objects.requireNonNull(clock);
         this.roleRevealDeadline = clock.instant().plusSeconds(ROLE_REVEAL_DURATION_SECONDS);
 
@@ -86,13 +95,57 @@ public class GameState {
             );
         }
 
+        this.initialRoles = Map.copyOf(playerRoles);
+        this.executionerId = playerRoles.entrySet().stream()
+                .filter(entry -> entry.getValue() == Role.EXECUTIONER)
+                .map(Map.Entry::getKey).findFirst().orElse(null);
+        this.executionerTargetId = assignExecutionerTarget(fixedExecutionerTarget);
+
         this.lockNonMafiaActionsDuringRunoff = roles.stream().anyMatch(role ->
                 role == Role.CLEANER || role == Role.FRAMER || role == Role.INFORMANT
                         || role == Role.JOURNALIST || role == Role.HYPNOTIST || role == Role.JAILOR
-                        || role == Role.SHERIFF || role == Role.SERIAL_KILLER);
+                        || role == Role.SHERIFF || role == Role.SERIAL_KILLER || role == Role.EXECUTIONER);
 
         this.silencerPartnerId =
                 assignSilencerPartner();
+    }
+
+    private UUID assignExecutionerTarget(UUID fixedTarget) {
+        if (executionerId == null && fixedTarget == null) return null;
+        var candidates = playerRoles.entrySet().stream()
+                .filter(entry -> entry.getValue().getTeam() == Team.TOWN)
+                .map(Map.Entry::getKey).toList();
+        if (executionerId == null || candidates.isEmpty()
+                || (fixedTarget != null && !candidates.contains(fixedTarget))) {
+            throw new IllegalArgumentException("Executioner requires a town target");
+        }
+        return fixedTarget != null ? fixedTarget : candidates.get(new SecureRandom().nextInt(candidates.size()));
+    }
+
+    public Role getInitialRole(UUID playerId) {
+        return initialRoles.get(playerId);
+    }
+
+    public synchronized UUID getExecutionerTarget(UUID ownerId) {
+        return ownerId.equals(executionerId) && playerRoles.get(ownerId) == Role.EXECUTIONER
+                ? executionerTargetId : null;
+    }
+
+    public synchronized boolean executionerTransformedThisRound(UUID ownerId) {
+        return ownerId.equals(executionerId) && executionerTransformationRound == round;
+    }
+
+    public synchronized void updateExecutionerObjective(List<Player> players, Set<UUID> nightDeaths) {
+        if (executionerTargetId == null) return;
+
+        boolean ownerAlive = players.stream().anyMatch(player -> player.getId().equals(executionerId) && player.isAlive());
+        if (!ownerAlive) {
+            executionerTargetId = null;
+        } else if (nightDeaths.contains(executionerTargetId)) {
+            playerRoles.put(executionerId, Role.JESTER);
+            executionerTargetId = null;
+            executionerTransformationRound = round;
+        }
     }
 
     public UUID getGameId() {

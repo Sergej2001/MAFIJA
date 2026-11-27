@@ -17,10 +17,9 @@ with generally positive feedback.
 See [GAME_RULES.md](GAME_RULES.md) for the rules specification.
 The implemented v0.1.0-alpha baseline has eight roles in CLASSIC
 and EXTENDED. CLEANER, FRAMER, INFORMANT, JOURNALIST, HYPNOTIST, JAILOR,
-SHERIFF and SERIAL_KILLER are implemented in the backend and mobile
+SHERIFF, SERIAL_KILLER and EXECUTIONER are implemented in the backend and mobile
 client and assigned in controlled fixtures. CLASSIC and EXTENDED keep
-their original automatic distribution. EXECUTIONER, PRIEST, MIMIC
-and CUSTOM are planned.
+their original automatic distribution. PRIEST, MIMIC and CUSTOM are planned.
 The specification includes expected outcomes for future automated
 tests. Use the current code and tests to verify the implemented baseline.
 
@@ -239,6 +238,7 @@ JOURNALIST – Novinar
 JAILOR – Tamničar
 SHERIFF – Šerif
 SERIAL_KILLER – Serijski ubica
+EXECUTIONER – Dželat
 BODYGUARD – Telohranitelj
 MAYOR – Gradonačelnik
 JESTER – Luda
@@ -266,6 +266,7 @@ TOWN:
 NEUTRAL:
 - JESTER
 - SERIAL_KILLER
+- EXECUTIONER
 
 ## Role distribution
 
@@ -505,8 +506,8 @@ The normal backend can continue to use 8080.
 
 The local simulator binds a private role fixture to the room, host and
 player IDs. The server validates composition and checks the exact
-roster before starting a game or rematch. Twenty-eight JSON scenarios and a
-CLI roster cover the eight implemented expansion roles. The simulator
+roster before starting a game or rematch. Thirty-three JSON scenarios and a
+CLI roster cover the nine implemented expansion roles. The simulator
 uses the authenticated game API and stores bot sessions locally with
 the existing session storage. Resume with the same room and fixture.
 Do not expose fixture data, bot state or tokens through HTTP or logs.
@@ -563,6 +564,22 @@ are ready. The owner also sees one private shield-consumption notice
 in DAY_RESULTS for the round when the shield was spent, including
 reconnection. The role card still shows the persistent shield state.
 Neither value is sent in room responses or WebSocket updates.
+
+## Implemented: Executioner
+
+The server assigns an eligible secret town target before role reveal.
+Only the Executioner's authenticated private role response contains
+the target ID. Night elimination of the target converts a surviving
+Executioner to Jester after all casualties. Death clears the objective
+permanently. The private morning notice and role card survive a refresh
+in the same game. Daytime vote results give Jester priority over the
+Executioner, then check ordinary victories. The final result lists
+initial and final roles for all players, with private objectives and
+reports omitted. See `ExecutionerRoleTest` and scenarios 29–33.
+Verification passed 479 backend and 12 frontend tests, TypeScript,
+ESLint, Expo exports for iOS, Android and web, Python syntax, all
+33 development HTTP scenarios and the 12-game CLASSIC/EXTENDED matrix.
+Physical device checks are deferred until all 19 roles are ready.
 
 ## Implemented: Game session protection
 

@@ -10,12 +10,19 @@ import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class RoleAssignmentService {
 
     private final SecureRandom random =
             new SecureRandom();
+
+    public record Assignment(List<Role> roles, UUID fixedExecutionerTarget) {}
+
+    public Assignment assignmentFor(Room room) {
+        return new Assignment(generateRoles(room), null);
+    }
 
     public List<Role> generateRoles(Room room) {
         return generateRoles(room.getPlayers().size(), room.getSettings().gameMode());

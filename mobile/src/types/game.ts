@@ -13,6 +13,7 @@ export type Role =
   | 'JAILOR'
   | 'SHERIFF'
   | 'SERIAL_KILLER'
+  | 'EXECUTIONER'
   | 'CIVILIAN'
   | 'DOCTOR'
   | 'DETECTIVE'
@@ -48,4 +49,5 @@ export interface PrivateRole {
   mafiaTeammateIds: string[];
   partnerId: string | null;
   shieldAvailable?: boolean;
+  executionerTargetId?: string;
 }

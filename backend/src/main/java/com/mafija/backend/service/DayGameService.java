@@ -314,7 +314,10 @@ public class DayGameService {
                     game.getGameId(),
                     result.winner(),
                     result.round(),
-                    winners
+                    winners,
+                    room.getPlayers().stream().map(player -> new GameResultResponse.PlayerRoles(
+                            player.getId(), player.getNickname(), game.getInitialRole(player.getId()),
+                            game.getPlayerRole(player.getId()))).toList()
             );
         }
     }
@@ -545,7 +548,9 @@ public class DayGameService {
 
                 nightAbilityBlocked,
 
-                currentMorning && game.spentSerialKillerShieldThisRound(player.getId()) ? Boolean.TRUE : null
+                currentMorning && game.spentSerialKillerShieldThisRound(player.getId()) ? Boolean.TRUE : null,
+
+                currentMorning && game.executionerTransformedThisRound(player.getId()) ? Boolean.TRUE : null
         );
     }
 

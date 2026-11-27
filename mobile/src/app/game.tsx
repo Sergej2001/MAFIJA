@@ -161,6 +161,8 @@ export default function GameScreen() {
         player.id === privateRole.partnerId
     );
 
+  const executionerTarget = session.room.players.find(player => player.id === privateRole.executionerTargetId);
+
   const isReady =
     privateRole.ready;
 
@@ -225,6 +227,13 @@ export default function GameScreen() {
           <Text style={styles.description}>
             {roleInfo.description}
           </Text>
+
+          {executionerTarget && (
+            <View style={styles.statusCard}>
+              <Text style={styles.label}>{g.executionerTarget}</Text>
+              <Text style={styles.playerName}>{executionerTarget.nickname}</Text>
+            </View>
+          )}
 
           {privateRole?.role === 'SERIAL_KILLER' && privateRole.shieldAvailable !== undefined && (
             <Text style={styles.description}>

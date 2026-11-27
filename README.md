@@ -164,6 +164,20 @@ python3 backend/scripts/simulate_role_testing.py --room 123456 \
 | `27-mutual-draw.json` | 4 | Serijski ubica | Napadni `Civil`, preskoči dnevnu eliminaciju i druge noći napadni `Mafia`. Preostala dva igrača stradaju i partija je nerešena. |
 | `28-serial-victory.json` | 4 | Serijski ubica | Napadni `Civil`, preskoči dnevnu eliminaciju i druge noći napadni `Sheriff`. Pobeđuješ kao poslednji živi. |
 
+| JSON za Dželata | Igrača | Očekivani ishod |
+| --- | ---: | --- |
+| `29-executioner-day-win.json` | 4 | Tester dobija Dželata i tajnu metu `Target`. Preskoči dnevni glas. Ostali izglasavaju metu i Dželat pobeđuje. |
+| `30-executioner-transforms.json` | 4 | Mafija noću eliminiše metu. Tester vidi privatnu poruku, postaje Luda i pobeđuje kada ga ostali izglasaju. |
+| `31-executioner-dies-first.json` | 4 | Mafija prvo eliminiše Dželata. Kasnije izglasavanje mete ne donosi posebnu pobedu. |
+| `32-executioner-simultaneous-deaths.json` | 4 | Dželat i meta stradaju iste noći. Transformacije nema. |
+| `33-executioner-reconnect-rematch.json` | 4 | Vrati se u aplikaciju tokom jutarnje faze posle transformacije. Posle pobede Lude započni revanš sa svežim stanjem. |
+
+Za ove postavke pokreni simulator sa odgovarajućim `--config` fajlom.
+Opcioni `executionerTarget` u razvojnom JSON-u zadaje nadimak validnog
+gradskog igrača. Kada nije zadat, server nasumično bira metu. Završni
+ekran prikazuje početnu i konačnu ulogu svih igrača, a tajna meta i
+privatni nalazi ostaju dostupni samo kroz privatne odgovore.
+
 U scenariju 24 Serijski ubica ujutru vidi privatnu poruku
 „Tvoj štit je potrošen!“ i posle ponovnog povezivanja tokom iste
 jutarnje faze. Scenariji 25 i 26 ostavljaju štit dostupnim, pa se
@@ -205,7 +219,7 @@ lokaciju, postavi `MAFIJA_ROLE_TEST_DIR` jednako u terminalima 1 i 3.
 `--state-dir` zasebno podešava direktorijum sesija. Pokretač nema HTTP
 rutu za dodelu uloga. Telefon i botovi koriste redovne autentifikovane rute.
 
-Zasebna HTTP provera svih 28 scenarija koristi isti razvojni backend
+Zasebna HTTP provera svih 33 scenarija koristi isti razvojni backend
 i kreira sopstvene testne sobe.
 
 ```sh
@@ -219,7 +233,7 @@ Na iPhone-u je prošlo svih **12 od 12** provera sa razvojnim simulatorom.
 Proverene su sve četiri nove uloge, izbor i promena meta, privatni nalazi,
 izvršavanje obe mafijaške akcije, ponovno otvaranje aplikacije, privremeni
 prekid Wi-Fi veze i revanš bez dupliranja botova ili prenosa starih nalaza.
-Praktična provera na Android uređaju je još u planu. Novije uloge Hipnotizera i Tamničara proverene su kroz razvojne HTTP scenarije. Provera Hipnotizera, Tamničara, Šerifa, Serijskog ubice i privatnog obaveštenja na uređajima odložena je do završnog integracionog testiranja svih 19 uloga.
+Praktična provera na Android uređaju je još u planu. Novije uloge Hipnotizera i Tamničara proverene su kroz razvojne HTTP scenarije. Provera Hipnotizera, Tamničara, Šerifa, Serijskog ubice, Dželata i privatnih obaveštenja na uređajima odložena je do završnog integracionog testiranja svih 19 uloga.
 
 ## Current limitations
 

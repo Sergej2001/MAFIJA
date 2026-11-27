@@ -81,9 +81,8 @@ public class GameService {
                 );
             }
 
-            List<Role> roles = roleAssignmentService.generateRoles(room);
-
-            room.startGame(roles);
+            var assignment = roleAssignmentService.assignmentFor(room);
+            room.startGame(assignment.roles(), assignment.fixedExecutionerTarget());
             gameScheduler.registerRoom(room);
 
             return RoomResponse.from(room);
@@ -178,7 +177,8 @@ public class GameService {
                 ),
                 mafiaTeammates,
                 partnerId,
-                role == Role.SERIAL_KILLER ? gameState.hasSerialKillerShield(player.getId()) : null
+                role == Role.SERIAL_KILLER ? gameState.hasSerialKillerShield(player.getId()) : null,
+                gameState.getExecutionerTarget(player.getId())
         );
     }
 

@@ -87,6 +87,10 @@ public class Room {
     public synchronized void startGame(
             List<Role> roles
     ) {
+        startGame(roles, null);
+    }
+
+    public synchronized void startGame(List<Role> roles, UUID fixedExecutionerTarget) {
 
         if (status != RoomStatus.WAITING) {
 
@@ -105,7 +109,8 @@ public class Room {
         GameState newGame = new GameState(
                 List.copyOf(players),
                 roles,
-                clock
+                clock,
+                fixedExecutionerTarget
         );
 
         for (Player player : players) {

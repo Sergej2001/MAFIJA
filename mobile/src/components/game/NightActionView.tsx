@@ -674,6 +674,10 @@ export default function NightActionView({
 
             </View>
 
+          ) : state.actions.length === 0 ? (
+            <View style={styles.waitingCard}>
+              <Text style={styles.description}>{n.noActions}</Text>
+            </View>
           ) : (
 
             <>

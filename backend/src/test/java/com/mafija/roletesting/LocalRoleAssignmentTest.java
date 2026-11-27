@@ -59,6 +59,29 @@ class LocalRoleAssignmentTest {
     }
 
     @Test
+    void configuredExecutionerTargetMustBeTown() throws Exception {
+        var mapper = new ObjectMapper();
+        var directory = temp.resolve("executioner");
+        var assignment = new LocalRoleAssignment(mapper, directory);
+        var host = new Player("Host", true);
+        var room = new Room("123456", new RoomSettings(4, 60, GameMode.CLASSIC), host);
+        var mafia = new Player("Mafia", false);
+        var town = new Player("Town", false);
+        var doctor = new Player("Doctor", false);
+        List.of(mafia, town, doctor).forEach(room::addPlayer);
+        var roles = Map.of(host.getId(), Role.EXECUTIONER, mafia.getId(), Role.MAFIOSO,
+                town.getId(), Role.CIVILIAN, doctor.getId(), Role.DOCTOR);
+        var file = directory.resolve(room.getId() + ".json");
+        mapper.writeValue(file.toFile(),
+                new LocalRoleAssignment.Fixture(room.getId(), host.getId(), roles, mafia.getId()));
+        Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-------"));
+        rejected(assignment, room);
+        mapper.writeValue(file.toFile(),
+                new LocalRoleAssignment.Fixture(room.getId(), host.getId(), roles, town.getId()));
+        assertEquals(town.getId(), assignment.assignmentFor(room).fixedExecutionerTarget());
+    }
+
+    @Test
     void enforcesBoundsParityUniqueSpecialsAndSilencerPartner() {
         assertDoesNotThrow(() -> LocalRoleAssignment.validate(
                 List.of(Role.CLEANER, Role.JOURNALIST, Role.CIVILIAN, Role.CIVILIAN)));

@@ -243,9 +243,83 @@ def check_attack_scenario(game, number):
     return game.path.stem
 
 
+def check_executioner_scenario(game, number):
+    def secret_snapshot(target_id, role="EXECUTIONER"):
+        own = game.get("/game/session")["privateRole"]
+        assert own["role"] == role
+        assert own.get("executionerTargetId") == target_id
+
+    def vote_skip(game_id):
+        game.phase("VOTING")
+        game.post("/game/day/vote", {"gameId": game_id, "round": 1, "targetId": None, "skip": True})
+
+    with game.simulator():
+        first_id = game.start()
+        bots = game.bots()
+        target_id = bots["Target"]["id"]
+        secret_snapshot(target_id)
+        assert not game.get("/game/night")["actions"]
+        for player in bots.values():
+            assert "executionerTargetId" not in game.get("/game/session", player["token"])["privateRole"]
+
+        def first_result():
+            status, result = api.request(game.room + "/game/night/result", token=game.host, expected=(200, 409))
+            return result if status == 200 and result["round"] == 1 else None
+
+        result = wait_for(first_result, "first executioner night result")
+        assert "executionerTargetId" not in result
+        deaths = {player["nickname"] for player in result["eliminatedPlayers"]}
+        if number in (30, 33):
+            assert deaths == {"Target"}
+            game.phase("DAY_RESULTS")
+            secret_snapshot(None, "JESTER")
+            secret_snapshot(None, "JESTER")
+            assert game.get("/game/day")["executionerBecameJester"] is True
+            assert "executionerBecameJester" not in game.get("/game/day", bots["Mafia"]["token"])
+            game.post("/game/day/confirm", {"gameId": first_id, "round": 1})
+            vote_skip(first_id)
+            expected_winner = "JESTER"
+        elif number == 29:
+            assert not deaths
+            game.phase("DAY_RESULTS")
+            secret_snapshot(target_id)
+            game.post("/game/day/confirm", {"gameId": first_id, "round": 1})
+            vote_skip(first_id)
+            expected_winner = "EXECUTIONER"
+        else:
+            assert deaths == ({"Tester"} if number == 31 else {"Tester", "Target"})
+            secret_snapshot(None)
+            assert "executionerBecameJester" not in game.get("/game/day")
+            expected_winner = "MAFIA"
+
+        game.phase("GAME_OVER")
+        result = game.get("/game/result")
+        assert result["winner"] == expected_winner
+        rows = {row["nickname"]: row for row in result["playerRoles"]}
+        assert set(rows) == {"Tester", *bots}
+        assert rows["Tester"]["initialRole"] == "EXECUTIONER"
+        assert rows["Tester"]["finalRole"] == ("JESTER" if number in (30, 33) else "EXECUTIONER")
+        assert all(set(row) == {"id", "nickname", "initialRole", "finalRole"} for row in rows.values())
+        assert "executionerTargetId" not in result and "executionerBecameJester" not in result
+        if number in (29, 30, 33):
+            assert [player["nickname"] for player in result["winners"]] == ["Tester"]
+
+        if number == 33:
+            wait_for(lambda: game.get("")["status"] == "FINISHED", "room ready for rematch")
+            game.post("/game/reset", {"gameId": first_id})
+            assert game.bots() == bots
+            assert game.start() != first_id
+            secret_snapshot(target_id)
+            assert "executionerBecameJester" not in game.get("/game/day")
+    game.verify_no_session_leak()
+    return game.path.stem
+
+
 def check_scenario(path, state_dir):
     number = int(path.name[:2])
     game = Game(path, state_dir)
+    if number >= 29:
+        return check_executioner_scenario(game, number)
     if number >= 19:
         return check_attack_scenario(game, number)
     if number >= 9:

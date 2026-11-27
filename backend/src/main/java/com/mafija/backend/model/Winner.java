@@ -10,5 +10,7 @@ public enum Winner {
 
     SERIAL_KILLER,
 
+    EXECUTIONER,
+
     DRAW
 }

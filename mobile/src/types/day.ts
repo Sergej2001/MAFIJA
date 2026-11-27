@@ -1,4 +1,4 @@
-import type { GamePhase } from './game';
+import type { GamePhase, Role } from './game';
 import type { NightPlayer } from './night';
 
 export type VoteOutcome =
@@ -12,6 +12,7 @@ export type Winner =
   | 'TOWN'
   | 'JESTER'
   | 'SERIAL_KILLER'
+  | 'EXECUTIONER'
   | 'DRAW';
 
 export interface DayActionState {
@@ -26,6 +27,7 @@ export interface DayActionState {
 
   nightAbilityBlocked?: boolean;
   shieldSpentTonight?: boolean;
+  executionerBecameJester?: boolean;
 
   deadline: string | null;
 
@@ -124,4 +126,6 @@ export interface GameResult {
   round: number;
 
   winners: NightPlayer[];
+
+  playerRoles: (NightPlayer & { initialRole: Role; finalRole: Role })[];
 }

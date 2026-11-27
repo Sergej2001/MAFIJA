@@ -43,3 +43,15 @@ test('shows one generic shield notice for the restored morning and scopes it to 
   assert.equal(nightTranslations.en.shieldSpentDescription,
     'You survived an attack last night thanks to your personal protection. Your personal shield is no longer available.');
 });
+
+test('restores the Executioner transformation notice only for the same game and morning round', () => {
+  const morning = { gameId: 'game-a', round: 1, phase: 'DAY_RESULTS', executionerBecameJester: true };
+  const notice = 'executionerBecameJester';
+  assert.equal(canShowNightAbilityNotice(morning, 'game-a', 1, notice), true);
+  assert.equal(canShowNightAbilityNotice(morning, 'game-a', 2, notice), false);
+  assert.equal(canShowNightAbilityNotice(morning, 'game-b', 1, notice), false);
+  assert.equal(canShowNightAbilityNotice({ ...morning, phase: 'DISCUSSION' }, 'game-a', 1, notice), false);
+  assert.equal(canShowNightAbilityNotice({ ...morning, executionerBecameJester: undefined }, 'game-a', 1, notice), false);
+  assert.equal(nightTranslations.sr.executionerTransformedTitle, 'Tvoja meta je eliminisana!');
+  assert.equal(nightTranslations.en.executionerTransformedTitle, 'Your target has been eliminated!');
+});

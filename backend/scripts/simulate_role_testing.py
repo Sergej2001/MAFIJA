@@ -25,7 +25,7 @@ ACTIONS = {
     "JOURNALIST": {"COMPARE_TEAMS"}, "DOCTOR": {"HEAL"}, "BODYGUARD": {"PROTECT"},
     "HYPNOTIST": {"MAFIA_KILL", "HYPNOTIZE"}, "JAILOR": {"JAIL"},
     "SHERIFF": {"SHERIFF_ATTACK"}, "SERIAL_KILLER": {"SERIAL_ATTACK"},
-    "CIVILIAN": {"SUSPICION"}, "MAYOR": {"SUSPICION"}, "JESTER": {"SUSPICION"},
+    "CIVILIAN": {"SUSPICION"}, "MAYOR": {"SUSPICION"}, "JESTER": {"SUSPICION"}, "EXECUTIONER": set(),
 }
 
 
@@ -49,7 +49,7 @@ def validate_plan(plan):
         raise ValueError("Player nicknames must be distinct.")
     if not 1 <= mafia <= (len(players) - 1) // 2 or not any(role in TOWN for role in roles):
         raise ValueError("Use at least one town player and a mafia count below parity.")
-    if sum(role in {"JESTER", "SERIAL_KILLER"} for role in roles) > 1:
+    if sum(role in {"JESTER", "SERIAL_KILLER", "EXECUTIONER"} for role in roles) > 1:
         raise ValueError("A room may have at most one neutral role.")
     if len(set(special)) != len(special) or ("SILENCER" in roles and mafia < 2):
         raise ValueError("Special roles must be unique, and the Silencer needs a mafia partner.")
@@ -77,6 +77,10 @@ def validate_plan(plan):
             }
             if not set(targets) <= allowed:
                 raise ValueError("A first-night choice violates that action's targeting rules.")
+    target = plan.get("executionerTarget")
+    if target is not None and ("EXECUTIONER" not in roles or target not in names
+                               or roles[names.index(target)] not in TOWN):
+        raise ValueError("An Executioner fixture target must be a town player in the roster.")
     votes = plan.get("firstDayVotes", {})
     if not isinstance(votes, dict) or any(
         bot not in bot_roles or (target is not None and (target == bot or target not in names))
@@ -160,6 +164,9 @@ def prepare_room(room, plan, store):
     fixture = {"roomId": room["id"], "hostId": host["id"],
                "roles": {bot["id"]: roles_by_name[bot["nickname"]] for bot in bots}}
     fixture["roles"][host["id"]] = plan["human"]["role"]
+    if plan.get("executionerTarget") is not None:
+        ids_by_name = {bot["nickname"]: bot["id"] for bot in bots} | {host_name: host["id"]}
+        fixture["executionerTargetId"] = ids_by_name[plan["executionerTarget"]]
     return state, fixture
 
 

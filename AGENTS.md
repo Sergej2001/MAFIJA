@@ -467,6 +467,33 @@ All 426 backend tests and three frontend tests passed. TypeScript,
 ESLint, Python syntax and git diff --check passed. Expo export
 completed for iOS, Android and web.
 
+## Implemented: Removed the sequential backend night flow
+
+The game state and scheduler use the parallel night flow. The existing
+night result and Detective investigation endpoints retain their response
+formats and authorization. Their service reads results produced by
+parallel resolution.
+
+Migrated the fixtures in DayPhaseServiceTest, GameRematchServiceTest,
+RoomRematchTest and SessionSnapshotTest to finish a parallel night
+with a controlled clock. Removed 64 tests specific to the old flow
+and added nine checks for the current flow.
+
+- ParallelNightStateTest covers deadline, voting, runoff, and eligibility.
+  Added a split-vote plurality check and an invalid-round check.
+- ParallelNightLifecycleTest verifies repeated Doctor and Silencer
+  selections across rounds and Silencer conversion after partner death.
+- NightResultsHttpTest verifies the morning response, its availability,
+  session authentication, and Detective result privacy.
+- The existing parallel action, rules, resolution and visibility tests
+  continue to cover permitted actions, targets, protection, resolution
+  and private mafia voting.
+
+The backend suite went from 426 to 371 tests. The full integration
+matrix completed 12/12 games with seed 20261127 on a separate
+loopback backend, with production phase durations. The three frontend
+tests, TypeScript, ESLint, Python syntax and git diff --check passed.
+
 ## Next priority: Multiplayer device testing
 
 - Test app restart and background/foreground transitions on iPhone and Android.
@@ -478,7 +505,6 @@ completed for iOS, Android and web.
 
 - Rooms are currently stored in memory.
 - Backend restart removes current games.
-- Some older night classes remain in the project.
 - Full reconnect behavior needs practical testing.
 - LAN development is not production hosting.
 - Local debug controllers must not expose private

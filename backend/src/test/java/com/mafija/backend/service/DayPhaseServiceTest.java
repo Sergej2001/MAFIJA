@@ -1,5 +1,6 @@
 package com.mafija.backend.service;
 
+import com.mafija.backend.support.ParallelNightFixture;
 import com.mafija.backend.model.*;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -14,6 +15,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class DayPhaseServiceTest {
+
+    private final ParallelNightFixture nightFixture = new ParallelNightFixture();
 
     private final DayPhaseService service =
             new DayPhaseService(
@@ -65,7 +68,8 @@ class DayPhaseServiceTest {
                         Role.DETECTIVE,
                         Role.CIVILIAN,
                         Role.JESTER
-                )
+                ),
+                nightFixture
         );
 
         for (Player player : players) {
@@ -88,17 +92,7 @@ class DayPhaseServiceTest {
 
     private void finishNight() {
 
-        NightState night =
-                game.getNightState();
-
-        while (night.getStage()
-                != NightStage.COMPLETED) {
-
-            night.advanceStage();
-        }
-
-        new NightResolutionService()
-                .resolveNight(room);
+        nightFixture.finish(room);
     }
 
     private void configureDiscussion() {

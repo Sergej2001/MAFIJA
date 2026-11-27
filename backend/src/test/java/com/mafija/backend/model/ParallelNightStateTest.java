@@ -438,6 +438,24 @@ class ParallelNightStateTest {
     }
 
     @Test
+    void shouldSelectTargetWithMostVotesWhenMafiaDisagrees() {
+        UUID thirdMafia = UUID.randomUUID();
+        submit(mafia, ParallelNightActionType.MAFIA_KILL, target1);
+        submit(silencer, ParallelNightActionType.MAFIA_KILL, target1);
+        submit(thirdMafia, ParallelNightActionType.MAFIA_KILL, target2);
+
+        clock.advanceSeconds(30);
+        assertTrue(night.resolveDeadline(Set.of(mafia, silencer, thirdMafia), eligibleTargets));
+        assertTrue(night.isCompleted());
+        assertEquals(target1, night.getMafiaTarget());
+    }
+
+    @Test
+    void shouldRejectInvalidRoundNumber() {
+        assertThrows(IllegalArgumentException.class, () -> new ParallelNightState(0, clock));
+    }
+
+    @Test
     void shouldCompleteWithoutKillWhenNobodyVotes() {
 
         submit(

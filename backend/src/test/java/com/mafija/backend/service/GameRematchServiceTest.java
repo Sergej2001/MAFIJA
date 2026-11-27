@@ -1,5 +1,6 @@
 package com.mafija.backend.service;
 
+import com.mafija.backend.support.ParallelNightFixture;
 import com.mafija.backend.dto.ResetGameRequest;
 import com.mafija.backend.dto.RoomResponse;
 import com.mafija.backend.dto.UpdateRoomSettingsRequest;
@@ -20,6 +21,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class GameRematchServiceTest {
+
+    private final ParallelNightFixture nightFixture = new ParallelNightFixture();
 
     private static final String CODE = "123456";
 
@@ -69,7 +72,8 @@ class GameRematchServiceTest {
                         GameMode.CLASSIC
                 ),
 
-                host
+                host,
+                nightFixture
         );
 
         room.addPlayer(player2);
@@ -106,27 +110,7 @@ class GameRematchServiceTest {
             );
         }
 
-        NightState night = game.getNightState();
-
-        while (night.getStage()
-                != NightStage.COMPLETED) {
-
-            night.advanceStage();
-        }
-
-        game.completeNight(
-
-                new NightResult(
-
-                        1,
-
-                        List.of(),
-
-                        null
-                ),
-
-                null
-        );
+        nightFixture.finish(room);
 
         game.finishGame(
 

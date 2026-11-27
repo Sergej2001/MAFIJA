@@ -1,5 +1,6 @@
 package com.mafija.backend.model;
 
+import com.mafija.backend.support.ParallelNightFixture;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -9,6 +10,8 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RoomRematchTest {
+
+    private final ParallelNightFixture nightFixture = new ParallelNightFixture();
 
     private Room room;
 
@@ -43,7 +46,8 @@ class RoomRematchTest {
                         GameMode.CLASSIC
                 ),
 
-                host
+                host,
+                nightFixture
         );
 
         room.addPlayer(player2);
@@ -77,24 +81,7 @@ class RoomRematchTest {
             );
         }
 
-        NightState night = game.getNightState();
-
-        while (night.getStage()
-                != NightStage.COMPLETED) {
-
-            night.advanceStage();
-        }
-
-        game.completeNight(
-
-                new NightResult(
-                        1,
-                        List.of(),
-                        null
-                ),
-
-                null
-        );
+        nightFixture.finish(room);
 
         game.finishGame(
 

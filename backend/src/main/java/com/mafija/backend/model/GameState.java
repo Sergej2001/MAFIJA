@@ -31,8 +31,6 @@ public class GameState {
 
     private final UUID silencerPartnerId;
 
-    private NightState nightState;
-
     private ParallelNightState parallelNightState;
 
     private NightResult nightResult;
@@ -164,11 +162,6 @@ public class GameState {
         return playerRoles.size();
     }
 
-    public synchronized NightState getNightState() {
-
-        return nightState;
-    }
-
     public synchronized ParallelNightState
     getParallelNightState() {
 
@@ -250,8 +243,6 @@ public class GameState {
 
     private void startNight() {
 
-        nightState = new NightState(round);
-
         parallelNightState = new ParallelNightState(round, clock);
 
         nightResult = null;
@@ -261,39 +252,6 @@ public class GameState {
         dayState = null;
 
         phase = GamePhase.NIGHT;
-    }
-
-    public synchronized void completeNight(
-            NightResult result,
-            InvestigationResult investigation
-    ) {
-
-        ensurePhase(GamePhase.NIGHT);
-
-        if (nightState == null ||
-                nightState.getStage()
-                        != NightStage.COMPLETED) {
-
-            throw new IllegalStateException(
-                    "Night actions are not completed"
-            );
-        }
-
-        if (result == null ||
-                result.round() != round) {
-
-            throw new IllegalArgumentException(
-                    "Invalid night result"
-            );
-        }
-
-        this.nightResult = result;
-
-        this.investigationResult = investigation;
-
-        this.dayState = new DayState(round, clock);
-
-        this.phase = GamePhase.DAY_RESULTS;
     }
 
     public synchronized void completeParallelNight(

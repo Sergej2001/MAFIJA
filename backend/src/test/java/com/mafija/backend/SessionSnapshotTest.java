@@ -1,5 +1,6 @@
 package com.mafija.backend;
 
+import com.mafija.backend.support.ParallelNightFixture;
 import com.mafija.backend.model.*;
 import com.mafija.backend.repository.RoomRepository;
 import org.junit.jupiter.api.AfterEach;
@@ -21,6 +22,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 class SessionSnapshotTest {
 
+    private final ParallelNightFixture nightFixture = new ParallelNightFixture();
+
     private static final String CODE = "908242";
     private static final String PATH = "/api/rooms/" + CODE + "/game/session";
     private static final List<Role> FIRST_ROLES =
@@ -34,7 +37,7 @@ class SessionSnapshotTest {
 
     private final Player host = new Player("Host", true);
     private final Player detective = new Player("Detective", false);
-    private final Room room = new Room(CODE, new RoomSettings(6, 60, GameMode.CLASSIC), host);
+    private final Room room = new Room(CODE, new RoomSettings(6, 60, GameMode.CLASSIC), host, nightFixture);
     private MockMvc mvc;
 
     @BeforeEach
@@ -96,9 +99,7 @@ class SessionSnapshotTest {
         room.startGame(FIRST_ROLES);
         GameState previous = room.getGameState();
         room.getPlayers().forEach(player -> previous.markPlayerReady(player.getId()));
-        NightState night = previous.getNightState();
-        while (night.getStage() != NightStage.COMPLETED) night.advanceStage();
-        previous.completeNight(new NightResult(1, List.of(), null), null);
+        nightFixture.finish(room);
         previous.finishGame(new GameResult(Winner.TOWN, 1, List.of(detective.getId())));
         room.resetGame();
 

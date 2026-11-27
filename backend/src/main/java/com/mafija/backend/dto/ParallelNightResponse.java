@@ -1,5 +1,6 @@
 package com.mafija.backend.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.mafija.backend.model.ParallelNightActionType;
 
 import java.time.Instant;
@@ -44,7 +45,10 @@ public record ParallelNightResponse(
 
             boolean optional,
 
-            UUID selectedTargetId
+            UUID selectedTargetId,
+
+            @JsonInclude(JsonInclude.Include.NON_NULL)
+            List<UUID> selectedTargetIds
 
     ) {
 

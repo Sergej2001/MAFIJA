@@ -42,6 +42,8 @@ public class GameState {
 
     private final Map<UUID, List<InformantResult>> informantReports = new HashMap<>();
 
+    private final Map<UUID, List<JournalistResult>> journalistReports = new HashMap<>();
+
     private DayState dayState;
 
     private GameResult gameResult;
@@ -81,7 +83,7 @@ public class GameState {
         }
 
         this.lockNonMafiaActionsDuringRunoff = roles.stream().anyMatch(role ->
-                role == Role.CLEANER || role == Role.FRAMER || role == Role.INFORMANT);
+                role == Role.CLEANER || role == Role.FRAMER || role == Role.INFORMANT || role == Role.JOURNALIST);
 
         this.silencerPartnerId =
                 assignSilencerPartner();
@@ -212,6 +214,10 @@ public class GameState {
         return List.copyOf(informantReports.getOrDefault(ownerId, List.of()));
     }
 
+    public synchronized List<JournalistResult> getJournalistReports(UUID ownerId) {
+        return List.copyOf(journalistReports.getOrDefault(ownerId, List.of()));
+    }
+
     public synchronized Instant getRoleRevealDeadline() {
         return phase == GamePhase.ROLE_REVEAL ? roleRevealDeadline : null;
     }
@@ -270,13 +276,14 @@ public class GameState {
             NightResult result,
             InvestigationResult investigation
     ) {
-        completeParallelNight(result, investigation, List.of());
+        completeParallelNight(result, investigation, List.of(), List.of());
     }
 
     public synchronized void completeParallelNight(
             NightResult result,
             InvestigationResult investigation,
-            List<InformantResult> reports
+            List<InformantResult> reports,
+            List<JournalistResult> comparisons
     ) {
 
         ensurePhase(GamePhase.NIGHT);
@@ -306,6 +313,14 @@ public class GameState {
 
         if (reports.stream().anyMatch(report -> report.round() != round)) {
             throw new IllegalArgumentException("Invalid informant report round");
+        }
+
+        if (comparisons.stream().anyMatch(report -> report.round() != round)) {
+            throw new IllegalArgumentException("Invalid journalist report round");
+        }
+
+        for (JournalistResult comparison : comparisons) {
+            journalistReports.computeIfAbsent(comparison.ownerId(), ignored -> new ArrayList<>()).add(comparison);
         }
 
         for (InformantResult report : reports) {

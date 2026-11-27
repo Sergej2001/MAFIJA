@@ -8,6 +8,7 @@ export type ParallelNightActionType =
   | 'INFORM'
   | 'HEAL'
   | 'INVESTIGATE'
+  | 'COMPARE_TEAMS'
   | 'PROTECT'
   | 'SUSPICION';
 
@@ -20,6 +21,8 @@ export interface ParallelNightAction {
   optional: boolean;
 
   selectedTargetId: string | null;
+
+  selectedTargetIds?: string[];
 }
 
 export interface ParallelNightState {
@@ -48,6 +51,8 @@ export interface ParallelNightActionRequest {
   actionType: ParallelNightActionType;
 
   targetId: string;
+
+  secondTargetId?: string;
 
   round: number;
 

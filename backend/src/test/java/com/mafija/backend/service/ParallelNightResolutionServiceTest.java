@@ -165,6 +165,7 @@ class ParallelNightResolutionServiceTest {
                 captor.capture(),
 
                 nullable(InvestigationResult.class),
+                eq(List.of()),
                 eq(List.of())
         );
 
@@ -183,6 +184,7 @@ class ParallelNightResolutionServiceTest {
                 any(NightResult.class),
 
                 captor.capture(),
+                eq(List.of()),
                 eq(List.of())
         );
 
@@ -214,6 +216,7 @@ class ParallelNightResolutionServiceTest {
                 .completeParallelNight(
                         any(),
                         any(),
+                        eq(List.of()),
                         eq(List.of())
                 );
     }
@@ -684,6 +687,7 @@ class ParallelNightResolutionServiceTest {
                 any(NightResult.class),
 
                 nullable(InvestigationResult.class),
+                eq(List.of()),
                 eq(List.of())
         );
 
@@ -701,6 +705,7 @@ class ParallelNightResolutionServiceTest {
                         any(NightResult.class),
 
                         nullable(InvestigationResult.class),
+                        eq(List.of()),
                         eq(List.of())
                 );
     }

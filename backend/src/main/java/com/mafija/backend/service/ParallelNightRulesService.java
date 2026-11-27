@@ -36,6 +36,8 @@ public class ParallelNightRulesService {
                     ParallelNightActionType.INVESTIGATE
             );
 
+            case JOURNALIST -> List.of(ParallelNightActionType.COMPARE_TEAMS);
+
             case BODYGUARD -> List.of(
                     ParallelNightActionType.PROTECT
             );
@@ -218,7 +220,7 @@ public class ParallelNightRulesService {
 
             case SILENCE, HEAL -> true;
 
-            case INVESTIGATE,
+            case INVESTIGATE, COMPARE_TEAMS,
 
                  PROTECT,
 

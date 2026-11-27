@@ -2,6 +2,7 @@ package com.mafija.backend.service;
 
 import com.mafija.backend.dto.InformantReportsResponse;
 import com.mafija.backend.dto.InvestigationResponse;
+import com.mafija.backend.dto.JournalistReportsResponse;
 import com.mafija.backend.dto.NightPlayerResponse;
 import com.mafija.backend.dto.NightResultResponse;
 import com.mafija.backend.model.GameState;
@@ -165,6 +166,28 @@ public class NightGameService {
             return new InformantReportsResponse(game.getGameId(), reports.stream()
                     .map(report -> new InformantReportsResponse.Report(
                             report.round(), report.targetId(), report.targetNickname(), report.role()))
+                    .toList());
+        }
+    }
+
+    public JournalistReportsResponse getJournalistReports(String code, String sessionToken) {
+        Room room = findRoom(code);
+
+        synchronized (room) {
+            ensureRoomExists(code, room);
+            Player owner = authenticate(room, sessionToken);
+            GameState game = requireGame(room);
+            var reports = game.getJournalistReports(owner.getId());
+
+            if (reports.isEmpty() && game.getPlayerRole(owner.getId()) != Role.JOURNALIST) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No access to journalist reports");
+            }
+
+            return new JournalistReportsResponse(game.getGameId(), reports.stream()
+                    .map(report -> new JournalistReportsResponse.Report(report.round(),
+                            new NightPlayerResponse(report.first().id(), report.first().nickname()),
+                            new NightPlayerResponse(report.second().id(), report.second().nickname()),
+                            report.sameTeam()))
                     .toList());
         }
     }

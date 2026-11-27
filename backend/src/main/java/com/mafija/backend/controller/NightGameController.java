@@ -146,4 +146,14 @@ public class NightGameController {
                 .cacheControl(CacheControl.noStore())
                 .body(nightGameService.getInformantReports(code, token));
     }
+
+    @GetMapping("/night/journalist-reports")
+    public ResponseEntity<JournalistReportsResponse> getJournalistReports(
+            @PathVariable String code,
+            @RequestHeader(value = "X-Session-Token", required = false) String token
+    ) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(nightGameService.getJournalistReports(code, token));
+    }
 }

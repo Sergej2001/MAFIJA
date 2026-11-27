@@ -20,7 +20,7 @@ import { dayTranslations } from '../i18n/dayTranslations';
 
 import NightActionView from '../components/game/NightActionView';
 import DayResultsView from '../components/game/DayResultsView';
-import InformantReportsView from '../components/game/InformantReportsView';
+import PrivateNightReportsView from '../components/game/PrivateNightReportsView';
 import DiscussionView from '../components/game/DiscussionView';
 import VotingView from '../components/game/VotingView';
 import VoteResultsView from '../components/game/VoteResultsView';
@@ -450,9 +450,10 @@ export default function GameScreen() {
             {visibleRoleGameId === game.gameId && (
               <>
                 {renderPrivateRole()}
-                {privateRole.role === 'INFORMANT' && game.phase !== 'DAY_RESULTS' && (
-                  <InformantReportsView
-                    key={game.gameId}
+                {(privateRole.role === 'INFORMANT' || privateRole.role === 'JOURNALIST') && game.phase !== 'DAY_RESULTS' && (
+                  <PrivateNightReportsView
+                    key={`${game.gameId}-${privateRole.role}`}
+                    role={privateRole.role}
                     roomCode={phaseProps.roomCode}
                     sessionToken={phaseProps.sessionToken}
                     gameId={game.gameId}

@@ -16,11 +16,10 @@ with generally positive feedback.
 
 See [GAME_RULES.md](GAME_RULES.md) for the rules specification.
 The implemented v0.1.0-alpha baseline has eight roles in CLASSIC
-and EXTENDED. Phase one additionally implements CLEANER, FRAMER and
-INFORMANT in the backend and mobile client. Their assignment is covered
-by controlled fixtures. CLASSIC and EXTENDED keep their original
-automatic distribution. The remaining eight new roles and CUSTOM are
-planned.
+and EXTENDED. CLEANER, FRAMER, INFORMANT and JOURNALIST are implemented
+in the backend and mobile client and assigned in controlled fixtures.
+CLASSIC and EXTENDED keep their original automatic distribution.
+The remaining seven new roles and CUSTOM are planned.
 The specification includes expected outcomes for future automated
 tests. Use the current code and tests to verify the implemented baseline.
 
@@ -234,6 +233,7 @@ INFORMANT – Doušnik
 CIVILIAN – Civil
 DOCTOR – Doktor
 DETECTIVE – Detektiv
+JOURNALIST – Novinar
 BODYGUARD – Telohranitelj
 MAYOR – Gradonačelnik
 JESTER – Luda
@@ -251,6 +251,7 @@ TOWN:
 - CIVILIAN
 - DOCTOR
 - DETECTIVE
+- JOURNALIST
 - BODYGUARD
 - MAYOR
 
@@ -466,6 +467,24 @@ three frontend tests, TypeScript, ESLint, Expo exports for iOS, Android
 and web, Python syntax, and the 12-game CLASSIC/EXTENDED HTTP matrix
 with seed 20261127. The new roles are covered by fixtures. Device
 testing with those roles is pending.
+
+## Implemented: Journalist
+
+Journalist is a TOWN role. The parallel night action accepts two
+distinct living targets other than the actor in one request and replaces
+the accepted pair only after both targets pass validation. The pair is
+private and survives the mafia runoff as a locked selection. The
+comparison uses actual teams before eliminations and role changes.
+The authenticated owner can read the current result in the morning and
+previous results for the same game, including after elimination and
+reconnection. A rematch resets the report history.
+
+The Journalist checks passed 407 backend tests, including 19 new cases
+in `JournalistRoleTest`, and seven frontend tests, including four in
+`mobile/tests/journalist.test.mjs`. TypeScript, ESLint, all three Expo
+exports, Python syntax and the 12-game CLASSIC/EXTENDED HTTP matrix
+with seed 20261127 also passed. On-device testing with the Journalist
+remains pending.
 
 ## Implemented: Game session protection
 

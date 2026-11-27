@@ -20,12 +20,21 @@ export interface InvestigationResult {
   mafia: boolean;
 }
 
-export interface InformantReports {
+export interface PrivateNightReports<T> {
   gameId: string;
-  reports: {
-    round: number;
-    targetId: string;
-    targetNickname: string;
-    role: Role;
-  }[];
+  reports: T[];
+}
+
+export interface InformantReport {
+  round: number;
+  targetId: string;
+  targetNickname: string;
+  role: Role;
+}
+
+export interface JournalistReport {
+  round: number;
+  first: NightPlayer;
+  second: NightPlayer;
+  sameTeam: boolean;
 }

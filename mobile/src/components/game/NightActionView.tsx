@@ -11,6 +11,7 @@ import {
 import { Colors } from '../../constants/colors';
 import { AppButton } from '../ui/AppButton';
 import DayTimer from './DayTimer';
+import { isValidJournalistPair, toggleJournalistTarget } from '../../services/journalistTargets';
 
 import { useRoom } from '../../stores/RoomContext';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -32,6 +33,7 @@ import {
 } from '../../services/apiError';
 
 import type {
+  ParallelNightAction,
   ParallelNightState,
   ParallelNightActionType,
 } from '../../types/parallelNight';
@@ -52,7 +54,8 @@ interface ChoiceCardProps {
   title: string;
   description: string;
   targets: NightPlayer[];
-  selectedId: string | null;
+  selectedId?: string | null;
+  selectedIds?: readonly string[];
   disabled: boolean;
   noTargetsText: string;
   onSelect: (targetId: string) => void;
@@ -66,6 +69,7 @@ function ChoiceCard({
   description,
   targets,
   selectedId,
+  selectedIds,
   disabled,
   noTargetsText,
   onSelect,
@@ -99,7 +103,7 @@ function ChoiceCard({
       {targets.map(target => {
 
         const selected =
-          selectedId === target.id;
+          selectedId === target.id || selectedIds?.includes(target.id) === true;
 
         const voters =
           votersByTarget?.[target.id] ?? [];
@@ -173,6 +177,53 @@ interface NightChoicesProps {
   submitChoices: (
     choices: NightChoice[]
   ) => Promise<boolean>;
+}
+
+function JournalistChoices({
+  action,
+  locked,
+  disabled,
+  submitting,
+  submitChoices,
+}: Omit<NightChoicesProps, 'state'> & { action: ParallelNightAction; locked: boolean }) {
+  const { language } = useLanguage();
+  const n = parallelNightTranslations[language];
+  const text = n.actions.COMPARE_TEAMS;
+  const saved = action.selectedTargetIds ?? [];
+  const [draft, setDraft] = useState<readonly string[] | null>(null);
+  const selected = locked ? saved : (draft ?? saved).filter(id =>
+    action.availableTargets.some(player => player.id === id)
+  );
+  const hasEnoughTargets = action.availableTargets.length >= 2;
+  const unchanged = selected.length === 2 && saved.length === 2 && selected.every(id => saved.includes(id));
+
+  async function confirmPair() {
+    if (isValidJournalistPair(selected, action.availableTargets)) {
+      const [targetId, secondTargetId] = selected;
+      const ok = await submitChoices([{ actionType: 'COMPARE_TEAMS', targetId, secondTargetId }]);
+      if (ok) setDraft(null);
+    }
+  }
+
+  return (
+    <View style={styles.container}>
+      <ChoiceCard
+        label={`${selected.length}/2`}
+        title={text.title}
+        description={locked ? text.locked : hasEnoughTargets ? text.description : text.notEnoughTargets}
+        targets={action.availableTargets}
+        selectedIds={selected}
+        disabled={locked || disabled || submitting || !hasEnoughTargets}
+        noTargetsText={n.noTargets}
+        onSelect={id => setDraft(toggleJournalistTarget(selected, id, action.availableTargets))}
+      />
+      <AppButton
+        title={submitting ? n.confirming : unchanged ? `✓ ${n.saved}` : saved.length ? n.change : n.confirm}
+        disabled={locked || disabled || submitting || unchanged || !isValidJournalistPair(selected, action.availableTargets)}
+        onPress={() => void confirmPair()}
+      />
+    </View>
+  );
 }
 
 function NightChoices({
@@ -612,23 +663,24 @@ export default function NightActionView({
                 {n.description}
               </Text>
 
-              <NightChoices
-
-                key={
-                  `${state.round}-${state.mafiaVotingRound}`
-                }
-
-                state={state}
-
-                submitting={submitting}
-
-                disabled={
-                  disabled ||
-                  error != null
-                }
-
-                submitChoices={submitChoices}
-              />
+              {state.actions[0]?.actionType === 'COMPARE_TEAMS' ? (
+                <JournalistChoices
+                  key={`${state.round}-${state.mafiaVotingRound}`}
+                  action={state.actions[0]}
+                  locked={state.mafiaVotingRound > 1}
+                  submitting={submitting}
+                  disabled={disabled || error != null}
+                  submitChoices={submitChoices}
+                />
+              ) : (
+                <NightChoices
+                  key={`${state.round}-${state.mafiaVotingRound}`}
+                  state={state}
+                  submitting={submitting}
+                  disabled={disabled || error != null}
+                  submitChoices={submitChoices}
+                />
+              )}
 
             </>
           )}

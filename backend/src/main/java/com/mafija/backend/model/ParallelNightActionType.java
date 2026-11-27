@@ -16,11 +16,13 @@ public enum ParallelNightActionType {
 
     INVESTIGATE,
 
+    COMPARE_TEAMS,
+
     PROTECT,
 
     SUSPICION;
 
     public boolean isOptional() {
-        return this == CLEAN || this == FRAME || this == INFORM;
+        return this == CLEAN || this == FRAME || this == INFORM || this == COMPARE_TEAMS;
     }
 }

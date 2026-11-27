@@ -32,6 +32,8 @@ public class ParallelNightState {
             Map<ParallelNightActionType, UUID>
     > actions = new HashMap<>();
 
+    private final Map<UUID, TargetPair> comparisons = new HashMap<>();
+
     private Set<UUID> mafiaCandidates =
             new HashSet<>();
 
@@ -141,37 +143,12 @@ public class ParallelNightState {
 
     ) {
 
-        ensureActive();
-
         Objects.requireNonNull(actorId);
-
         Objects.requireNonNull(actionType);
-
         Objects.requireNonNull(targetId);
-
-        if (isExpired()) {
-
-            throw new IllegalStateException(
-                    "Night action time has expired"
-            );
-        }
-
-        if (actionRound != round) {
-
-            throw new IllegalStateException(
-                    "Invalid game round"
-            );
-        }
-
-        if (actionVotingRound != mafiaVotingRound) {
-
-            throw new IllegalStateException(
-                    "Invalid night voting round"
-            );
-        }
-
-        if (isActionLocked(actionType)) {
-            throw new IllegalStateException("Action is locked during the mafia runoff");
+        ensureCanSubmit(actionType, actionRound, actionVotingRound);
+        if (actionType == ParallelNightActionType.COMPARE_TEAMS) {
+            throw new IllegalArgumentException("Team comparison requires two targets");
         }
 
         if (
@@ -204,6 +181,45 @@ public class ParallelNightState {
                 actionType,
                 targetId
         );
+    }
+
+    public synchronized void submitComparison(UUID actorId, TargetPair targets, int actionRound, int votingRound) {
+        ensureCanSubmit(ParallelNightActionType.COMPARE_TEAMS, actionRound, votingRound);
+        comparisons.put(Objects.requireNonNull(actorId), Objects.requireNonNull(targets));
+    }
+
+    public synchronized TargetPair getComparison(UUID actorId) {
+        return comparisons.get(actorId);
+    }
+
+    public synchronized Map<UUID, TargetPair> getComparisons() {
+        return Map.copyOf(comparisons);
+    }
+
+    private void ensureCanSubmit(ParallelNightActionType action, int actionRound, int votingRound) {
+        ensureActive();
+        if (isExpired()) {
+            throw new IllegalStateException("Night action time has expired");
+        }
+        if (actionRound != round) {
+            throw new IllegalStateException("Invalid game round");
+        }
+        if (votingRound != mafiaVotingRound) {
+            throw new IllegalStateException("Invalid night voting round");
+        }
+        if (isActionLocked(action)) {
+            throw new IllegalStateException("Action is locked during the mafia runoff");
+        }
+    }
+
+    public record TargetPair(UUID first, UUID second) {
+        public TargetPair {
+            Objects.requireNonNull(first);
+            Objects.requireNonNull(second);
+            if (first.equals(second)) {
+                throw new IllegalArgumentException("Team comparison requires two distinct targets");
+            }
+        }
     }
 
     public synchronized UUID getSelectedTarget(

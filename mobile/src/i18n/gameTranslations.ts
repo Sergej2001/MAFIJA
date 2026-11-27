@@ -81,6 +81,12 @@ export const gameTranslations = {
         icon: '🔎',
       },
 
+      JOURNALIST: {
+        name: 'Novinar',
+        description: 'Noću biraš dva druga živa igrača i privatno saznaješ da li su u istom timu.',
+        icon: '📰',
+      },
+
       BODYGUARD: {
         name: 'Telohranitelj',
         description:
@@ -184,6 +190,12 @@ export const gameTranslations = {
         description:
           'Every night you can investigate one player and discover whether they belong to the mafia.',
         icon: '🔎',
+      },
+
+      JOURNALIST: {
+        name: 'Journalist',
+        description: 'At night, choose two other living players and privately learn whether they are on the same team.',
+        icon: '📰',
       },
 
       BODYGUARD: {

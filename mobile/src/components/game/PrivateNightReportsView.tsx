@@ -9,7 +9,8 @@ import { nightTranslations } from '../../i18n/nightTranslations';
 import { getDayApiErrorMessage } from '../../services/dayApiError';
 import { roomService } from '../../services/roomService';
 import { useRoom } from '../../stores/RoomContext';
-import type { InformantReports } from '../../types/night';
+import { visiblePrivateNightReports } from '../../services/privateNightReports';
+import type { InformantReport, JournalistReport, PrivateNightReports } from '../../types/night';
 import { AppButton } from '../ui/AppButton';
 
 interface Props {
@@ -17,12 +18,13 @@ interface Props {
   sessionToken: string;
   gameId: string;
   round?: number;
+  role: 'INFORMANT' | 'JOURNALIST';
 }
 
-export default function InformantReportsView({ roomCode, sessionToken, gameId, round }: Props) {
+export default function PrivateNightReportsView({ roomCode, sessionToken, gameId, round, role }: Props) {
   const { language } = useLanguage();
   const { refreshVersion } = useRoom();
-  const [reports, setReports] = useState<InformantReports | null>(null);
+  const [reports, setReports] = useState<PrivateNightReports<InformantReport | JournalistReport> | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [retry, setRetry] = useState(0);
   const night = nightTranslations[language];
@@ -32,7 +34,8 @@ export default function InformantReportsView({ roomCode, sessionToken, gameId, r
   useEffect(() => {
     let active = true;
 
-    roomService.getInformantReports(roomCode, sessionToken)
+    const loadReports = role === 'INFORMANT' ? roomService.getInformantReports : roomService.getJournalistReports;
+    loadReports(roomCode, sessionToken)
       .then(response => {
         if (active && response.gameId === gameId) {
           setReports(response);
@@ -46,28 +49,37 @@ export default function InformantReportsView({ roomCode, sessionToken, gameId, r
     return () => {
       active = false;
     };
-  }, [gameId, roomCode, sessionToken, refreshVersion, retry]);
+  }, [gameId, roomCode, sessionToken, refreshVersion, retry, role]);
 
-  const visibleReports = reports?.gameId === gameId
-    ? reports.reports.filter(report => round === undefined || report.round === round)
-    : null;
+  const visibleReports = visiblePrivateNightReports(reports, gameId, round);
 
   if (!visibleReports && error == null) return null;
 
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>{night.informantReports}</Text>
+      <Text style={styles.title}>{role === 'INFORMANT' ? night.informantReports : night.journalistReports}</Text>
       {error != null && (
         <>
           <Text style={styles.detail}>{getDayApiErrorMessage(error, day)}</Text>
           <AppButton title={day.retry} variant="text" onPress={() => setRetry(value => value + 1)} />
         </>
       )}
-      {visibleReports?.length === 0 && <Text style={styles.detail}>{night.noInformantReports}</Text>}
+      {visibleReports?.length === 0 && <Text style={styles.detail}>{night.noPrivateReports}</Text>}
       {visibleReports?.map(report => (
         <View key={report.round}>
-          <Text style={styles.detail}>{day.day} {report.round} · {report.targetNickname}</Text>
-          <Text style={styles.title}>{roles[report.role].icon} {roles[report.role].name}</Text>
+          {'sameTeam' in report ? (
+            <>
+              <Text style={styles.detail}>
+                {day.day} {report.round} · {report.first.nickname} / {report.second.nickname}
+              </Text>
+              <Text style={styles.title}>{report.sameTeam ? night.sameTeam : night.differentTeams}</Text>
+            </>
+          ) : (
+            <>
+              <Text style={styles.detail}>{day.day} {report.round} · {report.targetNickname}</Text>
+              <Text style={styles.title}>{roles[report.role].icon} {roles[report.role].name}</Text>
+            </>
+          )}
         </View>
       ))}
     </View>

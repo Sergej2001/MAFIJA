@@ -12,6 +12,7 @@ export type Role =
   | 'CIVILIAN'
   | 'DOCTOR'
   | 'DETECTIVE'
+  | 'JOURNALIST'
   | 'BODYGUARD'
   | 'MAYOR'
   | 'JESTER';

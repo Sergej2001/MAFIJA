@@ -11,6 +11,7 @@ public enum Role {
     CIVILIAN(Team.TOWN),
     DOCTOR(Team.TOWN),
     DETECTIVE(Team.TOWN),
+    JOURNALIST(Team.TOWN),
     BODYGUARD(Team.TOWN),
     MAYOR(Team.TOWN),
 

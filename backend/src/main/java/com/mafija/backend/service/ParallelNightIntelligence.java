@@ -2,6 +2,7 @@ package com.mafija.backend.service;
 
 import com.mafija.backend.model.*;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -9,7 +10,9 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-record ParallelNightIntelligence(InvestigationResult investigation, List<InformantResult> reports) {
+record ParallelNightIntelligence(
+        InvestigationResult investigation, List<InformantResult> reports, List<JournalistResult> comparisons
+) {
 
     static ParallelNightIntelligence resolve(GameState game, ParallelNightState night, List<Player> players) {
         Map<UUID, LivingPlayer> living = new HashMap<>();
@@ -51,7 +54,21 @@ record ParallelNightIntelligence(InvestigationResult investigation, List<Informa
                 })
                 .toList();
 
-        return new ParallelNightIntelligence(investigation, reports);
+        List<JournalistResult> comparisons = new ArrayList<>();
+        night.getComparisons().forEach((ownerId, pair) -> {
+            LivingPlayer owner = living.get(ownerId);
+            LivingPlayer first = living.get(pair.first());
+            LivingPlayer second = living.get(pair.second());
+            if (owner != null && owner.role() == Role.JOURNALIST && first != null && second != null
+                    && !ownerId.equals(pair.first()) && !ownerId.equals(pair.second())) {
+                comparisons.add(new JournalistResult(game.getRound(), ownerId,
+                        new JournalistResult.Target(pair.first(), first.nickname()),
+                        new JournalistResult.Target(pair.second(), second.nickname()),
+                        first.role().getTeam() == second.role().getTeam()));
+            }
+        });
+
+        return new ParallelNightIntelligence(investigation, reports, comparisons);
     }
 
     private static Map<UUID, UUID> targets(

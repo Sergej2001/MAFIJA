@@ -17,7 +17,9 @@ import type {
 
 import type {
   NightResult,
-  InformantReports,
+  InformantReport,
+  JournalistReport,
+  PrivateNightReports,
   InvestigationResult,
 } from '../types/night';
 
@@ -185,8 +187,15 @@ export const roomService = {
   },
 
   getInformantReports(code: string, sessionToken: string) {
-    return request<InformantReports>(
+    return request<PrivateNightReports<InformantReport>>(
       `/rooms/${code}/game/night/informant-reports`,
+      { headers: { 'X-Session-Token': sessionToken } }
+    );
+  },
+
+  getJournalistReports(code: string, sessionToken: string) {
+    return request<PrivateNightReports<JournalistReport>>(
+      `/rooms/${code}/game/night/journalist-reports`,
       { headers: { 'X-Session-Token': sessionToken } }
     );
   },

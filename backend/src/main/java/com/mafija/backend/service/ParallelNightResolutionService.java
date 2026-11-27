@@ -121,7 +121,8 @@ public class ParallelNightResolutionService {
             game.completeParallelNight(
                     result,
                     intelligence.investigation(),
-                    intelligence.reports()
+                    intelligence.reports(),
+                    intelligence.comparisons()
             );
 
             return true;

@@ -88,6 +88,13 @@ export const parallelNightTranslations = {
           'Rezultat istrage dobićeš ujutru.',
       },
 
+      COMPARE_TEAMS: {
+        title: 'Izaberi dva igrača',
+        description: 'Dodirni izabranog igrača da ga ukloniš iz para. Nalaz dobijaš privatno ujutru.',
+        notEnoughTargets: 'Potrebna su dva dostupna igrača.',
+        locked: 'Izbor je zaključan tokom dodatnog mafijaškog glasanja.',
+      },
+
       PROTECT: {
         title: 'Izaberi koga ćeš zaštititi',
         description:
@@ -188,6 +195,13 @@ export const parallelNightTranslations = {
         title: 'Choose someone to investigate',
         description:
           'You will receive your investigation result in the morning.',
+      },
+
+      COMPARE_TEAMS: {
+        title: 'Choose two players',
+        description: 'Tap a selected player to remove them from the pair. Your result is private in the morning.',
+        notEnoughTargets: 'Two available players are required.',
+        locked: 'Your selection is locked during the mafia runoff.',
       },
 
       PROTECT: {

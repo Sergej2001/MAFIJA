@@ -10,7 +10,7 @@ import {
 import { Colors } from '../../constants/colors';
 import { AppButton } from '../ui/AppButton';
 import DayTimer from './DayTimer';
-import InformantReportsView from './InformantReportsView';
+import PrivateNightReportsView from './PrivateNightReportsView';
 
 import { useRoom } from '../../stores/RoomContext';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -291,8 +291,10 @@ export default function DayResultsView({
         </>
       )}
 
-      {role === 'INFORMANT' && (
-        <InformantReportsView
+      {(role === 'INFORMANT' || role === 'JOURNALIST') && (
+        <PrivateNightReportsView
+          key={role}
+          role={role}
           roomCode={roomCode}
           sessionToken={sessionToken}
           gameId={gameId}

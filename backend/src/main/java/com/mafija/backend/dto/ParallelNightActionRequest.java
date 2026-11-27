@@ -23,7 +23,18 @@ public record ParallelNightActionRequest(
 
         @NotNull
         @Min(1)
-        Integer mafiaVotingRound
+        Integer mafiaVotingRound,
+
+        UUID secondTargetId
 
 ) {
+    public ParallelNightActionRequest(
+            UUID gameId,
+            ParallelNightActionType actionType,
+            UUID targetId,
+            Integer round,
+            Integer mafiaVotingRound
+    ) {
+        this(gameId, actionType, targetId, round, mafiaVotingRound, null);
+    }
 }

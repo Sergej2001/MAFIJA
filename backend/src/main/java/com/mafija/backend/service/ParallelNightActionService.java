@@ -37,6 +37,13 @@ public class ParallelNightActionService {
             int mafiaVotingRound
 
     ) {
+        submitAction(room, actor, actionType, targetId, round, mafiaVotingRound, null);
+    }
+
+    public void submitAction(
+            Room room, Player actor, ParallelNightActionType actionType, UUID targetId,
+            int round, int mafiaVotingRound, UUID secondTargetId
+    ) {
 
         synchronized (room) {
 
@@ -146,6 +153,15 @@ public class ParallelNightActionService {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Action is locked during the mafia runoff");
             }
 
+            boolean comparison = actionType == ParallelNightActionType.COMPARE_TEAMS;
+            if (comparison != (secondTargetId != null) || targetId.equals(secondTargetId)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid number of distinct action targets");
+            }
+
+            if (comparison && !rulesService.isActionAllowed(game, night, roomActor, actionType, secondTargetId, players)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid second action target");
+            }
+
             if (!rulesService.isActionAllowed(
 
                     game,
@@ -170,18 +186,12 @@ public class ParallelNightActionService {
 
             try {
 
-                night.submitAction(
-
-                        roomActor.getId(),
-
-                        actionType,
-
-                        targetId,
-
-                        round,
-
-                        mafiaVotingRound
-                );
+                if (comparison) {
+                    night.submitComparison(roomActor.getId(), new ParallelNightState.TargetPair(targetId, secondTargetId),
+                            round, mafiaVotingRound);
+                } else {
+                    night.submitAction(roomActor.getId(), actionType, targetId, round, mafiaVotingRound);
+                }
 
             } catch (IllegalStateException exception) {
 

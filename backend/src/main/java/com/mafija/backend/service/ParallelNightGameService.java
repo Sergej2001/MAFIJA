@@ -66,20 +66,13 @@ public class ParallelNightGameService {
 
             GameSessionGuard.requireCurrentGame(room, request.gameId());
 
-            actionService.submitAction(
-
-                    room,
-
-                    actor,
-
-                    request.actionType(),
-
-                    request.targetId(),
-
-                    request.round(),
-
-                    request.mafiaVotingRound()
-            );
+            if (request.actionType() == ParallelNightActionType.COMPARE_TEAMS || request.secondTargetId() != null) {
+                actionService.submitAction(room, actor, request.actionType(), request.targetId(),
+                        request.round(), request.mafiaVotingRound(), request.secondTargetId());
+            } else {
+                actionService.submitAction(room, actor, request.actionType(), request.targetId(),
+                        request.round(), request.mafiaVotingRound());
+            }
 
             return buildResponse(room, actor);
         }
@@ -126,53 +119,9 @@ public class ParallelNightGameService {
 
                                 .stream()
 
-                                .filter(actionType -> !night.isActionLocked(actionType))
-                                .map(actionType ->
-
-                                        new ParallelNightResponse
-                                                .ActionResponse(
-
-                                                actionType,
-
-                                                rulesService
-                                                        .getAvailableTargets(
-
-                                                                game,
-
-                                                                night,
-
-                                                                actor,
-
-                                                                actionType,
-
-                                                                room.getPlayers()
-                                                        )
-
-                                                        .stream()
-
-                                                        .map(player ->
-
-                                                                new NightPlayerResponse(
-
-                                                                        player.getId(),
-
-                                                                        player.getNickname()
-                                                                )
-                                                        )
-
-                                                        .toList(),
-
-                                                actionType.isOptional(),
-
-                                                night.getSelectedTarget(
-
-                                                        actor.getId(),
-
-                                                        actionType
-                                                )
-                                        )
-                                )
-
+                                .filter(actionType -> !night.isActionLocked(actionType)
+                                        || actionType == ParallelNightActionType.COMPARE_TEAMS)
+                                .map(actionType -> buildAction(room, game, night, actor, actionType))
                                 .toList()
 
                         : List.of();
@@ -193,8 +142,8 @@ public class ParallelNightGameService {
                 actor.isAlive(),
 
                 canAct && actions.stream().anyMatch(
-                        action ->
-                                !action.availableTargets().isEmpty()
+                        action -> !night.isActionLocked(action.actionType()) && action.availableTargets().size() >=
+                                (action.actionType() == ParallelNightActionType.COMPARE_TEAMS ? 2 : 1)
                 ),
 
                 night.getDeadline(),
@@ -207,6 +156,28 @@ public class ParallelNightGameService {
 
                 mafiaVotes
         );
+    }
+
+    private ParallelNightResponse.ActionResponse buildAction(
+            Room room, GameState game, ParallelNightState night, Player actor, ParallelNightActionType action
+    ) {
+        List<UUID> selectedTargetIds = null;
+        List<Player> players = room.getPlayers();
+        List<Player> available = rulesService.getAvailableTargets(game, night, actor, action, players);
+        if (action == ParallelNightActionType.COMPARE_TEAMS) {
+            var pair = night.getComparison(actor.getId());
+            selectedTargetIds = pair == null ? List.of() : List.of(pair.first(), pair.second());
+            if (pair != null && night.isActionLocked(action)) {
+                available = players.stream()
+                        .filter(player -> player.getId().equals(pair.first()) || player.getId().equals(pair.second()))
+                        .toList();
+            }
+        }
+        var targets = available.stream()
+                .map(player -> new NightPlayerResponse(player.getId(), player.getNickname()))
+                .toList();
+        return new ParallelNightResponse.ActionResponse(action, targets, action.isOptional(),
+                night.getSelectedTarget(actor.getId(), action), selectedTargetIds);
     }
 
     private Map<UUID, UUID> getVisibleMafiaVotes(

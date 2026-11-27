@@ -4,6 +4,7 @@ import {
   useState,
 } from 'react';
 
+import { isValidJournalistPair } from '../services/journalistTargets';
 import { ApiError } from '../services/roomService';
 
 import {
@@ -22,6 +23,8 @@ export interface NightChoice {
   actionType: ParallelNightActionType;
 
   targetId: string;
+
+  secondTargetId?: string;
 }
 
 export function useParallelNight(
@@ -270,18 +273,18 @@ export function useParallelNight(
       return false;
     }
 
-    const valid = choices.every(choice =>
+    const valid = choices.every(choice => {
+      const action = state.actions.find(action => action.actionType === choice.actionType);
+      if (!action) return false;
 
-      state.actions.some(action =>
+      if (choice.actionType === 'COMPARE_TEAMS') {
+        return choice.secondTargetId !== undefined &&
+          isValidJournalistPair([choice.targetId, choice.secondTargetId], action.availableTargets);
+      }
 
-        action.actionType === choice.actionType &&
-
-        action.availableTargets.some(
-
-          target => target.id === choice.targetId
-        )
-      )
-    );
+      return choice.secondTargetId === undefined &&
+        action.availableTargets.some(target => target.id === choice.targetId);
+    });
 
     if (!valid || choices.length === 0) {
 
@@ -330,9 +333,7 @@ export function useParallelNight(
 
               gameId,
 
-              actionType: choice.actionType,
-
-              targetId: choice.targetId,
+              ...choice,
 
               round,
 

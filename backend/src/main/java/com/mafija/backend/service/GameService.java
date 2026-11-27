@@ -168,6 +168,16 @@ public class GameService {
                         ? gameState.getSilencerPartnerId()
                         : null;
 
+        UUID id = player.getId();
+        boolean revived = gameState.hasRevivedNotice(id);
+        boolean revivedSomeone = gameState.hasPriestNotice(id);
+        boolean transformed = gameState.hasMimicNotice(id);
+
+        List<Role> reportRoles = new java.util.ArrayList<>();
+        if (role == Role.DETECTIVE || !gameState.getDetectiveReports(id).isEmpty()) reportRoles.add(Role.DETECTIVE);
+        if (role == Role.INFORMANT || !gameState.getInformantReports(id).isEmpty()) reportRoles.add(Role.INFORMANT);
+        if (role == Role.JOURNALIST || !gameState.getJournalistReports(id).isEmpty()) reportRoles.add(Role.JOURNALIST);
+
         return new PrivateRoleResponse(
                 gameState.getGameId(),
                 role,
@@ -178,7 +188,12 @@ public class GameService {
                 mafiaTeammates,
                 partnerId,
                 role == Role.SERIAL_KILLER ? gameState.hasSerialKillerShield(player.getId()) : null,
-                gameState.getExecutionerTarget(player.getId())
+                gameState.getExecutionerTarget(id),
+                gameState.getMimicTarget(id),
+                role == Role.PRIEST ? gameState.hasRevival(id) : null,
+                revived || revivedSomeone || transformed ? new PrivateRoleResponse.LifecycleNotice(
+                        gameState.getRound(), gameState.getPhase(), revived, revivedSomeone, transformed) : null,
+                reportRoles
         );
     }
 

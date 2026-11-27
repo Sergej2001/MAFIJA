@@ -315,9 +315,114 @@ def check_executioner_scenario(game, number):
     return game.path.stem
 
 
+def check_resurrection_scenario(game, number):
+    def own():
+        return game.get("/game/session")["privateRole"]
+
+    def wake(round_number):
+        def resolved():
+            status, result = api.request(game.room + "/game/night/result", token=game.host, expected=(200, 409))
+            return result if status == 200 and result["round"] == round_number else None
+        return wait_for(resolved, f"morning round {round_number}")
+
+    def vote_after_morning(game_id, round_number, vote_target=None):
+        game.post("/game/day/confirm", {"gameId": game_id, "round": round_number})
+        game.phase("VOTING")
+        game.post("/game/day/vote", {"gameId": game_id, "round": round_number,
+                                    "targetId": vote_target, "skip": vote_target is None})
+
+    def next_night(game_id, round_number):
+        vote_after_morning(game_id, round_number)
+        assert game.phase("NIGHT")["round"] == round_number + 1
+
+    def verify_revival(expected, round_number):
+        result = wake(round_number)
+        assert [player["nickname"] for player in result.get("revivedPlayers", [])] == expected
+        assert "priestId" not in result
+        return result
+
+    with game.simulator():
+        game_id = game.start()
+        bots = game.bots()
+        if number in (40, 41, 42, 43, 44, 46):
+            game.action("MIMIC_TARGET", "Target")
+        first = wake(1)
+
+        if number == 39:
+            assert own()["mimicTargetId"] in {bot["id"] for bot in bots.values()}
+            assert all("mimicTargetId" not in game.get("/game/session", bot["token"])["privateRole"] for bot in bots.values())
+        elif number == 40:
+            assert own()["role"] == "DOCTOR"
+            assert own()["lifecycleNotice"]["transformed"]
+            assert "mimicTargetId" not in own()
+        elif number == 41:
+            assert own()["role"] == "MAFIOSO"
+            vote_after_morning(game_id, 1, bots["Sheriff"]["id"])
+            game.phase("GAME_OVER")
+            assert game.get("/game/result")["winner"] == "MAFIA"
+            wait_for(lambda: game.get("")["status"] == "FINISHED", "room ready for rematch")
+            game.post("/game/reset", {"gameId": game_id})
+            assert bots == game.bots()
+            assert game.start() != game_id
+            assert own()["role"] == "MIMIC" and "mimicTargetId" not in own() and "lifecycleNotice" not in own()
+        elif number == 42:
+            assert own()["role"] == "MIMIC"
+            vote_after_morning(game_id, 1)
+            game.phase("VOTE_RESULTS")
+            assert own()["role"] == "DOCTOR"
+            assert own()["lifecycleNotice"]["phase"] == "VOTE_RESULTS"
+        elif number == 44:
+            assert own()["role"] == "SILENCER"
+            assert own()["partnerId"] == bots["Partner"]["id"]
+        elif number == 47:
+            assert not first["eliminatedPlayers"]
+            next_night(game_id, 1)
+            assert [player["nickname"] for player in wake(2)["eliminatedPlayers"]] == ["Target"]
+            next_night(game_id, 2)
+            game.action("REVIVE", "Target")
+            verify_revival(["Target"], 3)
+            restored = game.get("/game/session", bots["Target"]["token"])["privateRole"]
+            assert restored["role"] == "SERIAL_KILLER" and restored["shieldAvailable"] is False
+        else:
+            name = "Mafia A" if number in (35, 45) else "Target"
+            if number == 46:
+                name = "Civil"
+            assert name in {player["nickname"] for player in first["eliminatedPlayers"]}
+            if number == 43:
+                assert own()["role"] == "PRIEST" and own()["revivalAvailable"]
+            next_night(game_id, 1)
+            if number == 46:
+                verify_revival(["Civil"], 2)
+                assert own()["role"] == "PRIEST" and not own()["revivalAvailable"]
+            else:
+                game.action("REVIVE", name)
+                if number == 36:
+                    verify_revival([], 2)
+                    assert own()["revivalAvailable"]
+                    next_night(game_id, 2)
+                    game.action("REVIVE", name)
+                round_number = 3 if number == 36 else 2
+                result = verify_revival([name], round_number)
+                assert not own()["revivalAvailable"]
+                restored = game.get("/game/session", bots[name]["token"])
+                assert next(player for player in restored["room"]["players"] if player["id"] == bots[name]["id"])["alive"]
+                if number in (38, 43):
+                    assert restored["privateRole"]["role"] == "CIVILIAN"
+                if number == 37:
+                    assert any(player["nickname"] == "Tester" for player in result["eliminatedPlayers"])
+                if number == 45:
+                    assert any(player["nickname"] == "Mafia B" for player in result["eliminatedPlayers"])
+                    game.post("/game/day/confirm", {"gameId": game_id, "round": 2})
+                    game.phase("VOTING")
+    game.verify_no_session_leak()
+    return game.path.stem
+
+
 def check_scenario(path, state_dir):
     number = int(path.name[:2])
     game = Game(path, state_dir)
+    if number >= 34:
+        return check_resurrection_scenario(game, number)
     if number >= 29:
         return check_executioner_scenario(game, number)
     if number >= 19:

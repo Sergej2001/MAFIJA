@@ -55,3 +55,15 @@ test('backgrounding discards the old response and its queued work', async () => 
   assert.equal(requests.length, 1);
   assert.deepEqual(applied, []);
 });
+
+test('a restored active player and inherited role are not replaced by an obsolete spectator response', async () => {
+  const { queue, requests, applied } = setup();
+  const previous = queue.refresh();
+  const reconnect = queue.refresh(true);
+  const revived = { gameId: 'current', round: 2, alive: true, privateRole: { role: 'CIVILIAN' } };
+  requests[1].resolve(revived);
+  await reconnect;
+  requests[0].resolve({ gameId: 'current', round: 1, alive: false, privateRole: { role: 'DOCTOR' } });
+  await previous;
+  assert.deepEqual(applied, [revived]);
+});

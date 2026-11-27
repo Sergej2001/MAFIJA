@@ -278,7 +278,8 @@ export function useParallelNight(
       if (!action || action.locked) return false;
 
       if (choice.targetId === null) {
-        return choice.actionType === 'SHERIFF_ATTACK' && choice.secondTargetId === undefined;
+        return (choice.actionType === 'SHERIFF_ATTACK' || choice.actionType === 'REVIVE') &&
+          choice.secondTargetId === undefined;
       }
 
       if (choice.actionType === 'COMPARE_TEAMS') {

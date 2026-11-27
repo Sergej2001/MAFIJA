@@ -15,6 +15,12 @@ public record PrivateRoleResponse(
         List<UUID> mafiaTeammateIds,
         UUID partnerId,
         @JsonInclude(JsonInclude.Include.NON_NULL) Boolean shieldAvailable,
-        @JsonInclude(JsonInclude.Include.NON_NULL) UUID executionerTargetId
+        @JsonInclude(JsonInclude.Include.NON_NULL) UUID executionerTargetId,
+        @JsonInclude(JsonInclude.Include.NON_NULL) UUID mimicTargetId,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean revivalAvailable,
+        @JsonInclude(JsonInclude.Include.NON_NULL) LifecycleNotice lifecycleNotice,
+        @JsonInclude(JsonInclude.Include.NON_EMPTY) List<Role> reportRoles
 ) {
+    public record LifecycleNotice(int round, com.mafija.backend.model.GamePhase phase,
+                                  boolean revived, boolean revivedSomeone, boolean transformed) {}
 }

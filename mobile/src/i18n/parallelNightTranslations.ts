@@ -54,7 +54,11 @@ export const parallelNightTranslations = {
 
     noActions: 'Trenutno nemaš noćnih akcija. Sačekaj jutro.',
 
+    skipRevival: 'Preskoči oživljavanje',
+
     actions: {
+      REVIVE: { title: 'Izaberi koga ćeš oživeti', description: 'Možeš izabrati prethodno eliminisanog igrača.' },
+      MIMIC_TARGET: { title: 'Izaberi tajnu metu', description: 'Ako nema tvog izbora, server bira metu nasumično.' },
       SHERIFF_ATTACK: {
         title: 'Izaberi metu Šerifa',
         description: 'Napad je opcionalan. Ako izabereš igrača van mafije, umireš.',
@@ -189,7 +193,11 @@ export const parallelNightTranslations = {
 
     noActions: 'You have no night actions right now. Wait for morning.',
 
+    skipRevival: 'Skip revival',
+
     actions: {
+      REVIVE: { title: 'Choose who to revive', description: 'Choose a previously eliminated player.' },
+      MIMIC_TARGET: { title: 'Choose a secret target', description: 'If you make no choice, the server picks a random target.' },
       SHERIFF_ATTACK: {
         title: 'Choose a Sheriff target',
         description: 'The attack is optional. If you choose a non-mafia player, you die.',

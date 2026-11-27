@@ -332,13 +332,13 @@ function NightChoices({
 
   const canSubmit = !disabled && !submitting && validChoices && !allChoicesSaved;
 
-  const sheriff = actions.find(action => action.actionType === 'SHERIFF_ATTACK');
+  const clearable = actions.find(action => action.actionType === 'SHERIFF_ATTACK' || action.actionType === 'REVIVE');
 
-  async function skipSheriffAttack() {
-    const saved = await submitChoices([{ actionType: 'SHERIFF_ATTACK', targetId: null }]);
-    if (saved) {
-      setDrafts(previous => ({ ...previous, SHERIFF_ATTACK: undefined }));
-    }
+  async function skipOptionalAction() {
+    if (!clearable) return;
+    const actionType = clearable.actionType;
+    const saved = await submitChoices([{ actionType, targetId: null }]);
+    if (saved) setDrafts(previous => ({ ...previous, [actionType]: undefined }));
   }
 
   async function confirmChoices() {
@@ -494,12 +494,12 @@ function NightChoices({
         }}
       />
 
-      {sheriff && (
+      {clearable && (
         <AppButton
-          title={n.skipSheriffAttack}
+          title={clearable.actionType === 'REVIVE' ? n.skipRevival : n.skipSheriffAttack}
           variant="text"
-          disabled={disabled || submitting || sheriff.locked === true}
-          onPress={() => void skipSheriffAttack()}
+          disabled={disabled || submitting || clearable.locked === true}
+          onPress={() => void skipOptionalAction()}
         />
       )}
 

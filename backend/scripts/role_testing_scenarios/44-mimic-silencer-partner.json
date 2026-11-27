@@ -1,0 +1,50 @@
+{
+  "human": {
+    "nickname": "Tester",
+    "role": "MIMIC"
+  },
+  "bots": [
+    {
+      "nickname": "Target",
+      "role": "SILENCER"
+    },
+    {
+      "nickname": "Partner",
+      "role": "MAFIOSO"
+    },
+    {
+      "nickname": "Sheriff",
+      "role": "SHERIFF"
+    },
+    {
+      "nickname": "Civil",
+      "role": "CIVILIAN"
+    },
+    {
+      "nickname": "Observer",
+      "role": "CIVILIAN"
+    }
+  ],
+  "seed": 20261127,
+  "firstNight": {
+    "Target": {
+      "MAFIA_KILL": [],
+      "SILENCE": []
+    },
+    "Partner": {
+      "MAFIA_KILL": []
+    },
+    "Sheriff": {
+      "SHERIFF_ATTACK": [
+        "Target"
+      ]
+    }
+  },
+  "firstDayVotes": {
+    "Target": null,
+    "Partner": null,
+    "Sheriff": null,
+    "Civil": null,
+    "Observer": null
+  }
+}

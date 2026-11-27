@@ -17,13 +17,14 @@ from simulator_sessions import REPOSITORY, SessionStore, check_permissions, writ
 BASE_URL = "http://127.0.0.1:8082/api/rooms"
 DEFAULT_ROOT = Path.home() / ".local" / "state" / "mafija-role-testing"
 MAFIA = {"MAFIOSO", "SILENCER", "CLEANER", "FRAMER", "INFORMANT", "HYPNOTIST"}
-TOWN = {"CIVILIAN", "DETECTIVE", "DOCTOR", "BODYGUARD", "MAYOR", "JOURNALIST", "JAILOR", "SHERIFF"}
+TOWN = {"CIVILIAN", "DETECTIVE", "DOCTOR", "BODYGUARD", "MAYOR", "JOURNALIST", "JAILOR", "SHERIFF", "PRIEST"}
 ACTIONS = {
     "MAFIOSO": {"MAFIA_KILL"}, "SILENCER": {"MAFIA_KILL", "SILENCE"},
     "CLEANER": {"MAFIA_KILL", "CLEAN"}, "FRAMER": {"MAFIA_KILL", "FRAME"},
     "INFORMANT": {"MAFIA_KILL", "INFORM"}, "DETECTIVE": {"INVESTIGATE"},
     "JOURNALIST": {"COMPARE_TEAMS"}, "DOCTOR": {"HEAL"}, "BODYGUARD": {"PROTECT"},
     "HYPNOTIST": {"MAFIA_KILL", "HYPNOTIZE"}, "JAILOR": {"JAIL"},
+    "PRIEST": {"REVIVE"}, "MIMIC": {"MIMIC_TARGET"},
     "SHERIFF": {"SHERIFF_ATTACK"}, "SERIAL_KILLER": {"SERIAL_ATTACK"},
     "CIVILIAN": {"SUSPICION"}, "MAYOR": {"SUSPICION"}, "JESTER": {"SUSPICION"}, "EXECUTIONER": set(),
 }
@@ -49,7 +50,7 @@ def validate_plan(plan):
         raise ValueError("Player nicknames must be distinct.")
     if not 1 <= mafia <= (len(players) - 1) // 2 or not any(role in TOWN for role in roles):
         raise ValueError("Use at least one town player and a mafia count below parity.")
-    if sum(role in {"JESTER", "SERIAL_KILLER", "EXECUTIONER"} for role in roles) > 1:
+    if sum(role in {"JESTER", "SERIAL_KILLER", "EXECUTIONER", "MIMIC"} for role in roles) > 1:
         raise ValueError("A room may have at most one neutral role.")
     if len(set(special)) != len(special) or ("SILENCER" in roles and mafia < 2):
         raise ValueError("Special roles must be unique, and the Silencer needs a mafia partner.")
@@ -77,6 +78,21 @@ def validate_plan(plan):
             }
             if not set(targets) <= allowed:
                 raise ValueError("A first-night choice violates that action's targeting rules.")
+    later = plan.get("laterNight", {})
+    if not isinstance(later, dict):
+        raise ValueError("laterNight must map round numbers to bot choices.")
+    for round_key, round_choices in later.items():
+        if not round_key.isdecimal() or int(round_key) < 2 or not isinstance(round_choices, dict):
+            raise ValueError("Invalid later night round.")
+        for bot, actions in round_choices.items():
+            if bot not in bot_roles or not isinstance(actions, dict):
+                raise ValueError("Later choices must belong to bots.")
+            for action, targets in actions.items():
+                size = 2 if action == "COMPARE_TEAMS" else 1
+                if (action not in set().union(*ACTIONS.values()) or not isinstance(targets, list)
+                        or len(targets) not in (0, size) or any(name not in names for name in targets)
+                        or len(set(targets)) != len(targets)):
+                    raise ValueError("Invalid later night action or target count.")
     target = plan.get("executionerTarget")
     if target is not None and ("EXECUTIONER" not in roles or target not in names
                                or roles[names.index(target)] not in TOWN):
@@ -100,8 +116,9 @@ def ranked_targets(targets, seed, *scope):
 def night_targets(action, nickname, plan, round_number, voting_round):
     action_type = action["actionType"]
     available = action["availableTargets"]
-    explicit = plan["firstNight"].get(nickname, {})
-    if round_number == 1 and voting_round == 1 and action_type in explicit:
+    schedule = plan["firstNight"] if round_number == 1 else plan.get("laterNight", {}).get(str(round_number), {})
+    explicit = schedule.get(nickname, {})
+    if voting_round == 1 and action_type in explicit:
         by_name = {target["nickname"]: target["id"] for target in available}
         names = explicit[action_type]
         return [by_name[name] for name in names] if all(name in by_name for name in names) else []
@@ -213,7 +230,7 @@ def play_day(game, living_bots, plan):
             if state["voted"]:
                 continue
             choices = ranked_targets(state["availableTargets"], plan["seed"], "day", game["round"], bot["nickname"])
-            if game["round"] == 1 and bot["nickname"] in plan["firstDayVotes"]:
+            if (game["round"] == 1 or plan.get("repeatDayVotes", False)) and bot["nickname"] in plan["firstDayVotes"]:
                 target = plan["firstDayVotes"][bot["nickname"]]
                 choices = [player for player in choices if player["nickname"] == target]
             data.update(skip=not choices, targetId=choices[0]["id"] if choices else None)

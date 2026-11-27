@@ -269,6 +269,15 @@ export default function DayResultsView({
             )}
           </View>
 
+          {!!result.revivedPlayers?.length && (
+            <View style={styles.card}>
+              <Text style={styles.heading}>{n.revivedPlayers}</Text>
+              {result.revivedPlayers.map(player => (
+                <Text key={player.id} style={styles.playerName}>{player.nickname}</Text>
+              ))}
+            </View>
+          )}
+
           {result.silencedPlayer && (
             <View style={styles.card}>
               <Text style={styles.icon}>🤫</Text>

@@ -29,7 +29,21 @@ export const gameTranslations = {
 
     executionerTarget: 'Tvoja tajna meta',
 
+    mimicWaiting: 'Sačekaj da tvoja meta bude eliminisana.',
+    revivalAvailable: 'Oživljavanje je dostupno.',
+    revivalSpent: 'Oživljavanje je potrošeno.',
+
     roles: {
+      PRIEST: {
+        name: 'Sveštenik',
+        description: 'Jednom u partiji možeš oživeti prethodno eliminisanog igrača iz bilo kog tima.',
+        icon: '🕯️',
+      },
+      MIMIC: {
+        name: 'Mimic',
+        description: 'Prve noći izaberi tajnu metu. Ako preživiš njenu eliminaciju, preuzimaš njenu ulogu i cilj.',
+        icon: '🎭',
+      },
       EXECUTIONER: {
         name: 'Dželat',
         description: 'Pobeđuješ ako tvoja tajna meta bude eliminisana dnevnim glasanjem dok si živ. Ako meta umre noću dok si živ, postaješ Luda.',
@@ -174,7 +188,21 @@ export const gameTranslations = {
 
     executionerTarget: 'Your secret target',
 
+    mimicWaiting: 'Wait until your target is eliminated.',
+    revivalAvailable: 'Your revival is available.',
+    revivalSpent: 'Your revival has been used.',
+
     roles: {
+      PRIEST: {
+        name: 'Priest',
+        description: 'Once per game, you can revive a previously eliminated player from any team.',
+        icon: '🕯️',
+      },
+      MIMIC: {
+        name: 'Mimic',
+        description: 'Choose a secret target on the first night. If you survive their elimination, you inherit their role and objective.',
+        icon: '🎭',
+      },
       EXECUTIONER: {
         name: 'Executioner',
         description: 'Win if your secret target is eliminated by the daytime vote while you are alive. If your target dies at night while you are alive, you become the Jester.',

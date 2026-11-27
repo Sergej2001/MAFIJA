@@ -131,9 +131,10 @@ public class ParallelNightActionService {
                 );
             }
 
-            boolean sheriffSkip = actionType == ParallelNightActionType.SHERIFF_ATTACK && targetId == null
+            boolean skip = (actionType == ParallelNightActionType.SHERIFF_ATTACK || actionType == ParallelNightActionType.REVIVE)
+                    && targetId == null
                     && secondTargetId == null;
-            if (actionType == null || (targetId == null && !sheriffSkip)) {
+            if (actionType == null || (targetId == null && !skip)) {
 
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
@@ -164,7 +165,7 @@ public class ParallelNightActionService {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid second action target");
             }
 
-            if (!sheriffSkip && !rulesService.isActionAllowed(
+            if (!skip && !rulesService.isActionAllowed(
 
                     game,
 
@@ -188,8 +189,8 @@ public class ParallelNightActionService {
 
             try {
 
-                if (sheriffSkip) {
-                    night.skipSheriffAttack(roomActor.getId(), round, mafiaVotingRound);
+                if (skip) {
+                    night.clearOptionalAction(roomActor.getId(), actionType, round, mafiaVotingRound);
                 } else if (comparison) {
                     night.submitComparison(roomActor.getId(), new ParallelNightState.TargetPair(targetId, secondTargetId),
                             round, mafiaVotingRound);
@@ -239,6 +240,8 @@ public class ParallelNightActionService {
             if (game.hasNightBlockers() && night.needsBlockingResolution()) {
                 NightBlockingResolution.freeze(game, night, room.getPlayers());
             }
+
+            game.lockMimicTarget(room.getPlayers());
 
             var eligibleMafia = room.getPlayers()
                     .stream()

@@ -10,7 +10,7 @@ import { getDayApiErrorMessage } from '../../services/dayApiError';
 import { roomService } from '../../services/roomService';
 import { useRoom } from '../../stores/RoomContext';
 import { visiblePrivateNightReports } from '../../services/privateNightReports';
-import type { InformantReport, JournalistReport, PrivateNightReports } from '../../types/night';
+import type { InformantReport, InvestigationResult, JournalistReport, PrivateNightReports } from '../../types/night';
 import { AppButton } from '../ui/AppButton';
 
 interface Props {
@@ -18,13 +18,13 @@ interface Props {
   sessionToken: string;
   gameId: string;
   round?: number;
-  role: 'INFORMANT' | 'JOURNALIST';
+  role: 'INFORMANT' | 'JOURNALIST' | 'DETECTIVE';
 }
 
 export default function PrivateNightReportsView({ roomCode, sessionToken, gameId, round, role }: Props) {
   const { language } = useLanguage();
   const { refreshVersion } = useRoom();
-  const [reports, setReports] = useState<PrivateNightReports<InformantReport | JournalistReport> | null>(null);
+  const [reports, setReports] = useState<PrivateNightReports<InformantReport | JournalistReport | Omit<InvestigationResult, 'gameId'>> | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [retry, setRetry] = useState(0);
   const night = nightTranslations[language];
@@ -34,7 +34,11 @@ export default function PrivateNightReportsView({ roomCode, sessionToken, gameId
   useEffect(() => {
     let active = true;
 
-    const loadReports = role === 'INFORMANT' ? roomService.getInformantReports : roomService.getJournalistReports;
+    const loadReports = {
+      INFORMANT: roomService.getInformantReports,
+      JOURNALIST: roomService.getJournalistReports,
+      DETECTIVE: roomService.getDetectiveReports,
+    }[role];
     loadReports(roomCode, sessionToken)
       .then(response => {
         if (active && response.gameId === gameId) {
@@ -57,7 +61,7 @@ export default function PrivateNightReportsView({ roomCode, sessionToken, gameId
 
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>{role === 'INFORMANT' ? night.informantReports : night.journalistReports}</Text>
+      <Text style={styles.title}>{{ INFORMANT: night.informantReports, JOURNALIST: night.journalistReports, DETECTIVE: night.investigation }[role]}</Text>
       {error != null && (
         <>
           <Text style={styles.detail}>{getDayApiErrorMessage(error, day)}</Text>
@@ -77,7 +81,10 @@ export default function PrivateNightReportsView({ roomCode, sessionToken, gameId
           ) : (
             <>
               <Text style={styles.detail}>{day.day} {report.round} · {report.targetNickname}</Text>
-              <Text style={styles.title}>{roles[report.role].icon} {roles[report.role].name}</Text>
+              <Text style={styles.title}>
+                {'mafia' in report ? (report.mafia ? night.isMafia : night.isNotMafia) :
+                  `${roles[report.role].icon} ${roles[report.role].name}`}
+              </Text>
             </>
           )}
         </View>

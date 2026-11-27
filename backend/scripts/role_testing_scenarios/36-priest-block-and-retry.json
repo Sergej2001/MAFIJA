@@ -1,0 +1,59 @@
+{
+  "human": {
+    "nickname": "Tester",
+    "role": "PRIEST"
+  },
+  "bots": [
+    {
+      "nickname": "Hypnotist",
+      "role": "HYPNOTIST"
+    },
+    {
+      "nickname": "Target",
+      "role": "DOCTOR"
+    },
+    {
+      "nickname": "Civil",
+      "role": "CIVILIAN"
+    },
+    {
+      "nickname": "Observer",
+      "role": "CIVILIAN"
+    }
+  ],
+  "seed": 20261127,
+  "firstNight": {
+    "Hypnotist": {
+      "MAFIA_KILL": [
+        "Target"
+      ],
+      "HYPNOTIZE": []
+    },
+    "Target": {
+      "HEAL": []
+    }
+  },
+  "firstDayVotes": {
+    "Hypnotist": null,
+    "Target": null,
+    "Civil": null,
+    "Observer": null
+  },
+  "laterNight": {
+    "2": {
+      "Hypnotist": {
+        "MAFIA_KILL": [],
+        "HYPNOTIZE": [
+          "Tester"
+        ]
+      }
+    },
+    "3": {
+      "Hypnotist": {
+        "MAFIA_KILL": [],
+        "HYPNOTIZE": []
+      }
+    }
+  },
+  "repeatDayVotes": true
+}

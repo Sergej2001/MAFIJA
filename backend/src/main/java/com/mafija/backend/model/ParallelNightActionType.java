@@ -10,6 +10,10 @@ public enum ParallelNightActionType {
 
     JAIL,
 
+    REVIVE,
+
+    MIMIC_TARGET,
+
     SHERIFF_ATTACK,
 
     SERIAL_ATTACK,
@@ -31,7 +35,7 @@ public enum ParallelNightActionType {
     SUSPICION;
 
     public boolean isOptional() {
-        return this == CLEAN || this == FRAME || this == INFORM || this == COMPARE_TEAMS || isBlockAction() || isIndependentAttack();
+        return this == CLEAN || this == FRAME || this == INFORM || this == COMPARE_TEAMS || isBlockAction() || isIndependentAttack() || this == REVIVE;
     }
 
     public boolean isIndependentAttack() {

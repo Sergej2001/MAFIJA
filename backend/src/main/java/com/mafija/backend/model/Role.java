@@ -15,12 +15,14 @@ public enum Role {
     JOURNALIST(Team.TOWN),
     JAILOR(Team.TOWN),
     SHERIFF(Team.TOWN),
+    PRIEST(Team.TOWN),
     BODYGUARD(Team.TOWN),
     MAYOR(Team.TOWN),
 
     JESTER(Team.NEUTRAL),
     SERIAL_KILLER(Team.NEUTRAL),
-    EXECUTIONER(Team.NEUTRAL);
+    EXECUTIONER(Team.NEUTRAL),
+    MIMIC(Team.NEUTRAL);
 
     private final Team team;
 

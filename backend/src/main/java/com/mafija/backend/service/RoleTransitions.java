@@ -11,8 +11,9 @@ final class RoleTransitions {
 
     private RoleTransitions() {}
 
-    static void afterEliminations(GameState game, List<Player> players, Set<UUID> nightDeaths) {
+    static void afterEliminations(GameState game, List<Player> players, Set<UUID> deaths, boolean night) {
+        game.updateMimic(players, deaths);
+        game.updateExecutionerObjective(players, night ? deaths : Set.of());
         game.updateSilencerRole(players);
-        game.updateExecutionerObjective(players, nightDeaths);
     }
 }

@@ -9,6 +9,7 @@ export interface NightResult {
   gameId: string;
   round: number;
   eliminatedPlayers: NightPlayer[];
+  revivedPlayers?: NightPlayer[];
   silencedPlayer: NightPlayer | null;
 }
 

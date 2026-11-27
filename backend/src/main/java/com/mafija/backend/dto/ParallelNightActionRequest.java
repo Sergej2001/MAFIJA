@@ -30,7 +30,8 @@ public record ParallelNightActionRequest(
 ) {
     @AssertTrue
     public boolean isTargetPresentOrSheriffSkip() {
-        return targetId != null || (actionType == ParallelNightActionType.SHERIFF_ATTACK && secondTargetId == null);
+        return targetId != null || ((actionType == ParallelNightActionType.SHERIFF_ATTACK || actionType == ParallelNightActionType.REVIVE)
+                && secondTargetId == null);
     }
 
     public ParallelNightActionRequest(

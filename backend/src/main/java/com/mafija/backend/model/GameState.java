@@ -33,6 +33,19 @@ public class GameState {
     private UUID executionerTargetId;
     private int executionerTransformationRound;
 
+    private final UUID mimicId;
+    private UUID mimicTargetId;
+    private boolean mimicTargetLocked;
+    private LifeEvent mimicDeathInherited;
+    private record Transformation(int round, GamePhase phase) {}
+    private Transformation mimicTransformation;
+    private final List<LifeEvent> lifeEvents = new ArrayList<>();
+    private final Map<UUID, LifeEvent> lastDeaths = new HashMap<>();
+    private final Set<UUID> usedRevival = new HashSet<>();
+    private final Map<UUID, Integer> successfulRevivals = new HashMap<>();
+    private final Map<UUID, Integer> revivedRounds = new HashMap<>();
+    private final Map<UUID, List<InvestigationResult>> detectiveReports = new HashMap<>();
+
     private final Set<UUID> readyPlayers;
 
     private final UUID silencerPartnerId;
@@ -100,11 +113,14 @@ public class GameState {
                 .filter(entry -> entry.getValue() == Role.EXECUTIONER)
                 .map(Map.Entry::getKey).findFirst().orElse(null);
         this.executionerTargetId = assignExecutionerTarget(fixedExecutionerTarget);
+        this.mimicId = playerRoles.entrySet().stream().filter(entry -> entry.getValue() == Role.MIMIC)
+                .map(Map.Entry::getKey).findFirst().orElse(null);
 
         this.lockNonMafiaActionsDuringRunoff = roles.stream().anyMatch(role ->
                 role == Role.CLEANER || role == Role.FRAMER || role == Role.INFORMANT
                         || role == Role.JOURNALIST || role == Role.HYPNOTIST || role == Role.JAILOR
-                        || role == Role.SHERIFF || role == Role.SERIAL_KILLER || role == Role.EXECUTIONER);
+                        || role == Role.SHERIFF || role == Role.SERIAL_KILLER || role == Role.EXECUTIONER
+                        || role == Role.PRIEST || role == Role.MIMIC);
 
         this.silencerPartnerId =
                 assignSilencerPartner();
@@ -146,6 +162,101 @@ public class GameState {
             executionerTargetId = null;
             executionerTransformationRound = round;
         }
+    }
+
+    public synchronized boolean canChooseMimicTarget(UUID playerId) {
+        return round == 1 && playerId.equals(mimicId) && !mimicTargetLocked;
+    }
+
+    public synchronized void lockMimicTarget(List<Player> players) {
+        if (mimicId == null || mimicTargetLocked || round != 1) return;
+        mimicTargetLocked = true;
+        var eligible = players.stream().filter(Player::isAlive).map(Player::getId)
+                .filter(id -> !id.equals(mimicId)).toList();
+        UUID choice = parallelNightState.getSelectedTarget(mimicId, ParallelNightActionType.MIMIC_TARGET);
+        if (choice != null && eligible.contains(choice)) {
+            mimicTargetId = choice;
+        } else if (!eligible.isEmpty()) {
+            mimicTargetId = eligible.get(new SecureRandom().nextInt(eligible.size()));
+        }
+    }
+
+    public synchronized UUID getMimicTarget(UUID playerId) {
+        return playerId.equals(mimicId) && playerRoles.get(playerId) == Role.MIMIC ? mimicTargetId : null;
+    }
+
+    public synchronized void recordDeath(Player player) {
+        Role role = playerRoles.get(player.getId());
+        if (!player.isAlive() || role == null) return;
+        var death = new LifeEvent(player.getId(), round, phase, role, false);
+        lastDeaths.put(player.getId(), death);
+        lifeEvents.add(death);
+    }
+
+    public synchronized List<LifeEvent> getLifeEvents() {
+        return List.copyOf(lifeEvents);
+    }
+
+    public synchronized boolean hasRevival(UUID id) {
+        return playerRoles.get(id) == Role.PRIEST && !usedRevival.contains(id);
+    }
+
+    public synchronized boolean revive(UUID priestId, Player target) {
+        if (phase != GamePhase.NIGHT || !hasRevival(priestId) || target.isAlive() || priestId.equals(target.getId())) {
+            return false;
+        }
+        UUID id = target.getId();
+        LifeEvent death = lastDeaths.get(id);
+        if (death == null || (death.round() == round && death.phase() == GamePhase.NIGHT)) return false;
+
+        Role role = death.role() == Role.SILENCER && playerRoles.get(id) == Role.MAFIOSO
+                ? Role.MAFIOSO : death.role();
+        if (role == Role.EXECUTIONER || (death.equals(mimicDeathInherited) && role.getTeam() == Team.TOWN)) {
+            role = Role.CIVILIAN;
+        } else if (death.equals(mimicDeathInherited) && role.isMafia()) {
+            role = Role.MAFIOSO;
+        }
+        playerRoles.put(id, role);
+        target.setAlive(true);
+        usedRevival.add(priestId);
+        successfulRevivals.put(priestId, round);
+        revivedRounds.put(id, round);
+        lifeEvents.add(new LifeEvent(id, round, phase, role, true));
+        return true;
+    }
+
+    public synchronized void updateMimic(List<Player> players, Set<UUID> eliminated) {
+        if (mimicTargetId == null || mimicTransformation != null || !eliminated.contains(mimicTargetId)
+                || players.stream().noneMatch(player -> player.getId().equals(mimicId) && player.isAlive())) {
+            return;
+        }
+        LifeEvent death = lastDeaths.get(mimicTargetId);
+        if (death == null) return;
+
+        playerRoles.put(mimicId, death.role());
+        if (usedRevival.contains(mimicTargetId)) usedRevival.add(mimicId);
+        if (spentSerialKillerShields.containsKey(mimicTargetId)) spentSerialKillerShields.put(mimicId, 0);
+        mimicDeathInherited = death;
+        mimicTransformation = new Transformation(round, phase);
+        mimicTargetId = null;
+    }
+
+    public synchronized boolean hasMimicNotice(UUID id) {
+        if (!id.equals(mimicId) || mimicTransformation == null || mimicTransformation.round() != round) return false;
+        return (phase == GamePhase.DAY_RESULTS && mimicTransformation.phase() == GamePhase.NIGHT)
+                || (phase == GamePhase.VOTE_RESULTS && mimicTransformation.phase() == GamePhase.VOTING);
+    }
+
+    public synchronized boolean hasRevivedNotice(UUID id) {
+        return phase == GamePhase.DAY_RESULTS && Integer.valueOf(round).equals(revivedRounds.get(id));
+    }
+
+    public synchronized boolean hasPriestNotice(UUID id) {
+        return phase == GamePhase.DAY_RESULTS && Integer.valueOf(round).equals(successfulRevivals.get(id));
+    }
+
+    public synchronized List<InvestigationResult> getDetectiveReports(UUID ownerId) {
+        return List.copyOf(detectiveReports.getOrDefault(ownerId, List.of()));
     }
 
     public UUID getGameId() {
@@ -412,6 +523,9 @@ public class GameState {
         this.nightResult = result;
 
         this.investigationResult = investigation;
+        if (investigation != null) {
+            detectiveReports.computeIfAbsent(investigation.detectiveId(), ignored -> new ArrayList<>()).add(investigation);
+        }
 
         this.dayState = new DayState(round, clock);
 
@@ -539,6 +653,8 @@ public class GameState {
                         player.getId().equals(
                                 silencerPartnerId
                         ) && player.isAlive()
+                                && playerRoles.get(silencerPartnerId) != null
+                                && playerRoles.get(silencerPartnerId).isMafia()
                 );
 
         if (partnerAlive) {

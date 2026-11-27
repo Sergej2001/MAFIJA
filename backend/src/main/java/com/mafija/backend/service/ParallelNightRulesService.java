@@ -49,6 +49,8 @@ public class ParallelNightRulesService {
             );
 
             case EXECUTIONER -> List.of();
+            case PRIEST -> List.of(ParallelNightActionType.REVIVE);
+            case MIMIC -> List.of(ParallelNightActionType.MIMIC_TARGET);
 
             case CIVILIAN, MAYOR, JESTER -> List.of(
                     ParallelNightActionType.SUSPICION
@@ -81,6 +83,8 @@ public class ParallelNightRulesService {
             return List.of();
         }
 
+        if (role == Role.PRIEST && !game.hasRevival(actor.getId())) return List.of();
+        if (role == Role.MIMIC && !game.canChooseMimicTarget(actor.getId())) return List.of();
         return getAvailableActions(role);
     }
 
@@ -129,7 +133,7 @@ public class ParallelNightRulesService {
 
         return players.stream()
 
-                .filter(Player::isAlive)
+                .filter(target -> target.isAlive() != (actionType == ParallelNightActionType.REVIVE))
 
                 .filter(target ->
                         isAllowedTarget(
@@ -231,7 +235,7 @@ public class ParallelNightRulesService {
 
             case SILENCE, HEAL -> true;
 
-            case INVESTIGATE, COMPARE_TEAMS, SHERIFF_ATTACK, SERIAL_ATTACK,
+            case INVESTIGATE, COMPARE_TEAMS, SHERIFF_ATTACK, SERIAL_ATTACK, REVIVE, MIMIC_TARGET,
 
                  PROTECT,
 

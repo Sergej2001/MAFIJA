@@ -200,6 +200,13 @@ export const roomService = {
     );
   },
 
+  getDetectiveReports(code: string, sessionToken: string) {
+    return request<PrivateNightReports<Omit<InvestigationResult, 'gameId'>>>(
+      `/rooms/${code}/game/night/detective-reports`,
+      { headers: { 'X-Session-Token': sessionToken } }
+    );
+  },
+
   getInvestigation(
     code: string,
     sessionToken: string

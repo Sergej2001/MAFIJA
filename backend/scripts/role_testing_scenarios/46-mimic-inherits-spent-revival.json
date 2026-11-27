@@ -1,0 +1,52 @@
+{
+  "human": {
+    "nickname": "Tester",
+    "role": "MIMIC"
+  },
+  "bots": [
+    {
+      "nickname": "Mafia",
+      "role": "MAFIOSO"
+    },
+    {
+      "nickname": "Target",
+      "role": "PRIEST"
+    },
+    {
+      "nickname": "Civil",
+      "role": "CIVILIAN"
+    },
+    {
+      "nickname": "Observer",
+      "role": "CIVILIAN"
+    }
+  ],
+  "seed": 20261127,
+  "firstNight": {
+    "Mafia": {
+      "MAFIA_KILL": [
+        "Civil"
+      ]
+    }
+  },
+  "firstDayVotes": {
+    "Mafia": null,
+    "Target": null,
+    "Civil": null,
+    "Observer": null
+  },
+  "laterNight": {
+    "2": {
+      "Mafia": {
+        "MAFIA_KILL": [
+          "Target"
+        ]
+      },
+      "Target": {
+        "REVIVE": [
+          "Civil"
+        ]
+      }
+    }
+  }
+}

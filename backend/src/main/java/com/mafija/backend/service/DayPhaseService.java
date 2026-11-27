@@ -316,9 +316,9 @@ public class DayPhaseService {
                             )
                     );
 
+            game.recordDeath(eliminatedPlayer);
             eliminatedPlayer.setAlive(false);
-
-            RoleTransitions.afterEliminations(game, players, Set.of());
+            RoleTransitions.afterEliminations(game, players, Set.of(eliminatedPlayerId), false);
         }
 
         game.completeVoting(result);

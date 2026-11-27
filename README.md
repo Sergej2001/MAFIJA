@@ -178,6 +178,29 @@ gradskog igrača. Kada nije zadat, server nasumično bira metu. Završni
 ekran prikazuje početnu i konačnu ulogu svih igrača, a tajna meta i
 privatni nalazi ostaju dostupni samo kroz privatne odgovore.
 
+| JSON za oživljavanje i Mimica | Igrača | Očekivani ishod |
+| --- | ---: | --- |
+| `34-priest-revives-town.json` | 5 | Preskoči prvi dnevni glas. Druge noći oživi `Target`. |
+| `35-priest-revives-mafia.json` | 6 | Druge noći oživi `Mafia A`, kojeg je prethodne noći eliminisao Šerif. |
+| `36-priest-block-and-retry.json` | 5 | Druge i treće noći izaberi `Target`. Hipnoza blokira prvi pokušaj, a naredni uspeva. |
+| `37-priest-dies-while-reviving.json` | 5 | Oživi `Target` druge noći. Oživljavanje uspeva dok Sveštenik strada. |
+| `38-priest-revives-executioner.json` | 5 | Oživi `Target` druge noći. Vraća se kao Civil. |
+| `39-mimic-random-target.json` | 5 | Ostavi izbor prazan. Server dodeljuje validnu tajnu metu. |
+| `40-mimic-inherits-town.json` | 5 | Izaberi `Target`. Ujutru preuzimaš njegovu ulogu Doktora. |
+| `41-mimic-inherits-mafia.json` | 4 | Izaberi `Target`. Ujutru postaješ Mafijaš. Glasaj za `Sheriff` i potom proveri revanš. |
+| `42-mimic-day-transformation.json` | 5 | Izaberi `Target` i preskoči dnevni glas. Preuzimaš njegovu ulogu u rezultatima glasanja. |
+| `43-mimic-revives-original.json` | 5 | Izaberi `Target`. Kada postaneš Sveštenik, oživi ga naredne noći. Vraća se kao Civil. |
+| `44-mimic-silencer-partner.json` | 6 | Izaberi `Target`. Preuzimaš ulogu Kurve i njenog postojećeg partnera. |
+| `45-revival-defers-town-win.json` | 6 | Druge noći oživi `Mafia A` dok poslednji živi mafijaš strada. Grad još ne pobeđuje. |
+| `46-mimic-inherits-spent-revival.json` | 5 | Izaberi `Target`. Druge noći preuzimaš Sveštenika sa potrošenim oživljavanjem. |
+| `47-revived-serial-spent-shield.json` | 5 | Treće noći oživi `Target`. Serijski ubica se vraća bez potrošenog štita. |
+
+Na telefonu potvrdi jutarnje rezultate i preskoči eliminacioni glas
+kada treba doći do sledeće noći, osim kada scenario navodi konkretan
+glas. Razvojni JSON može zadati botovske poteze narednih noći preko
+`laterNight`, gde je ključ broj runde. `repeatDayVotes` ponavlja
+zadate dnevne glasove u narednim rundama.
+
 U scenariju 24 Serijski ubica ujutru vidi privatnu poruku
 „Tvoj štit je potrošen!“ i posle ponovnog povezivanja tokom iste
 jutarnje faze. Scenariji 25 i 26 ostavljaju štit dostupnim, pa se
@@ -219,7 +242,7 @@ lokaciju, postavi `MAFIJA_ROLE_TEST_DIR` jednako u terminalima 1 i 3.
 `--state-dir` zasebno podešava direktorijum sesija. Pokretač nema HTTP
 rutu za dodelu uloga. Telefon i botovi koriste redovne autentifikovane rute.
 
-Zasebna HTTP provera svih 33 scenarija koristi isti razvojni backend
+Zasebna HTTP provera svih 47 scenarija koristi isti razvojni backend
 i kreira sopstvene testne sobe.
 
 ```sh
@@ -233,7 +256,7 @@ Na iPhone-u je prošlo svih **12 od 12** provera sa razvojnim simulatorom.
 Proverene su sve četiri nove uloge, izbor i promena meta, privatni nalazi,
 izvršavanje obe mafijaške akcije, ponovno otvaranje aplikacije, privremeni
 prekid Wi-Fi veze i revanš bez dupliranja botova ili prenosa starih nalaza.
-Praktična provera na Android uređaju je još u planu. Novije uloge Hipnotizera i Tamničara proverene su kroz razvojne HTTP scenarije. Provera Hipnotizera, Tamničara, Šerifa, Serijskog ubice, Dželata i privatnih obaveštenja na uređajima odložena je do završnog integracionog testiranja svih 19 uloga.
+Praktična provera na Android uređaju je još u planu. Novije uloge Hipnotizera i Tamničara proverene su kroz razvojne HTTP scenarije. Provera preostalih uloga i privatnih obaveštenja na uređajima je deo završnog integracionog testiranja svih 19 uloga.
 
 ## Current limitations
 

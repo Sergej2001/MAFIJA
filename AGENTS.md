@@ -17,9 +17,10 @@ with generally positive feedback.
 See [GAME_RULES.md](GAME_RULES.md) for the rules specification.
 The implemented v0.1.0-alpha baseline has eight roles in CLASSIC
 and EXTENDED. CLEANER, FRAMER, INFORMANT, JOURNALIST, HYPNOTIST, JAILOR,
-SHERIFF, SERIAL_KILLER and EXECUTIONER are implemented in the backend and mobile
-client and assigned in controlled fixtures. CLASSIC and EXTENDED keep
-their original automatic distribution. PRIEST, MIMIC and CUSTOM are planned.
+SHERIFF, SERIAL_KILLER, EXECUTIONER, PRIEST and MIMIC are implemented
+in the backend and mobile client and assigned in controlled fixtures.
+CLASSIC and EXTENDED keep their original automatic distribution.
+CUSTOM is planned.
 The specification includes expected outcomes for future automated
 tests. Use the current code and tests to verify the implemented baseline.
 
@@ -239,6 +240,8 @@ JAILOR – Tamničar
 SHERIFF – Šerif
 SERIAL_KILLER – Serijski ubica
 EXECUTIONER – Dželat
+PRIEST – Sveštenik
+MIMIC – Mimic
 BODYGUARD – Telohranitelj
 MAYOR – Gradonačelnik
 JESTER – Luda
@@ -260,6 +263,7 @@ TOWN:
 - JOURNALIST
 - JAILOR
 - SHERIFF
+- PRIEST
 - BODYGUARD
 - MAYOR
 
@@ -267,6 +271,7 @@ NEUTRAL:
 - JESTER
 - SERIAL_KILLER
 - EXECUTIONER
+- MIMIC
 
 ## Role distribution
 
@@ -506,8 +511,8 @@ The normal backend can continue to use 8080.
 
 The local simulator binds a private role fixture to the room, host and
 player IDs. The server validates composition and checks the exact
-roster before starting a game or rematch. Thirty-three JSON scenarios and a
-CLI roster cover the nine implemented expansion roles. The simulator
+roster before starting a game or rematch. Forty-seven JSON scenarios and a
+CLI roster cover all eleven expansion roles. The simulator
 uses the authenticated game API and stores bot sessions locally with
 the existing session storage. Resume with the same room and fixture.
 Do not expose fixture data, bot state or tokens through HTTP or logs.
@@ -580,6 +585,22 @@ Verification passed 479 backend and 12 frontend tests, TypeScript,
 ESLint, Expo exports for iOS, Android and web, Python syntax, all
 33 development HTTP scenarios and the 12-game CLASSIC/EXTENDED matrix.
 Physical device checks are deferred until all 19 roles are ready.
+
+## Implemented: Resurrection and Mimic
+
+Life events retain the role, team, round and phase at each death or
+revival. Night resolution uses the pre-attack roster for revivals,
+then applies transformations and partner changes before the existing
+winner check. The Priest spends the ability only on successful
+revival, including when the Priest dies in that night. The Mimic locks
+a first-night target before runoff and transfers role state from the
+target's death. Investigations remain owned by their original recipient.
+Private session snapshots carry revival and transformation notices
+during the related results phase. Room and WebSocket responses contain
+no private notices or roles. See `ResurrectionAndMimicTest` and scenarios
+34–47. Verification passed 499 backend tests, 15 frontend tests, all 12
+standard integration scenarios and all 47 development scenarios. Physical
+device checks for this phase are pending.
 
 ## Implemented: Game session protection
 

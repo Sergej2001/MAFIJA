@@ -5,6 +5,8 @@ export type ParallelNightActionType =
   | 'SILENCE'
   | 'HYPNOTIZE'
   | 'JAIL'
+  | 'REVIVE'
+  | 'MIMIC_TARGET'
   | 'SHERIFF_ATTACK'
   | 'SERIAL_ATTACK'
   | 'CLEAN'

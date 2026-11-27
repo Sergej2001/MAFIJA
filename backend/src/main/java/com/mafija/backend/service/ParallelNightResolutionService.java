@@ -31,17 +31,33 @@ public class ParallelNightResolutionService {
             List<UUID> eliminatedPlayers = players.stream()
                     .filter(player -> eliminated.contains(player.getId()))
                     .map(player -> {
+                        game.recordDeath(player);
                         player.setAlive(false);
                         return player.getId();
                     })
                     .toList();
 
-            RoleTransitions.afterEliminations(game, players, eliminated);
+            List<UUID> revived = revive(game, snapshot, players);
+            RoleTransitions.afterEliminations(game, players, eliminated, true);
             NightResult result = new NightResult(game.getRound(), eliminatedPlayers,
-                    silenced != null && !eliminated.contains(silenced) ? silenced : null);
+                    silenced != null && !eliminated.contains(silenced) ? silenced : null, revived);
             game.completeParallelNight(result, intelligence.investigation(),
                     intelligence.reports(), intelligence.comparisons());
             return true;
         }
+    }
+    private List<UUID> revive(GameState game, NightParticipants snapshot, List<Player> players) {
+        var choices = snapshot.night().getActionsByType(ParallelNightActionType.REVIVE);
+        List<UUID> revived = new java.util.ArrayList<>();
+        for (var entry : snapshot.living().entrySet()) {
+            UUID priest = entry.getKey();
+            UUID target = choices.get(priest);
+            if (entry.getValue().role() != Role.PRIEST || target == null || snapshot.living().containsKey(target)
+                    || snapshot.night().isBlocked(priest)) continue;
+            players.stream().filter(player -> player.getId().equals(target)).findFirst().ifPresent(player -> {
+                if (game.revive(priest, player)) revived.add(target);
+            });
+        }
+        return revived;
     }
 }

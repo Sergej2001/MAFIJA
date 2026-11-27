@@ -21,6 +21,8 @@ import { dayTranslations } from '../i18n/dayTranslations';
 import NightActionView from '../components/game/NightActionView';
 import DayResultsView from '../components/game/DayResultsView';
 import PrivateNightReportsView from '../components/game/PrivateNightReportsView';
+import { nightTranslations } from '../i18n/nightTranslations';
+import { currentLifecycleNotice } from '../services/lifecycleNotice';
 import DiscussionView from '../components/game/DiscussionView';
 import VotingView from '../components/game/VotingView';
 import VoteResultsView from '../components/game/VoteResultsView';
@@ -163,6 +165,10 @@ export default function GameScreen() {
 
   const executionerTarget = session.room.players.find(player => player.id === privateRole.executionerTargetId);
 
+  const mimicTarget = session.room.players.find(player => player.id === privateRole.mimicTargetId);
+  const lifeNotice = currentLifecycleNotice(privateRole, game);
+  const night = nightTranslations[language];
+
   const isReady =
     privateRole.ready;
 
@@ -227,6 +233,20 @@ export default function GameScreen() {
           <Text style={styles.description}>
             {roleInfo.description}
           </Text>
+
+          {mimicTarget && (
+            <View style={styles.statusCard}>
+              <Text style={styles.label}>{g.executionerTarget}</Text>
+              <Text style={styles.playerName}>{mimicTarget.nickname}</Text>
+              <Text style={styles.description}>{g.mimicWaiting}</Text>
+            </View>
+          )}
+
+          {privateRole?.revivalAvailable !== undefined && (
+            <Text style={styles.description}>
+              {privateRole.revivalAvailable ? g.revivalAvailable : g.revivalSpent}
+            </Text>
+          )}
 
           {executionerTarget && (
             <View style={styles.statusCard}>
@@ -465,18 +485,37 @@ export default function GameScreen() {
             {visibleRoleGameId === game.gameId && (
               <>
                 {renderPrivateRole()}
-                {(privateRole.role === 'INFORMANT' || privateRole.role === 'JOURNALIST') && game.phase !== 'DAY_RESULTS' && (
+                {(privateRole.reportRoles ?? []).map(role => (
                   <PrivateNightReportsView
-                    key={`${game.gameId}-${privateRole.role}`}
-                    role={privateRole.role}
+                    key={`${game.gameId}-${role}`}
+                    role={role}
                     roomCode={phaseProps.roomCode}
                     sessionToken={phaseProps.sessionToken}
                     gameId={game.gameId}
                   />
-                )}
+                ))}
               </>
             )}
           </>
+        )}
+
+        {lifeNotice && (
+          <View style={styles.statusCard} accessibilityLiveRegion="polite">
+            {lifeNotice.revived && (
+              <>
+                <Text style={styles.label}>{night.revivedTitle}</Text>
+                <Text style={styles.description}>{night.revivedDescription} {roleInfo.name}</Text>
+              </>
+            )}
+            {lifeNotice.revivedSomeone && <Text style={styles.description}>{night.revivalSuccess}</Text>}
+            {lifeNotice.transformed && (
+              <>
+                <Text style={styles.label}>{night.mimicTransformedTitle}</Text>
+                <Text style={styles.description}>{night.mimicTransformedDescription} {roleInfo.name}</Text>
+                <Text style={styles.description}>{roleInfo.description}</Text>
+              </>
+            )}
+          </View>
         )}
 
         {renderPhase()}

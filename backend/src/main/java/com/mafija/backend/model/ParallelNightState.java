@@ -144,7 +144,8 @@ public class ParallelNightState {
             blockedActors = Set.copyOf(blocked);
             // The first-round votes are cleared if a runoff starts.
             blockedSelections = blockedActors.stream()
-                    .filter(actorId -> !getPlayerActions(actorId).isEmpty() || comparisons.containsKey(actorId))
+                    .filter(actorId -> getPlayerActions(actorId).keySet().stream().anyMatch(action -> action != ParallelNightActionType.MIMIC_TARGET)
+                            || comparisons.containsKey(actorId))
                     .collect(Collectors.toUnmodifiableSet());
             jailedPlayer = jailed;
             blocksFrozen = true;
@@ -215,10 +216,10 @@ public class ParallelNightState {
         );
     }
 
-    public synchronized void skipSheriffAttack(UUID actorId, int actionRound, int votingRound) {
-        ensureCanSubmit(ParallelNightActionType.SHERIFF_ATTACK, actionRound, votingRound);
+    public synchronized void clearOptionalAction(UUID actorId, ParallelNightActionType action, int actionRound, int votingRound) {
+        ensureCanSubmit(action, actionRound, votingRound);
         var choices = actions.get(actorId);
-        if (choices != null) choices.remove(ParallelNightActionType.SHERIFF_ATTACK);
+        if (choices != null) choices.remove(action);
     }
 
     public synchronized void submitComparison(UUID actorId, TargetPair targets, int actionRound, int votingRound) {

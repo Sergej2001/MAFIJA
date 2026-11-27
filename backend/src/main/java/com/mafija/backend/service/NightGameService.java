@@ -2,6 +2,7 @@ package com.mafija.backend.service;
 
 import com.mafija.backend.dto.InformantReportsResponse;
 import com.mafija.backend.dto.InvestigationResponse;
+import com.mafija.backend.dto.DetectiveReportsResponse;
 import com.mafija.backend.dto.JournalistReportsResponse;
 import com.mafija.backend.dto.NightPlayerResponse;
 import com.mafija.backend.dto.NightResultResponse;
@@ -80,7 +81,9 @@ public class NightGameService {
                     eliminated,
                     silenced == null
                             ? null
-                            : toPlayerResponse(silenced)
+                            : toPlayerResponse(silenced),
+                    room.getPlayers().stream().filter(player -> result.revivedPlayerIds().contains(player.getId()))
+                            .map(this::toPlayerResponse).toList()
             );
         }
     }
@@ -147,6 +150,23 @@ public class NightGameService {
                     target.getNickname(),
                     result.mafia()
             );
+        }
+    }
+
+    public DetectiveReportsResponse getDetectiveReports(String code, String sessionToken) {
+        Room room = findRoom(code);
+        synchronized (room) {
+            ensureRoomExists(code, room);
+            Player owner = authenticate(room, sessionToken);
+            GameState game = requireGame(room);
+            var reports = game.getDetectiveReports(owner.getId());
+            if (reports.isEmpty() && game.getPlayerRole(owner.getId()) != Role.DETECTIVE) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No access to detective reports");
+            }
+            return new DetectiveReportsResponse(game.getGameId(), reports.stream()
+                    .map(report -> new DetectiveReportsResponse.Report(report.round(), report.targetId(),
+                            findPlayer(room, report.targetId()).getNickname(), report.mafia()))
+                    .toList());
         }
     }
 

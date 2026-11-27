@@ -14,6 +14,8 @@ export type Role =
   | 'SHERIFF'
   | 'SERIAL_KILLER'
   | 'EXECUTIONER'
+  | 'PRIEST'
+  | 'MIMIC'
   | 'CIVILIAN'
   | 'DOCTOR'
   | 'DETECTIVE'
@@ -50,4 +52,16 @@ export interface PrivateRole {
   partnerId: string | null;
   shieldAvailable?: boolean;
   executionerTargetId?: string;
+  mimicTargetId?: string;
+  revivalAvailable?: boolean;
+  reportRoles?: ('DETECTIVE' | 'INFORMANT' | 'JOURNALIST')[];
+  lifecycleNotice?: LifecycleNotice;
+}
+
+export interface LifecycleNotice {
+  round: number;
+  phase: GamePhase;
+  revived: boolean;
+  revivedSomeone: boolean;
+  transformed: boolean;
 }

@@ -42,9 +42,9 @@ Javni podaci o sobi sadrže status igrača, dok privatni snimak sesije daje sops
 ## Status implementacije v0.2.0-alpha
 
 Backend i mobilni klijent podržavaju **Čistača, Falsifikatora, Doušnika,
-Novinara, Hipnotizera, Tamničara, Šerifa, Serijskog ubicu i Dželata** u kontrolisanim
+Novinara, Hipnotizera, Tamničara, Šerifa, Serijskog ubicu, Dželata, Sveštenika i Mimica** u kontrolisanim
 testnim postavkama. Automatska raspodela u CLASSIC i EXTENDED i dalje koristi
-originalnih osam uloga. Sveštenik, Mimic i režim CUSTOM su planirani.
+originalnih osam uloga. Režim CUSTOM je planiran.
 
 U postavci sa novim ulogama dodatni krug mafijaškog glasanja čuva i
 zaključava ostale odluke. Kurvin partner može biti bilo koji drugi član
@@ -96,6 +96,21 @@ Ludu tek pošto su obrađene sve eliminacije i samo ako Dželat preživi.
 Jutarnja poruka o transformaciji vezana je za njegovu sesiju, partiju
 i rundu. Na kraju partije javno se prikazuju početna i konačna uloga
 svakog igrača, uz očuvanu privatnost tajnih meta i nalaza.
+
+Sveštenik bira prethodno eliminisanog igrača. Server troši sposobnost
+tek kada oživljavanje uspe. Ujutru odvojeno prikazuje eliminisane i
+oživljene, a oživljeni igrač i Sveštenik dobijaju svoja privatna
+obaveštenja. Ista sesija oživljenog igrača vraća se u aktivnu igru.
+Javni odgovor ne navodi ko je oživljavanje izvršio.
+
+Mimicov potvrđeni izbor zaključava se na prvom noćnom roku. Bez
+validnog izbora server bira nasumičnu validnu metu. Izbor se razrešava
+i ako je Mimic blokiran. Transformacija koristi ulogu iz evidencije
+konkretne smrti i trenutno stanje njenih trajnih sposobnosti, nakon
+oživljavanja i pre provere pobede. Dnevna transformacija ima privatno
+obaveštenje u rezultatima glasanja. Potrošene sposobnosti, partnerstvo
+Kurve i relevantno ograničenje Tamničara prenose se uz ulogu. Istorija
+privatnih istraga ostaje vezana za prvobitnog primaoca.
 
 ## Usvojena pravila proširenja na 19 uloga (v0.2.0-alpha)
 
@@ -177,11 +192,11 @@ Pravila generisanja kombinacije i validacije su u [odluci 9](#9-custom-raspodela
 | Oblast | Trenutna implementacija i predloženi zahvat |
 |---|---|
 | Raspodela i podešavanja | `RoleAssignmentService` generiše fiksne kompozicije, a `GameMode` i `RoomSettings` predstavljaju dva režima, kapacitet i diskusiju. Za CUSTOM treba proširiti `CreateRoomRequest`, `UpdateRoomSettingsRequest` i `RoomResponse`, proveravati izvodljivost kombinacije prema stvarnom broju igrača pri pokretanju i zadržati proveru domaćina i statusa sobe u servisima. Odabranu raspodelu čuvati privatno u partiji. |
-| Stanje igrača i uloge | `Player.alive` i mapa uloga u `GameState` nisu dovoljni za uzrok i redosled smrti, prethodnu eliminaciju, prenos uloge i potrošenost sposobnosti. Potrebni su podaci o događajima života i smrti, poreklu i trenutnom nosiocu uloge, istoriji zatvaranja, privatnim metama i stanju jednokratnih sposobnosti. Trenutni fiksni `silencerPartnerId` i promena uloge prema tom partneru treba prilagoditi dinamičkom nosiocu i partnerstvu. |
+| Stanje igrača i uloge | `GameState` beleži događaje smrti i oživljavanja sa rundom, fazom, ulogom i timom. Odvojeno čuva početne i trenutne uloge, privatne mete, ograničenja zatvaranja i potrošene jednokratne sposobnosti. Trenutni fiksni `silencerPartnerId` i promena uloge prema tom partneru treba prilagoditi dinamičkom nosiocu i partnerstvu. |
 | Izbor akcija | `ParallelNightState` čuva pojedinačne mete postojećih akcija i atomske parove za Novinara. `ParallelNightRulesService` i `ParallelNightActionService` treba proširiti na različit broj meta, noćne i trajne uslove, opcione izbore i validne prethodno eliminisane mete. Model akcije, `ParallelNightActionRequest` i `ParallelNightResponse` treba da prenesu izbor svih meta, važeće opcije i stanje izbora. Sačuvati autentifikaciju i provere `gameId`, runde i kruga mafijaškog glasanja. Ne izlagati tuđe blokade kroz listu akcija dok izbor traje. |
-| Razrešenje | `ParallelNightResolutionService` koristi isti snimak živih učesnika i uloga za privatne istrage i višestruke napade. `NightAttackResolution` grupiše obične napade i primenjuje zaštite pre jedinstvenih eliminacija. Posle eliminacija server ažurira Kurvinu ulogu pod postojećom bravom sobe. Server zamrzava blokade odvojeno pre brojanja mafijaških glasova i izuzima blokirane glasače u svakom krugu. `GameScheduler`, noćno stanje i `DayState` treba da koriste rokove podešene za tekuću partiju, uz očuvanje fiksnih rokova u postojećim režimima. |
-| Dnevni događaji i pobeda | `DayPhaseService` danas direktno menja status izglasanog i proverava pobedu nakon prikaza rezultata. Obradu smrti i transformacija treba deliti između dnevnih i noćnih ishoda. `WinConditionService`, `Winner`, `GameResult` i `GameResultResponse` treba proširiti za nove ishode i privatne uslove. Uzrok eliminacije i uloge u trenutku događaja treba sačuvati za posebne pobede. |
-| Privatnost i API | `GameService`, `PrivateRoleResponse` i `SessionSnapshotResponse` treba da osvežavaju ulogu, tim i dozvoljene privatne podatke po transformaciji i povratku. `NightGameService` zadržava postojeći binarni detektivski odgovor i pruža vlasniku autentifikovan pristup istoriji nalaza Doušnika i Novinara po rundama. Budući tipovi istrage proširuju taj obrazac. Proveru prava vezati za primaoca i dogovorenu dostupnost nakon smrti ili promene uloge. `NightResult` i javni DTO jutarnjih rezultata treba da podrže smrti i povratke, uz serverom kontrolisano otkrivanje uloga u svim odgovorima. |
+| Razrešenje | `ParallelNightResolutionService` koristi isti snimak živih učesnika i uloga za privatne istrage i višestruke napade. `NightAttackResolution` grupiše obične napade i primenjuje zaštite pre jedinstvenih eliminacija. Pod postojećom bravom sobe server evidentira eliminacije, primenjuje oživljavanje, razrešava transformacije i zatim proverava partnerstvo Kurve. Server zamrzava blokade odvojeno pre brojanja mafijaških glasova i izuzima blokirane glasače u svakom krugu. `GameScheduler`, noćno stanje i `DayState` treba da koriste rokove podešene za tekuću partiju, uz očuvanje fiksnih rokova u postojećim režimima. |
+| Dnevni događaji i pobeda | `DayPhaseService` danas direktno menja status izglasanog i proverava pobedu nakon prikaza rezultata. Dnevni i noćni ishodi dele obradu transformacija kroz `RoleTransitions`. `WinConditionService`, `Winner`, `GameResult` i `GameResultResponse` treba proširiti za nove ishode i privatne uslove. Uzrok eliminacije i uloge u trenutku događaja treba sačuvati za posebne pobede. |
+| Privatnost i API | `GameService`, `PrivateRoleResponse` i `SessionSnapshotResponse` treba da osvežavaju ulogu, tim i dozvoljene privatne podatke po transformaciji i povratku. `NightGameService` zadržava postojeći binarni detektivski odgovor i pruža vlasniku autentifikovan pristup istoriji nalaza Doušnika i Novinara po rundama. Budući tipovi istrage proširuju taj obrazac. Proveru prava vezati za primaoca i dogovorenu dostupnost nakon smrti ili promene uloge. `NightResult` i jutarnji DTO već odvojeno prenose smrti i povratke. Podesivo otkrivanje uloga ostaje deo planiranog CUSTOM režima. |
 | Mobilni klijent | Proširiti tipove u `mobile/src/types`, API servise i srpske i engleske prevode. `NightActionView` i `useParallelNight` već podržavaju Novinarov izbor dve mete i mafijaške opcione akcije. Buduća proširenja treba da obuhvate i dozvoljene eliminisane mete. `RoomContext` i ekran partije treba da osveže sopstvenu karticu, nalaze i akcije po promeni uloge, partije ili statusa. `DayResultsView` i završni prikaz treba da prikažu nove ishode. Kreiranje sobe i lobi treba da dobiju CUSTOM podešavanja, odnosno prikaz autorizovanih opcija domaćinu. |
 | Testovi i simulatori | Zadržati regresije za CLASSIC i EXTENDED u testovima raspodele, paralelne noći, rokova, dnevnog glasanja, pobede, privatnosti i revanša. Dodati determinističke scenarije za konflikte sposobnosti, više napada, ponovljene smrti, promenu tima i proveru starih zahteva nakon promene uloge ili partije. Pokriti slanje ponovljenih zahteva za jednokratne akcije i ponovno povezivanje posle promene tima. HTTP testirati privatnost iz perspektive cilja, drugog igrača i domaćina. `simulate_players.py` treba da čita oblik akcija, a `simulate_full_game.py` da testira CUSTOM, privatne nalaze, posebne pobede i povratak u aktivnu igru. Zadržati postojeću matricu i proveriti mobilni izbor meta, osvežavanje uloge i tok gledalac–igrač. |
 

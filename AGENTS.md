@@ -33,7 +33,9 @@ version and must not be modified during development.
 v0.2.0-alpha is a LAN development release with all 19 roles implemented.
 New roles are accessible through the isolated development simulator.
 CLASSIC and EXTENDED automatic assignment stay unchanged. CUSTOM is
-planned for v0.3.0-alpha and public online infrastructure for v0.7.0-alpha.
+not implemented and is planned for v0.3.0-alpha. This release is for
+local LAN use and is not ready for public online distribution. Public
+online infrastructure is planned for v0.7.0-alpha.
 
 Use an explicit `EXPO_PUBLIC_API_URL` ending in `/api`. Expo Go supports
 HTTP on LAN. Distribution requires HTTPS/WSS. Use
@@ -57,10 +59,12 @@ Release verification passed 520 backend tests, including 13 expanded
 integration tests, 22 frontend tests, and all 51 development and 12
 standard HTTP scenarios. The separate deterministic Mayor fixture
 passed over HTTP. TypeScript, ESLint, Expo export for iOS, Android and
-web, and git diff --check passed.
+web, Python checks, and git diff --check passed. The production JAR
+excludes the development launcher, fixture assignment, and scenarios.
 All 25 planned individual iPhone blocks passed, including the Mayor’s
-double vote. Practical regression checks for the two fixes, physical
-Android testing, and real-group release checks are pending.
+double vote. Both follow-up iPhone regressions passed for the morning
+elimination text and the private Silencer transformation notice.
+Physical Android and real-group testing were deferred to v0.3.0-alpha.
 
 ## Developer communication
 
@@ -768,10 +772,10 @@ Keep the current locked versions for this cleanup. In a separate change,
 recheck the recommended versions, rerun the frontend checks and exports,
 and verify navigation and the splash screen on iOS and Android.
 
-## Next priority: Remaining release checks
+## Next priority: v0.3.0-alpha
 
-Follow MANUAL_TEST_PLAN.md for the two practical regression checks,
-Android testing, and the real-group session.
+Make all 19 roles available through CUSTOM. Follow MANUAL_TEST_PLAN.md
+for the deferred Android testing and real-group session.
 The v0.3.0-alpha plan includes defining voluntary room departure during
 active play before adding the feature. Track v0.4.0-alpha design work
 in UI_UX_BACKLOG.md.
@@ -784,7 +788,7 @@ in UI_UX_BACKLOG.md.
 The release integration matrix is `ExpandedReleaseIntegrationTest`.
 It uses valid role rosters, a controlled clock, MockMvc and real
 loopback WebSocket connections. Follow `MANUAL_TEST_PLAN.md` for the
-pending device and real-group checks.
+deferred Android and real-group checks.
 
 ## Known technical limitations
 

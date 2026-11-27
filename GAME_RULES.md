@@ -44,7 +44,10 @@ Javni podaci o sobi sadrže status igrača, dok privatni snimak sesije daje sops
 Backend i mobilni klijent podržavaju **Čistača, Falsifikatora, Doušnika,
 Novinara, Hipnotizera, Tamničara, Šerifa, Serijskog ubicu, Dželata, Sveštenika i Mimica** u kontrolisanim
 testnim postavkama. Automatska raspodela u CLASSIC i EXTENDED i dalje koristi
-originalnih osam uloga. Ovo je razvojno LAN izdanje. Režim CUSTOM planiran je za v0.3.0-alpha.
+originalnih osam uloga. Svih 19 uloga je implementirano, a nove uloge su
+dostupne kroz izolovani razvojni simulator. Ovo izdanje je namenjeno
+lokalnoj LAN mreži i nije spremno za javnu online distribuciju. CUSTOM
+nije implementiran i planiran je za v0.3.0-alpha.
 
 U postavci sa novim ulogama oba dodatna kruga mafijaškog glasanja
 čuvaju i zaključavaju ostale odluke. Svaki igrač može posle ponovnog

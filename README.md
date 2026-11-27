@@ -2,14 +2,16 @@
 
 MAFIJA is a mobile social deduction game for 4–20 players. Each player joins on their own phone, and the app runs the game in place of a human narrator.
 
-**Status: alpha.** All 25 planned individual iPhone test blocks for v0.2 passed, including the Mayor’s double vote. Android, group play and device regression checks for the two fixes are pending.
+**Status: v0.2.0-alpha, LAN development release.** All 25 planned individual iPhone test blocks and both follow-up device regressions passed. Physical Android testing and group play with real players are deferred to v0.3.0-alpha.
 
 ## Opseg izdanja v0.2.0-alpha
 
 Ovo je razvojno LAN izdanje sa 19 implementiranih uloga. Izolovani
 simulator omogućava kontrolisano testiranje novih uloga. CLASSIC i
 EXTENDED zadržavaju postojeću raspodelu. Redovna dostupnost novih uloga
-kroz CUSTOM planirana je za v0.3.0-alpha, a javna infrastruktura za v0.7.0-alpha.
+kroz CUSTOM planirana je za v0.3.0-alpha. CUSTOM još nije implementiran.
+Ovo izdanje je namenjeno lokalnoj LAN mreži i nije spremno za javnu online
+distribuciju. Javna infrastruktura planirana je za v0.7.0-alpha.
 
 Mobilna aplikacija traži eksplicitni `EXPO_PUBLIC_API_URL` sa putanjom
 `/api`. Expo Go u lokalnom razvoju prihvata HTTP/WS. Distribuciona
@@ -283,28 +285,34 @@ standardnih HTTP scenarija. Proširena matrica ima
 13 testova, uključujući oba toka Kurvine transformacije. Zasebna HTTP
 provera potvrdila je da Gradonačelnik preživljava prvu noć u novoj
 postavi i daje dva glasa izabranoj meti. TypeScript, ESLint, Expo export
-za iOS, Android i web i `git diff --check` su prošli.
+za iOS, Android i web, Python provere i `git diff --check` su prošli.
+Provereno je i da produkcijski JAR ne sadrži razvojni pokretač,
+konfiguraciju za dodelu testnih uloga ni razvojne scenarije.
 
 ### Rezultat praktičnog testiranja
 
 Na iPhone-u je prošlo svih **25 od 25** pojedinačnih blokova, uključujući
 naknadnu praktičnu proveru Gradonačelnikovog dvostrukog glasa.
-Android i grupna partija sa stvarnim igračima ostaju otvoreni.
+Fizičko Android testiranje i grupna partija sa stvarnim igračima nisu
+izvršeni za ovo izdanje. Odloženi su za v0.3.0-alpha.
 
 Jutarnji rezultat prikazuje poruku o tajnosti uloge u jednini ili
 množini, prema broju eliminisanih. Kurva po prelasku u Mafijaša dobija
 privatno obaveštenje u jutarnjim rezultatima ili rezultatima glasanja.
 Poruka je dostupna pri ponovnom povezivanju tokom iste faze rezultata.
-Ciljane provere obe ispravke na telefonu su u planu praktičnog testiranja.
+Obe ciljane praktične regresione provere prošle su na iPhone-u.
 
 ## Current limitations
 
 - Rooms and games live in backend memory. A backend restart clears them.
 - Local play requires network access to the development backend. Production hosting and persistent room storage are still planned.
-- Secure session restoration depends on the room still existing. Reopening the app and temporary Wi-Fi loss were tested on iPhone with bots. Android device checks and dedicated foreground timer resynchronization checks are pending.
+- Secure session restoration depends on the room still existing. Reopening the app and temporary Wi-Fi loss were tested on iPhone with bots. Physical Android checks are deferred to v0.3.0-alpha. Dedicated foreground timer resynchronization checks are tracked separately.
 
 
 ### Plan za v0.3.0-alpha
+
+Uvesti CUSTOM za regularan izbor svih 19 uloga i sprovesti odložene provere
+na fizičkom Android uređaju i sa grupom stvarnih igrača.
 
 Dodati opciju **Napusti sobu**. Pre implementacije definisati posledice
 dobrovoljnog izlaska iz aktivne partije po status igrača, već prihvaćene

@@ -1,6 +1,11 @@
 # Praktična provera MAFIJA v0.2.0-alpha
 
-Prvo završi ciljani prolaz sa botovima na oba sistema, a zatim odigraj grupnu partiju u standardnom režimu. Za svaki slučaj zabeleži model uređaja, verziju OS-a, jezik, oznaku postave, korak i rezultat. Za grešku zabeleži rundu, fazu, očekivani i stvarni rezultat. Sa snimaka ukloni privatne podatke drugih igrača.
+Za razvojno LAN izdanje v0.2.0-alpha potvrđeni su pojedinačni prolaz i obe
+regresione provere na iPhone-u. Provera na fizičkom Android uređaju i
+grupna partija sa stvarnim igračima odložene su za v0.3.0-alpha, kada je
+planirana regularna dostupnost svih 19 uloga kroz CUSTOM.
+
+Za svaki slučaj zabeleži model uređaja, verziju OS-a, jezik, oznaku postave, korak i rezultat. Za grešku zabeleži rundu, fazu, očekivani i stvarni rezultat. Sa snimaka ukloni privatne podatke drugih igrača.
 
 ## Priprema na MacBook-u
 
@@ -186,16 +191,17 @@ glasanja. Naknadna praktična provera potvrdila je njegov dvostruki glas.
 
 U prvom prolazu zabeležena su dva nedostatka. Jutarnji rezultat koristio
 je jedninu i za više eliminisanih, a pri prelasku Kurve u Mafijaša
-nedostajala je privatna poruka. Obe ispravke su implementirane, a njihove
-ciljane praktične regresione provere ostaju na čekanju.
+nedostajala je privatna poruka. Obe ispravke su implementirane, a ciljane
+praktične regresione provere prošle su na iPhone-u.
 
 | Oblast | Rezultat |
 |---|---|
 | Pojedinačni prolaz na iPhone-u | 25/25 prošlo, uključujući dvostruki glas Gradonačelnika. |
-| Kurva posle eliminacije partnera | Na iPhone-u su potvrđeni prelazak u Mafijaša i gubitak ućutkivanja. U testiranoj verziji nedostajalo je privatno obaveštenje. |
-| Praktična regresija jutarnjih rezultata i Kurvine privatne poruke | Na čekanju. |
-| Pojedinačni prolaz na Android uređaju | Na čekanju. |
-| Grupna CLASSIC i EXTENDED partija sa stvarnim igračima | Na čekanju. |
+| Kurva posle eliminacije partnera | Na iPhone-u su potvrđeni prelazak u Mafijaša i gubitak ućutkivanja. U prvom prolazu nedostajalo je privatno obaveštenje. |
+| Jutarnji rezultati: jednina i množina | Praktična regresija prošla na iPhone-u. |
+| Privatno obaveštenje o transformaciji Kurve | Praktična regresija prošla na iPhone-u. |
+| Pojedinačni prolaz na Android uređaju | Odloženo za v0.3.0-alpha. |
+| Grupna CLASSIC i EXTENDED partija sa stvarnim igračima | Odloženo za v0.3.0-alpha. |
 
 ## Ciljana provera ispravki za v0.2.0-alpha
 

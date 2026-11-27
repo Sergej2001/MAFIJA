@@ -8,7 +8,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -197,7 +196,7 @@ public class ParallelNightGameService {
 
                 night.getDeadline(),
 
-                Instant.now(),
+                game.getServerTime(),
 
                 night.getMafiaVotingRound(),
 

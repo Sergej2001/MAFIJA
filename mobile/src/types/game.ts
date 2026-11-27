@@ -28,6 +28,8 @@ export interface GameState {
   round: number;
   readyPlayerCount: number;
   totalPlayerCount: number;
+  roleRevealDeadline: string | null;
+  serverTime: string;
 }
 
 export interface PrivateRole {

@@ -1,5 +1,6 @@
 package com.mafija.backend.model;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,11 +18,18 @@ public class Room {
     private GameState gameState;
     private RoomStatus status;
 
+    private final Clock clock;
+
     public Room(
             String code,
             RoomSettings settings,
             Player host
     ) {
+        this(code, settings, host, Clock.systemUTC());
+    }
+
+    public Room(String code, RoomSettings settings, Player host, Clock clock) {
+        this.clock = clock;
 
         this.id = UUID.randomUUID();
         this.code = code;
@@ -109,7 +117,8 @@ public class Room {
 
         GameState newGame = new GameState(
                 List.copyOf(players),
-                roles
+                roles,
+                clock
         );
 
         for (Player player : players) {

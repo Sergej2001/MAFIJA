@@ -49,7 +49,7 @@ class DayStateTest {
 
         assertEquals(1, day.getRound());
 
-        assertNull(day.getDeadline());
+        assertEquals(clock.instant().plusSeconds(15), day.getDeadline());
 
         assertFalse(day.isExpired());
     }

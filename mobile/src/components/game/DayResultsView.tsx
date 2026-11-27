@@ -9,6 +9,7 @@ import {
 
 import { Colors } from '../../constants/colors';
 import { AppButton } from '../ui/AppButton';
+import DayTimer from './DayTimer';
 
 import { useRoom } from '../../stores/RoomContext';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -54,6 +55,7 @@ export default function DayResultsView({
     state,
     error,
     submitting,
+    remainingSeconds,
     confirmResults,
     refresh,
   } = useDayAction(roomCode, sessionToken, gameId);
@@ -170,6 +172,14 @@ export default function DayResultsView({
       <Text style={styles.heading}>
         {d.cityWakes}
       </Text>
+
+      {state?.phase === 'DAY_RESULTS' && state.deadline && (
+        <DayTimer
+          label={d.remainingTime}
+          remainingSeconds={remainingSeconds}
+          totalSeconds={15}
+        />
+      )}
 
       {requestError != null && (
         <View style={styles.card}>
@@ -309,6 +319,7 @@ export default function DayResultsView({
               }
               disabled={
                 submitting ||
+                remainingSeconds <= 0 ||
                 loadingResults ||
                 !result ||
                 requestError != null

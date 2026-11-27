@@ -593,15 +593,19 @@ def confirm_bot_roles(game_id):
 
     for bot in bots:
 
-        request(
+        status, result = request(
 
             f"/{code}/game/ready",
 
             method="POST",
 
             token=bot["token"],
-            data={"gameId": game_id}
+            data={"gameId": game_id},
+            expected=(200, 409)
         )
+
+        if status == 409 or result["phase"] != "ROLE_REVEAL":
+            return
 
         log(
             f'[READY] {bot["nickname"]}'

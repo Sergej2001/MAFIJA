@@ -15,6 +15,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Service
@@ -25,7 +26,9 @@ public class GameScheduler {
                     GameScheduler.class
             );
 
-    private final Map<String, Room> activeRooms =
+    private record ActiveGame(Room room, UUID gameId) {}
+
+    private final Map<String, ActiveGame> activeRooms =
             new ConcurrentHashMap<>();
 
     private final ParallelNightActionService parallelNightActionService;
@@ -64,115 +67,60 @@ public class GameScheduler {
     }
 
     public void registerRoom(Room room) {
-
-        activeRooms.put(
-                room.getCode(),
-                room
-        );
+        synchronized (room) {
+            GameState game = room.getGameState();
+            activeRooms.put(room.getCode(), new ActiveGame(room, game.getGameId()));
+        }
     }
 
     @Scheduled(fixedDelay = 500)
     public void processGames() {
-
-        for (Map.Entry<String, Room> entry :
-                activeRooms.entrySet()) {
-
+        for (var entry : activeRooms.entrySet()) {
             String code = entry.getKey();
-
-            Room room = entry.getValue();
+            ActiveGame registration = entry.getValue();
 
             try {
-
-                boolean changed;
-
-                synchronized (room) {
-
-                    if (roomRepository.findByCode(code)
-                            .orElse(null) != room) {
-
-                        activeRooms.remove(code, room);
-
-                        continue;
-                    }
-
-                    GameState game =
-                            room.getGameState();
-
-                    if (game == null) {
-
-                        activeRooms.remove(code, room);
-
-                        continue;
-                    }
-
-                    if (game.getPhase()
-                            == GamePhase.GAME_OVER) {
-
-                        changed = room.markGameFinished();
-
-                        activeRooms.remove(code, room);
-
-                    } else {
-
-                    GamePhase previousPhase =
-                            game.getPhase();
-
-                    changed = switch (
-                            game.getPhase()
-                    ) {
-
-                        case NIGHT ->
-                                processNight(room);
-
-                        case DAY_RESULTS,
-                             DISCUSSION,
-                             VOTING,
-                             VOTE_RESULTS ->
-
-                                dayPhaseService
-                                        .processDay(room);
-
-                        default -> false;
-                    };
-
-                    if (previousPhase
-                            != game.getPhase()) {
-
-                        logger.info(
-                                "Room {}: {} -> {}, round {}",
-                                code,
-                                previousPhase,
-                                game.getPhase(),
-                                game.getRound()
-                        );
-                    }
-
-                    if (game.getPhase()
-                            == GamePhase.GAME_OVER) {
-
-                        room.markGameFinished();
-
-                        changed = true;
-
-                        activeRooms.remove(code, room);
-                    }
-                    }
+                if (processGame(code, registration)) {
+                    webSocketHandler.notifyRoomUpdated(code);
                 }
-
-                if (changed) {
-
-                    webSocketHandler
-                            .notifyRoomUpdated(code);
-                }
-
             } catch (Exception exception) {
-
-                logger.error(
-                        "Unable to process room {}",
-                        code,
-                        exception
-                );
+                logger.error("Unable to process room {}", code, exception);
             }
+        }
+    }
+
+    private boolean processGame(String code, ActiveGame registration) {
+        Room room = registration.room();
+
+        synchronized (room) {
+            GameState game = room.getGameState();
+            if (roomRepository.findByCode(code).orElse(null) != room ||
+                    game == null ||
+                    !registration.gameId().equals(game.getGameId())) {
+                activeRooms.remove(code, registration);
+                return false;
+            }
+
+            GamePhase previousPhase = game.getPhase();
+            boolean changed = switch (previousPhase) {
+                case ROLE_REVEAL -> game.processRoleRevealTimeout();
+                case NIGHT -> processNight(room);
+                case DAY_RESULTS, DISCUSSION, VOTING, VOTE_RESULTS ->
+                        dayPhaseService.processDay(room);
+                case GAME_OVER -> false;
+            };
+
+            if (previousPhase != game.getPhase()) {
+                logger.info("Room {}: {} -> {}, round {}",
+                        code, previousPhase, game.getPhase(), game.getRound());
+            }
+
+            if (game.getPhase() == GamePhase.GAME_OVER) {
+                changed = room.markGameFinished() || changed;
+                activeRooms.remove(code, registration);
+            }
+
+            return changed;
         }
     }
 

@@ -87,6 +87,7 @@ public class GameService {
                     );
 
             room.startGame(roles);
+            gameScheduler.registerRoom(room);
 
             return RoomResponse.from(room);
         }
@@ -188,12 +189,6 @@ public class GameService {
             gameState.markPlayerReady(
                     player.getId()
             );
-
-            if (gameState.getPhase()
-                    == GamePhase.NIGHT) {
-
-                gameScheduler.registerRoom(room);
-            }
         }
 
         return GameResponse.from(gameState);

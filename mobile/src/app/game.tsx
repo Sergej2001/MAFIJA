@@ -15,6 +15,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors } from '../constants/colors';
 import { AppButton } from '../components/ui/AppButton';
 
+import DayTimer from '../components/game/DayTimer';
+import { dayTranslations } from '../i18n/dayTranslations';
+
 import NightActionView from '../components/game/NightActionView';
 import DayResultsView from '../components/game/DayResultsView';
 import DiscussionView from '../components/game/DiscussionView';
@@ -58,6 +61,14 @@ export default function GameScreen() {
   const [confirmingGameId, setConfirmingGameId] =
     useState<string | null>(null);
 
+  const [roleRevealDeadline, setRoleRevealDeadline] =
+    useState<number | null>(null);
+
+  const [now, setNow] = useState(Date.now);
+
+  const [visibleRoleGameId, setVisibleRoleGameId] =
+    useState<string | null>(null);
+
   const [refreshKey, setRefreshKey] =
     useState(0);
 
@@ -87,6 +98,7 @@ export default function GameScreen() {
       ReturnType<typeof setTimeout>;
 
     async function loadGame() {
+      const startedAt = Date.now();
       try {
         const [gameData, roleData] =
           await Promise.all([
@@ -107,6 +119,15 @@ export default function GameScreen() {
           gameData.gameId !== roleData.gameId
         ) return;
 
+        const receivedAt = Date.now();
+        setRoleRevealDeadline(
+          gameData.roleRevealDeadline
+            ? Date.parse(gameData.roleRevealDeadline) -
+              Date.parse(gameData.serverTime) +
+              (startedAt + receivedAt) / 2
+            : null
+        );
+        setNow(receivedAt);
         setGame(gameData);
         setPrivateRole(roleData);
         setError(null);
@@ -146,6 +167,16 @@ export default function GameScreen() {
     t.network,
   ]);
 
+  useEffect(() => {
+    if (roleRevealDeadline === null) return;
+    const timer = setInterval(() => setNow(Date.now()), 200);
+    return () => clearInterval(timer);
+  }, [roleRevealDeadline]);
+
+  const roleRevealSeconds = roleRevealDeadline === null
+    ? 0
+    : Math.max(0, Math.ceil((roleRevealDeadline - now) / 1000));
+
   if (!session) {
     return <Redirect href="/" />;
   }
@@ -162,6 +193,7 @@ export default function GameScreen() {
       !game ||
       session.room.gameId !== game.gameId ||
       confirming ||
+      roleRevealSeconds <= 0 ||
       privateRole?.ready
     ) {
       return;
@@ -295,6 +327,84 @@ export default function GameScreen() {
     gameId: game.gameId,
   };
 
+  function renderPrivateRole() {
+    return (
+      <>
+        <View
+          style={[
+            styles.roleCard,
+            {
+              borderColor: teamColor,
+            },
+          ]}
+        >
+          <Text style={styles.roleIcon}>
+            {roleInfo.icon}
+          </Text>
+
+          <Text
+            style={[
+              styles.roleName,
+              { color: teamColor },
+            ]}
+          >
+            {roleInfo.name.toUpperCase()}
+          </Text>
+
+          <Text
+            style={[
+              styles.teamName,
+              { color: teamColor },
+            ]}
+          >
+            {g.teams[privateRole!.team]}
+          </Text>
+
+          <Text style={styles.description}>
+            {roleInfo.description}
+          </Text>
+
+          {teammates.length > 0 && (
+            <View style={styles.statusCard}>
+
+              <Text style={styles.label}>
+                {g.teammates}
+              </Text>
+
+              {teammates.map(player => (
+                <Text
+                  key={player.id}
+                  style={styles.playerName}
+                >
+                  {player.nickname}
+                </Text>
+              ))}
+
+            </View>
+          )}
+
+          {partner && (
+            <View style={styles.statusCard}>
+
+              <Text style={styles.label}>
+                {g.partner}
+              </Text>
+
+              <Text style={styles.playerName}>
+                {partner.nickname}
+              </Text>
+
+            </View>
+          )}
+        </View>
+
+        <Text style={styles.warning}>
+          {g.keepSecret}
+        </Text>
+      </>
+    );
+  }
+
   function renderPhase() {
     switch (game?.phase) {
 
@@ -358,79 +468,15 @@ export default function GameScreen() {
               {g.secretRole}
             </Text>
 
+            <DayTimer
+              label={dayTranslations[language].remainingTime}
+              remainingSeconds={roleRevealSeconds}
+              totalSeconds={30}
+            />
+
             {!isReady ? (
               <>
-                <View
-                  style={[
-                    styles.roleCard,
-                    {
-                      borderColor: teamColor,
-                    },
-                  ]}
-                >
-                  <Text style={styles.roleIcon}>
-                    {roleInfo.icon}
-                  </Text>
-
-                  <Text
-                    style={[
-                      styles.roleName,
-                      { color: teamColor },
-                    ]}
-                  >
-                    {roleInfo.name.toUpperCase()}
-                  </Text>
-
-                  <Text
-                    style={[
-                      styles.teamName,
-                      { color: teamColor },
-                    ]}
-                  >
-                    {g.teams[privateRole!.team]}
-                  </Text>
-
-                  <Text style={styles.description}>
-                    {roleInfo.description}
-                  </Text>
-
-                  {teammates.length > 0 && (
-                    <View style={styles.statusCard}>
-
-                      <Text style={styles.label}>
-                        {g.teammates}
-                      </Text>
-
-                      {teammates.map(player => (
-                        <Text
-                          key={player.id}
-                          style={styles.playerName}
-                        >
-                          {player.nickname}
-                        </Text>
-                      ))}
-
-                    </View>
-                  )}
-
-                  {partner && (
-                    <View style={styles.statusCard}>
-
-                      <Text style={styles.label}>
-                        {g.partner}
-                      </Text>
-
-                      <Text style={styles.playerName}>
-                        {partner.nickname}
-                      </Text>
-
-                    </View>
-                  )}
-                </View>
-
-                <Text style={styles.warning}>
-                  {g.keepSecret}
-                </Text>
+                {renderPrivateRole()}
 
                 <AppButton
                   title={
@@ -439,7 +485,7 @@ export default function GameScreen() {
                       : g.ready
                   }
                   onPress={confirmRole}
-                  disabled={confirming}
+                  disabled={confirming || roleRevealSeconds <= 0}
                 />
               </>
             ) : (
@@ -547,6 +593,19 @@ export default function GameScreen() {
             />
 
           </View>
+        )}
+
+        {game.phase !== 'ROLE_REVEAL' && (
+          <>
+            <AppButton
+              title={visibleRoleGameId === game.gameId ? g.hideRole : g.showRole}
+              variant="text"
+              onPress={() => setVisibleRoleGameId(
+                current => current === game.gameId ? null : game.gameId
+              )}
+            />
+            {visibleRoleGameId === game.gameId && renderPrivateRole()}
+          </>
         )}
 
         {renderPhase()}

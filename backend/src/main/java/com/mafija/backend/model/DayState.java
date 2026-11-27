@@ -11,6 +11,8 @@ import java.util.UUID;
 
 public class DayState {
 
+    public static final int DAY_RESULTS_DURATION_SECONDS = 15;
+
     public static final int VOTING_DURATION_SECONDS = 30;
 
     public static final int VOTE_RESULTS_DURATION_SECONDS = 10;
@@ -53,6 +55,7 @@ public class DayState {
         this.clock = Objects.requireNonNull(clock);
 
         this.phase = GamePhase.DAY_RESULTS;
+        this.deadline = clock.instant().plusSeconds(DAY_RESULTS_DURATION_SECONDS);
     }
 
     public synchronized int getRound() {

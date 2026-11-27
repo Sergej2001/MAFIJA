@@ -1,14 +1,23 @@
 package com.mafija.backend.model;
 
 import java.security.SecureRandom;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
 public class GameState {
+
+    public static final int ROLE_REVEAL_DURATION_SECONDS = 30;
+
+    private final Clock clock;
+
+    private final Instant roleRevealDeadline;
 
     private final UUID gameId = UUID.randomUUID();
 
@@ -38,6 +47,12 @@ public class GameState {
             List<Player> players,
             List<Role> roles
     ) {
+        this(players, roles, Clock.systemUTC());
+    }
+
+    public GameState(List<Player> players, List<Role> roles, Clock clock) {
+        this.clock = Objects.requireNonNull(clock);
+        this.roleRevealDeadline = clock.instant().plusSeconds(ROLE_REVEAL_DURATION_SECONDS);
 
         if (players.size() != roles.size()) {
 
@@ -192,6 +207,23 @@ public class GameState {
         return investigationResult;
     }
 
+    public synchronized Instant getRoleRevealDeadline() {
+        return phase == GamePhase.ROLE_REVEAL ? roleRevealDeadline : null;
+    }
+
+    public Instant getServerTime() {
+        return clock.instant();
+    }
+
+    public synchronized boolean processRoleRevealTimeout() {
+        if (phase != GamePhase.ROLE_REVEAL || clock.instant().isBefore(roleRevealDeadline)) {
+            return false;
+        }
+
+        startNight();
+        return true;
+    }
+
     public synchronized void markPlayerReady(
             UUID playerId
     ) {
@@ -203,7 +235,7 @@ public class GameState {
             );
         }
 
-        if (phase != GamePhase.ROLE_REVEAL) {
+        if (phase != GamePhase.ROLE_REVEAL || processRoleRevealTimeout()) {
 
             return;
         }
@@ -220,7 +252,7 @@ public class GameState {
 
         nightState = new NightState(round);
 
-        parallelNightState = new ParallelNightState(round);
+        parallelNightState = new ParallelNightState(round, clock);
 
         nightResult = null;
 
@@ -259,7 +291,7 @@ public class GameState {
 
         this.investigationResult = investigation;
 
-        this.dayState = new DayState(round);
+        this.dayState = new DayState(round, clock);
 
         this.phase = GamePhase.DAY_RESULTS;
     }
@@ -298,7 +330,7 @@ public class GameState {
 
         this.investigationResult = investigation;
 
-        this.dayState = new DayState(round);
+        this.dayState = new DayState(round, clock);
 
         this.phase = GamePhase.DAY_RESULTS;
     }

@@ -8,6 +8,9 @@ export const gameTranslations = {
     ready: 'Spreman sam',
     confirming: 'Potvrđivanje...',
     readyPlayers: 'Spremni igrači',
+    showRole: 'Prikaži moju ulogu',
+    hideRole: 'Sakrij moju ulogu',
+
     waiting: 'Čekamo ostale igrače...',
     waitingDescription:
       'Igra počinje kada svi potvrde svoju ulogu.',
@@ -94,6 +97,9 @@ export const gameTranslations = {
     ready: 'I am ready',
     confirming: 'Confirming...',
     readyPlayers: 'Ready players',
+    showRole: 'Show my role',
+    hideRole: 'Hide my role',
+
     waiting: 'Waiting for other players...',
     waitingDescription:
       'The game begins when everyone confirms their role.',

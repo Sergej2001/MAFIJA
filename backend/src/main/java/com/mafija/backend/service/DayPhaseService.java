@@ -58,16 +58,11 @@ public class DayPhaseService {
 
             DayState day = game.getDayState();
 
-            day.confirmResults(
-                    actor.getId()
-            );
-
-            if (day.areAllPlayersConfirmed(
-                    getAlivePlayerIds(room)
-            )) {
-
-                finishDayResults(room);
+            if (!day.isExpired()) {
+                day.confirmResults(actor.getId());
             }
+
+            processDayResults(room, day);
         }
     }
 
@@ -205,19 +200,7 @@ public class DayPhaseService {
 
             return switch (game.getPhase()) {
 
-                case DAY_RESULTS -> {
-
-                    if (day.areAllPlayersConfirmed(
-                            getAlivePlayerIds(room)
-                    )) {
-
-                        finishDayResults(room);
-
-                        yield true;
-                    }
-
-                    yield false;
-                }
+                case DAY_RESULTS -> processDayResults(room, day);
 
                 case DISCUSSION -> {
 
@@ -261,6 +244,15 @@ public class DayPhaseService {
                 default -> false;
             };
         }
+    }
+
+    private boolean processDayResults(Room room, DayState day) {
+        if (!day.isExpired() && !day.areAllPlayersConfirmed(getAlivePlayerIds(room))) {
+            return false;
+        }
+
+        finishDayResults(room);
+        return true;
     }
 
     private void finishDayResults(Room room) {

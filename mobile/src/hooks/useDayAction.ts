@@ -267,6 +267,7 @@ export function useDayAction(
     if (
       !state?.canConfirm ||
       state.phase !== 'DAY_RESULTS' ||
+      remainingSeconds <= 0 ||
       submittingRef.current
     ) {
 

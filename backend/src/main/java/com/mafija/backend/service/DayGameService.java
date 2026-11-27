@@ -382,6 +382,8 @@ public class DayGameService {
 
                 player.isAlive() &&
 
+                !day.isExpired() &&
+
                 !confirmed;
 
         boolean discussionActive =
@@ -498,7 +500,7 @@ public class DayGameService {
 
                 deadline,
 
-                Instant.now(),
+                game.getServerTime(),
 
                 confirmedPlayerCount,
 

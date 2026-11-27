@@ -86,6 +86,7 @@ class DayGameServiceTest {
                 );
 
         when(game.getGameId()).thenReturn(GAME_ID);
+        when(game.getServerTime()).thenReturn(java.time.Instant.EPOCH);
 
         when(room.getGameState())
                 .thenReturn(game);
@@ -158,8 +159,8 @@ class DayGameServiceTest {
                 response.requiredConfirmationCount()
         );
 
-        assertNotNull(
-                response.serverTime()
+        assertEquals(
+                game.getServerTime(), response.serverTime()
         );
     }
 

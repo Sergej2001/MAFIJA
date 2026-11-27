@@ -3,6 +3,7 @@ package com.mafija.backend.dto;
 import com.mafija.backend.model.GamePhase;
 import com.mafija.backend.model.GameState;
 
+import java.time.Instant;
 import java.util.UUID;
 
 public record GameResponse(
@@ -15,7 +16,11 @@ public record GameResponse(
 
         int readyPlayerCount,
 
-        int totalPlayerCount
+        int totalPlayerCount,
+
+        Instant roleRevealDeadline,
+
+        Instant serverTime
 
 ) {
 
@@ -33,7 +38,11 @@ public record GameResponse(
 
                 gameState.getReadyPlayerCount(),
 
-                gameState.getPlayerCount()
+                gameState.getPlayerCount(),
+
+                gameState.getRoleRevealDeadline(),
+
+                gameState.getServerTime()
         );
     }
 }

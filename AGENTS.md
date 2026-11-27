@@ -156,7 +156,9 @@ before assuming every feature is fully completed.
 
 The backend controls transitions between phases.
 
+Role reveal duration: up to 30 seconds.
 Night duration: 30 seconds.
+Morning results duration: up to 15 seconds.
 Voting duration: 30 seconds.
 Vote results duration: 10 seconds.
 
@@ -396,6 +398,19 @@ All 414 backend tests passed, along with TypeScript and ESLint.
 Practical rematch testing on phones and a simulator run against the
 live API are still pending.
 
+## Implemented: Confirmation phase timeouts
+
+- Role reveal ends when all players are ready or after 30 seconds.
+  Players who miss confirmation keep their roles and stay alive.
+  The private role card is accessible after role reveal.
+- Morning results end when all living players confirm or after
+  15 seconds. Both paths check for a winner before starting discussion.
+- The scheduler tracks each game from role reveal and checks the gameId
+  under the room lock. The mobile client displays server-based timers.
+
+All 423 backend tests passed, along with TypeScript and ESLint.
+Practical multiplayer testing of timeout and reconnection is pending.
+
 ## Next priority: Integration testing
 
 - Update the Python simulator.
@@ -414,8 +429,6 @@ live API are still pending.
 
 - Rooms are currently stored in memory.
 - Backend restart removes current games.
-- Role reveal can wait indefinitely for a player.
-- Morning confirmation can wait indefinitely.
 - Legacy simulation scripts may use request formats from before gameId was required.
 - Some older night classes remain in the project.
 - Python simulation scripts need maintenance.

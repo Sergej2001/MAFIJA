@@ -106,16 +106,32 @@ cd mobile
 npx tsc --noEmit
 npx eslint src
 
-Simulation:
+Interactive simulation with one person on a phone:
 
 cd backend
 python3 scripts/simulate_players.py
 
-The simulator joins five additional players
-and performs automated game actions.
+Autonomous HTTP integration suite, from the repository root:
 
-Some older Python scripts may still use obsolete APIs.
-Inspect them before relying on their results.
+cd backend
+./mvnw spring-boot:run '-Dspring-boot.run.arguments=--server.port=18080 --server.address=127.0.0.1'
+
+In a separate terminal at the repository root:
+
+python3 backend/scripts/simulate_full_game.py --suite --seed 20261127
+
+Run a single configuration with:
+
+python3 backend/scripts/simulate_full_game.py --players 8 --mode EXTENDED --games 2 --seed 20261127
+
+Use --base-url to point at a different test backend and --timeout to set
+the per-game limit in seconds (default 420). The seed controls bot choices.
+Role assignment remains random on the server. The HTTP simulator preserves
+production phase durations and leaves the interactive script available.
+
+The legacy scripts test_full_game.py and test_night.py omit gameId on
+some game mutations. For example, their POST /game/ready requests
+currently return HTTP 400. Use simulate_full_game.py for the current API.
 
 ## Existing functionality
 
@@ -434,19 +450,27 @@ of process restart, network loss and app backgrounding is pending.
 Frontend refresh tests:
 node --test mobile/tests/roomRefreshQueue.test.mjs
 
-## Next priority: Integration testing
+## Implemented: Full-game HTTP integration simulation
 
-- Update the Python simulator.
-- Test discussion skipping by multiple players.
-- Test vote withdrawal.
-- Test automatic phase transitions.
-- Test new Silencer target rules.
-- Test Detective results for Silencer.
-- Test six-, seven- and eight-player games.
-- Test rematches.
-- Test session restoration and disconnection.
-- Run the full backend and frontend checks.
-- Perform real multiplayer testing.
+The suite covers rooms of 4, 6, 7, 8, 10, 11, 15 and 20 players
+across Classic and Extended, with four same-room rematches. It checks
+role distribution and privacy, parallel night actions and mafia runoff,
+Silencer targeting and conversion, Detective results, Mayor vote weight,
+discussion majority and withdrawal, phase deadlines, elimination and winners.
+
+The host inactivity scenario withholds actions and resumes on the same
+authenticated session. Rematches test stale gameId rejection.
+
+Two runs at seed 20261127 completed 12/12 games each on a separate
+loopback backend. All 426 backend tests and three frontend tests passed,
+along with TypeScript, ESLint, Python syntax and git diff --check.
+
+## Next priority: Multiplayer device testing
+
+- Test app restart and background/foreground transitions on iPhone and Android.
+- Test Wi-Fi loss, reconnection, session restoration, and spectator status.
+- Verify phase timers, private role displays, and mafia votes on real devices.
+- Play a full group session with discussion skipping and same-room rematches.
 
 ## Known technical limitations
 
@@ -454,7 +478,6 @@ node --test mobile/tests/roomRefreshQueue.test.mjs
 - Backend restart removes current games.
 - Legacy simulation scripts may use request formats from before gameId was required.
 - Some older night classes remain in the project.
-- Python simulation scripts need maintenance.
 - Full reconnect behavior needs practical testing.
 - LAN development is not production hosting.
 - Local debug controllers must not expose private

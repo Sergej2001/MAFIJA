@@ -1,6 +1,6 @@
 # MAFIJA v0.3.0-alpha — tehnička specifikacija
 
-Osnova je tag `v0.2.0-alpha`, commit `680f0cf456e1b4f1519ff24caab62aeddd01f0f7`. **Zahtev** označava pravilo iz zadatka ili već usvojeno pravilo iz [GAME_RULES.md](GAME_RULES.md). **Predlog** označava tehnički pristup za naredne etape. Implementirani su nova EXTENDED raspodela i CUSTOM podešavanja, uključujući trajanja i pravila faza. UI/UX redizajn, animacije, audio, Cinema Party i javna mrežna infrastruktura pripadaju kasnijim etapama.
+Osnova je tag `v0.2.0-alpha`, commit `680f0cf456e1b4f1519ff24caab62aeddd01f0f7`. **Zahtev** označava pravilo iz zadatka ili već usvojeno pravilo iz [GAME_RULES.md](GAME_RULES.md). **Predlog** označava tehnički pristup za naredne etape. Implementirani su nova EXTENDED raspodela i CUSTOM podešavanja, uključujući trajanja i pravila faza, kao i dobrovoljni odlazak, prenos domaćinstva, prisustvo i mrežni oporavak. UI/UX redizajn, animacije, audio, Cinema Party i javna mrežna infrastruktura pripadaju kasnijim etapama.
 
 ## 1. Analiza trenutnog stanja
 
@@ -56,9 +56,9 @@ CLASSIC i EXTENDED zadržavaju prethodne API ugovore. CUSTOM validacija pri čuv
 | Lobi i start | Kreiranje vraća `201` i `room.settings.customRules`. Izmena i start vraćaju `200` i `settings.customRules`; javno čitanje sobe takođe prikazuje konfiguraciju. Izvučena kompozicija ne ulazi u ove odgovore. Izmena je dozvoljena domaćinu u `WAITING`. |
 | CUSTOM validacija | Odgovor sadrži `code`, `message` i `field`. Nepodržana ili neizvodljiva konfiguracija pri čuvanju vraća `400`. Neizvodljiv start prema stvarnom spisku vraća `409` i `playerCount`. Operacije izvan ovlašćenja domaćina i dalje vraćaju `403`. |
 | `POST /api/rooms/{code}/game/reset` | Domaćin šalje završeni `gameId`. Odgovor `200` vraća sobu u `WAITING` sa sačuvanim podešavanjima i praznim `gameId`. Sledeći uspešan start izdaje novi identifikator. |
-| Aktivni izlazak | `POST /api/rooms/{code}/game/leave` sa autentifikovanom sesijom i `gameId`. Predloženi odgovor 202 znači da je namera zapisana, a ponavljanje istog zahteva vraća isti ishod dok potvrda može da se proveri. Stari `gameId` ne deluje na revanš. Postojeći izlaz iz lobija ostaje. |
+| Aktivni izlazak | `POST /api/rooms/{code}/game/leave` sa autentifikovanom sesijom i `gameId`. Odgovor `202` znači da je namera zapisana, a ponavljanje istog zahteva vraća isti ishod dok potvrda može da se proveri. Stari `gameId` ne deluje na revanš. Postojeći izlaz iz lobija ostaje. |
 | Faza i rezultati | Apsolutni `deadline` i `serverTime` ostaju izvor tajmera. CUSTOM `/day` vraća `allowDiscussionSkip` u diskusiji i `allowEliminationSkip` u glasanju. Zabranjeni skip zahtev vraća `403`. `/night/result` i `/day/vote-result` šalju opciono `role` samo u stavci eliminacije, iz događaja smrti u odgovarajućoj rundi i fazi. Oživljeni igrači i kandidati koriste prikaz bez uloge. |
-| Privatni podaci | Autentifikovani snimak i postojeći privatni endpointi čuvaju uloge, izveštaje, ciljeve i mafijaške podatke po postojećim dozvolama. WebSocket šalje signal za osvežavanje. Javni prikaz odlaska prenosi identitet i fazu, bez razloga dobijenog iz privatnog stanja. |
+| Privatni podaci | Autentifikovani snimak i postojeći privatni endpointi čuvaju uloge, izveštaje, ciljeve i mafijaške podatke po postojećim dozvolama. WebSocket šalje signal za osvežavanje. Javni prikaz sobe prenosi identitet i završeni status odlaska, bez privatnih podataka. |
 
 Kodovi validacije su `CUSTOM_RULES_NOT_ALLOWED`, `CUSTOM_INVALID_RULES`, `CUSTOM_INVALID_PHASE_OPTION`, `CUSTOM_INVALID_ROLE_STATUSES`, `CUSTOM_TOO_FEW_PLAYERS`, `CUSTOM_INVALID_MAFIA_COUNT`, `CUSTOM_MULTIPLE_REQUIRED_NEUTRALS`, `CUSTOM_NEUTRAL_REQUIRES_EIGHT`, `CUSTOM_ROLE_REQUIRES_MAFIA_PARTNER`, `CUSTOM_REQUIRED_ROLES_EXCEED_CAPACITY` i `CUSTOM_NO_VALID_COMPOSITION`.
 
@@ -89,11 +89,56 @@ Ponovljiva provera živog CUSTOM API-ja pokreće se komandom `python3 backend/sc
 
 **Evidencija i redosled.** Odvojiti nameru izlaska i završen odlazak od oznake `alive`. Prihvatanje namere odmah blokira nove akcije, glasove, izmene i pristup privatnim podacima. Ranije prihvaćene akcije i glasovi zadržavaju postojeća pravila validnosti. Pod bravom sobe prvo razrešiti stvarne ishode faze, zatim grupno primeniti odlaske i njihove efekte, pa proveriti pobednike. Ranije prihvaćeni glasovi za diskusiju ostaju važeći. Namera sama ne predstavlja potvrdu ili glas.
 
-**Noć.** Prvi rok i mafijaški međukrugovi deo su jedne logičke faze. Na prvom roku zamrznuti blokade i nemafijaške izbore po postojećim pravilima. Namera napuštanja ne briše te izbore, ne otključava ih i ne preračunava blokade. Prihvaćeni mafijaški glas važi u krugu u kom je podnet i broji se ako je neblokiran i inače validan. Odlazeći ne može glasati u novom krugu niti menjati prethodne izbore. Završni status odlaska primeniti posle razrešenja cele noći. U međukrugu automatski izabrati jedinu validnu metu kada postoji važeće pravo na mafijaški napad. Bez validne mete ili prava na napad preskočiti napad.
+**Noć.** Prvi rok i mafijaški međukrugovi deo su jedne logičke faze. Na prvom roku zamrznuti blokade i nemafijaške izbore po postojećim pravilima. Namera napuštanja ne briše te izbore, ne otključava ih i ne preračunava blokade. Prihvaćeni mafijaški glas važi u krugu u kom je podnet i broji se ako je neblokiran i inače validan. Već prihvaćen validan odlučujući glas ostaje važeći. Kada je potreban novi krug ili automatski izbor jedine mete, pravo na napad zahteva živog neblokiranog mafijaša koji ostaje u partiji. Odlazeći ne može glasati u novom krugu niti menjati prethodne izbore. Završni status odlaska primeniti posle razrešenja cele noći. U međukrugu automatski izabrati jedinu validnu metu kada postoji važeće pravo na mafijaški napad. Bez validne mete ili prava na napad preskočiti napad.
 
 **Domaćinstvo.** Po prihvatanju namere odlaska domaćina izabrati najranije pridruženog povezanog člana bez namere ili završenog odlaska. Ako nema povezanih, izabrati najranije pridruženog preostalog člana. Eliminisani član može biti domaćin. Privremeni prekid sam po sebi ne pokreće prenos. Ako svi odu, završiti bez pobednika i ukloniti sobu i tajmere.
 
 **Mobilni tok i mreža.** Potvrdom odmah vratiti igrača na početni ekran. Nameru pouzdano sačuvati lokalno i ponovno poslati po obnovi mreže ili ponovnom pokretanju. Vezati zahtev za originalnu sesiju i gameId, obraditi ga idempotentno, odbiti zastareli zahtev i sprečiti da kasni odgovor obriše novu sesiju. Izlazak iz `GAME_OVER` čuva zaključani rezultat. U `WAITING` otišli igrač može ući novom sesijom.
+
+### API za odlazak i prisustvo
+
+Ruta `POST /api/rooms/{code}/game/leave` dostupna je u standardnom backendu. Zahteva `X-Session-Token` i JSON telo sa
+`gameId`. Uspeh i ponavljanje sa istom zadržanom sesijom vraćaju `202`
+bez tela. Neispravan ID vraća `400`, tuđi ili uklonjeni token `401`,
+zastarela partija `409`, a uklonjena soba `404`. Zadržani token odlazećeg
+služi samo za ponavljanje zahteva u istoj partiji.
+
+Namera odmah ukida pristup privatnim podacima i narednim akcijama.
+Do granice faze ostaju važeći već prihvaćeni glasovi i izbori, kao i
+postojeći skupovi potrebnih potvrda i glasača. Ako nedostaje potvrda
+igrača koji odlazi, serverski rok završava fazu. Obrada grupe ne upisuje
+događaj smrti. Oživljavanje igrača sa prihvaćenim odlaskom se preskače
+bez trošenja sposobnosti. U `GAME_OVER` odlazak se primenjuje odmah,
+a zaključani rezultat ostaje isti. Pri resetu se uklanja staro članstvo.
+
+Prisustvo se evidentira kroz `POST /api/rooms/{code}/presence` sa
+`X-Session-Token`, bez tela zahteva, uz odgovor `204`. Server vezuje signal
+za člana sobe i smatra ga svežim 30 sekundi. Klijent šalje signal po ulasku ili nastavku sesije, zatim približno svakih 10 s
+dok je u prvom planu, i ponovo odmah nakon oporavka mreže. Signal je
+zajednički za istog autentifikovanog člana. Više veza ga obnavlja, a
+zatvaranje stare veze ne poništava svež signal. Gubitak signala, star ili
+anoniman WebSocket ne menja članstvo i ne pokreće prenos domaćinstva.
+
+Na granici faze prvo se razrešavaju stvarne eliminacije, potom grupni
+odlasci i njihove posledice po uloge, zatim pobeda. Odlazak uklanja metu
+Mimic-a bez ponovnog izbora i pretvara živog Dželata koji ostaje u Ludu,
+osim kada već odlučuje stvarna dnevna eliminacija mete. Kurva koja ostaje
+postaje Mafijaš i dobija privatno obaveštenje. Odlazak može završiti
+partiju i na granici otkrivanja uloge ili diskusije. Jutarnji i dnevni
+rezultati zadržavaju prikaz stvarnih eliminacija.
+
+Prihvaćeni mafijaški glasovi računaju se u tekućem krugu. Za sledeći
+krug kandidati sa namerom odlaska izostaju, a jedina preostala meta
+bira se automatski samo ako živ neblokirani mafijaš može glasati u
+novom krugu. To ne ukida važeću većinu koja je nastala iz prethodno
+prihvaćenih glasova u tekućem krugu. Zaključane noćne akcije se ne
+otvaraju ponovo. Konačna obrada odlazaka ostaje na kraju noći.
+
+Klijent pre lokalnog prekida sesije čuva originalni kod, gameId i token
+u SecureStore-u. Ponovljeno slanje koristi originalni zapis i ne menja
+novu sesiju. Dok zahtev ne stigne do servera, igrač je za server i dalje
+član partije. Javni prikaz označava završeni odlazak poljem `departed`,
+bez uloge i bez menjanja prethodno evidentirane eliminacije.
 
 ## 7. Granični slučajevi
 
@@ -178,8 +223,10 @@ Na mobilnom pokriti korisnički obrazac, prikaz serverovih grešaka, dozvole dom
 5. Uvesti životni ciklus izlaska, prenos domaćinstva, ulogama specifične posledice, mrežni oporavak i mobilnu potvrdu.
 6. Proširiti HTTP i automatizovane regresije, zatim završiti praktičnu i grupnu proveru.
 
-## 13. Tehničke nejasnoće pre implementacije izlaska
+## 13. Tehnička pitanja pre javne aktivacije
 
-- Definisati pouzdan serverski signal da je konkretan član povezan. Postojeća pretplata na kanal sobe sama ne dokazuje identitet ili aktuelnu prisutnost člana. Razmotriti autentifikovanu vezu sa istekom svežine ili potvrde prisustva vezane za sesiju. Stare podatke voditi kao nepoznato prisustvo i primeniti usvojeni rezervni izbor domaćina kada nema potvrđeno povezanih članova.
-- Potvrditi da li namera odlaska utiče na validnost mete u međukrugu i da li automatski izbor jedine mete zahteva makar jednog živog neblokiranog mafijaša koji još može da glasa ili raniji prihvaćeni glas takođe može da ustanovi pravo na napad. Odlazak se konačno primenjuje tek posle noći. Ova pitanja menjaju ishod samo pri budućoj implementaciji odlaska.
-- Odrediti koliko dugo server čuva potvrdu za idempotentan odgovor i kako klijent bezbedno briše zahtev kada je soba nestala ili je počeo revanš.
+- Na uređajima potvrditi slanje signala odmah po obnovi sesije, isticanje
+  posle 30 sekundi i prenos domaćinstva kada je starija veza ugašena posle
+  obnove novije veze. Postojeća neautentifikovana pretplata na sobu nije
+  signal prisustva.
+- Potvrđeno pravilo međukruga i obrada konačnih HTTP odgovora klijenta su opisani u odeljku 6. Mobilni klijent završava obradu zahteva posle `202`, `400`, `401`, `404` ili `409` i ponavlja prolazne greške.

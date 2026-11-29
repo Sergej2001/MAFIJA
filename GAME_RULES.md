@@ -1,6 +1,16 @@
 # Pravila igre MAFIJA
 
-## Implementirano u v0.1.0-alpha
+## Aktuelna pravila izdanja v0.3.0-alpha
+
+CLASSIC zadržava osnovnu kompoziciju i rokove. EXTENDED nasumično bira iz
+kataloga od 19 uloga sa jednim obaveznim Civilom i globalnim brojem
+specijalista. CUSTOM računa opcione specijaliste po timu i automatski
+popunjava slobodna mesta osnovnim ulogama. U oba režima najviše jedna
+neutralna uloga može biti dodeljena od osam igrača. Tehnička
+[specifikacija v0.3](V0_3_SPECIFICATION.md) daje potpune algoritme,
+pravila odlaska i API ugovore.
+
+## Istorijska osnova v0.1.0-alpha
 
 Server je autoritet za raspodelu uloga, dozvoljene akcije, rokove, promene faza i pobedu. Soba prima 4–20 igrača. Uloge pripadaju timovima MAFIA (mafija), TOWN (grad) i NEUTRAL (neutralni). Obični mafijaši i civili mogu se ponavljati. Svaka specijalna uloga pojavljuje se najviše jednom u početnoj raspodeli, a Luda je jedina postojeća neutralna uloga.
 
@@ -39,7 +49,7 @@ Server proverava pobedu posle prikaza jutarnjih ili izbornih rezultata. Eliminis
 
 Javni podaci o sobi sadrže status igrača, dok privatni snimak sesije daje sopstvenu ulogu i dozvoljene podatke o mafijaškim saigračima. Detektivski nalaz je dostupan preko autentifikovanog endpointa i pripada igraču koji ga je dobio. Prikaz sopstvene uloge i akcija zavisi od servera.
 
-## Status implementacije v0.2.0-alpha
+## Istorijski status v0.2.0-alpha
 
 Backend i mobilni klijent podržavaju **Čistača, Falsifikatora, Doušnika,
 Novinara, Hipnotizera, Tamničara, Šerifa, Serijskog ubicu, Dželata, Sveštenika i Mimica** u kontrolisanim
@@ -118,7 +128,7 @@ privatnih istraga ostaje vezana za prvobitnog primaoca.
 
 ## Usvojena pravila proširenja na 19 uloga (v0.2.0-alpha)
 
-Katalog se proširuje sa 8 na 19 uloga. Početna raspodela za 4–20 igrača može ponavljati običnog Mafijaša i Civila. Svaka specijalna uloga može se pojaviti najviše jednom, a neutralni tim ima najviše jednog igrača pri početnoj raspodeli. Sposobnosti uloga su fiksne. Sve noćne odluke biraju se paralelno. CLASSIC i EXTENDED za sada koriste postojeću raspodelu, pravila i balans.
+Katalog se proširuje sa 8 na 19 uloga. Početna raspodela za 4–20 igrača može ponavljati običnog Mafijaša i Civila. Svaka specijalna uloga može se pojaviti najviše jednom, a neutralni tim ima najviše jednog igrača pri početnoj raspodeli. Sposobnosti uloga su fiksne. Sve noćne odluke biraju se paralelno. U v0.2.0-alpha CLASSIC i EXTENDED zadržali su prethodnu raspodelu.
 
 ### Mafija, šest uloga
 
@@ -173,9 +183,9 @@ Validna i neblokirana akcija izvršava se i kada njen izvršilac umre te noći. 
 - Ako nema živih igrača i nije ostvarena posebna pobeda, ishod je nerešen.
 - Konačna timska provera sledi posle oživljavanja i transformacija i koristi ažurirano stanje živih i njihovih timova.
 
-## Planirana podešavanja režima CUSTOM
+## Podešavanja režima CUSTOM
 
-Domaćin bira od jednog do `⌊(broj igrača − 1) / 2⌋` člana mafije. Preostala mesta pripadaju gradu, uz opcioni neutralni slot koji zauzima jedno mesto grada. Uvek mora ostati bar jedno mesto za grad. Specijalne uloge mogu biti isključene, opcione ili obavezne. Samo domaćin menja podešavanja dok je soba u statusu `WAITING`. Server proverava izvodljivost prema stvarnom broju igrača pri pokretanju. CLASSIC i EXTENDED zadržavaju postojeći balans i pravila.
+Domaćin bira od jednog do `⌊(broj igrača − 1) / 2⌋` člana mafije. Preostala mesta pripadaju gradu, uz opcioni neutralni slot koji zauzima jedno mesto grada. Uvek mora ostati bar jedno mesto za grad. Specijalne uloge mogu biti isključene, opcione ili obavezne. Samo domaćin menja podešavanja dok je soba u statusu `WAITING`. Server proverava izvodljivost prema stvarnom broju igrača pri pokretanju. CLASSIC i EXTENDED zadržavaju standardne rokove i opcije faza.
 
 | Faza | Dostupna trajanja u sekundama |
 |---|---|
@@ -191,22 +201,9 @@ Otkrivanje uloga i jutarnji rezultati i dalje mogu da se završe ranije kada ser
 
 Pravila generisanja kombinacije i validacije su u [odluci 9](#9-custom-raspodela-i-otkrivanje-uloga).
 
-## Tehnička analiza buduće implementacije
-
-| Oblast | Trenutna implementacija i predloženi zahvat |
-|---|---|
-| Raspodela i podešavanja | `RoleAssignmentService` generiše fiksne kompozicije, a `GameMode` i `RoomSettings` predstavljaju dva režima, kapacitet i diskusiju. Za CUSTOM treba proširiti `CreateRoomRequest`, `UpdateRoomSettingsRequest` i `RoomResponse`, proveravati izvodljivost kombinacije prema stvarnom broju igrača pri pokretanju i zadržati proveru domaćina i statusa sobe u servisima. Odabranu raspodelu čuvati privatno u partiji. |
-| Stanje igrača i uloge | `GameState` beleži događaje smrti i oživljavanja sa rundom, fazom, ulogom i timom. Odvojeno čuva početne i trenutne uloge, privatne mete, ograničenja zatvaranja i potrošene jednokratne sposobnosti. Trenutni fiksni `silencerPartnerId` i promena uloge prema tom partneru treba prilagoditi dinamičkom nosiocu i partnerstvu. |
-| Izbor akcija | `ParallelNightState` čuva pojedinačne mete postojećih akcija i atomske parove za Novinara. `ParallelNightRulesService` i `ParallelNightActionService` treba proširiti na različit broj meta, noćne i trajne uslove, opcione izbore i validne prethodno eliminisane mete. Model akcije, `ParallelNightActionRequest` i `ParallelNightResponse` treba da prenesu izbor svih meta, važeće opcije i stanje izbora. Sačuvati autentifikaciju i provere `gameId`, runde i kruga mafijaškog glasanja. Ne izlagati tuđe blokade kroz listu akcija dok izbor traje. |
-| Razrešenje | `ParallelNightResolutionService` koristi isti snimak živih učesnika i uloga za privatne istrage i višestruke napade. `NightAttackResolution` grupiše obične napade i primenjuje zaštite pre jedinstvenih eliminacija. Pod postojećom bravom sobe server evidentira eliminacije, primenjuje oživljavanje, razrešava transformacije i zatim proverava partnerstvo Kurve. Server zamrzava blokade odvojeno pre brojanja mafijaških glasova i izuzima blokirane glasače u svakom krugu. `GameScheduler`, noćno stanje i `DayState` treba da koriste rokove podešene za tekuću partiju, uz očuvanje fiksnih rokova u postojećim režimima. |
-| Dnevni događaji i pobeda | `DayPhaseService` danas direktno menja status izglasanog i proverava pobedu nakon prikaza rezultata. Dnevni i noćni ishodi dele obradu transformacija kroz `RoleTransitions`. `WinConditionService`, `Winner`, `GameResult` i `GameResultResponse` treba proširiti za nove ishode i privatne uslove. Uzrok eliminacije i uloge u trenutku događaja treba sačuvati za posebne pobede. |
-| Privatnost i API | `GameService`, `PrivateRoleResponse` i `SessionSnapshotResponse` treba da osvežavaju ulogu, tim i dozvoljene privatne podatke po transformaciji i povratku. `NightGameService` zadržava postojeći binarni detektivski odgovor i pruža vlasniku autentifikovan pristup istoriji nalaza Doušnika i Novinara po rundama. Budući tipovi istrage proširuju taj obrazac. Proveru prava vezati za primaoca i dogovorenu dostupnost nakon smrti ili promene uloge. `NightResult` i jutarnji DTO već odvojeno prenose smrti i povratke. Podesivo otkrivanje uloga ostaje deo planiranog CUSTOM režima. |
-| Mobilni klijent | Proširiti tipove u `mobile/src/types`, API servise i srpske i engleske prevode. `NightActionView` i `useParallelNight` već podržavaju Novinarov izbor dve mete i mafijaške opcione akcije. Buduća proširenja treba da obuhvate i dozvoljene eliminisane mete. `RoomContext` i ekran partije treba da osveže sopstvenu karticu, nalaze i akcije po promeni uloge, partije ili statusa. `DayResultsView` i završni prikaz treba da prikažu nove ishode. Kreiranje sobe i lobi treba da dobiju CUSTOM podešavanja, odnosno prikaz autorizovanih opcija domaćinu. |
-| Testovi i simulatori | Zadržati regresije za CLASSIC i EXTENDED u testovima raspodele, paralelne noći, rokova, dnevnog glasanja, pobede, privatnosti i revanša. Dodati determinističke scenarije za konflikte sposobnosti, više napada, ponovljene smrti, promenu tima i proveru starih zahteva nakon promene uloge ili partije. Pokriti slanje ponovljenih zahteva za jednokratne akcije i ponovno povezivanje posle promene tima. HTTP testirati privatnost iz perspektive cilja, drugog igrača i domaćina. `simulate_players.py` treba da čita oblik akcija, a `simulate_full_game.py` da testira CUSTOM, privatne nalaze, posebne pobede i povratak u aktivnu igru. Zadržati postojeću matricu i proveriti mobilni izbor meta, osvežavanje uloge i tok gledalac–igrač. |
-
 ## Usvojene odluke za granične slučajeve
 
-Ova pravila opisuju proširenje i planirani CUSTOM. Scenariji u nastavku daju očekivanja za buduće automatizovane testove.
+Scenariji u nastavku dokumentuju očekivane ishode interakcija uloga i CUSTOM pravila.
 
 ### 1. Oživljavanje i ponovna smrt
 
@@ -250,7 +247,7 @@ Kada Tamničar i Hipnotizer izaberu jedan drugog, zatvaranje uspeva, a Hipnotize
 
 Blokade i izbori ostalih noćnih akcija zaključavaju se po isteku prvog noćnog roka, pre brojanja, u partijama sa proširenim pravilima. Standardni CLASSIC i EXTENDED zadržavaju postojeću mogućnost menjanja ostalih akcija.
 
-Posle redovnog glasanja dozvoljena su najviše dva dodatna kruga od po 30 sekundi. Ako drugi dodatni krug završi nerešeno ili bilo koji krug završi bez važećih glasova, mafija ne napada. Ostale validne akcije se razrešavaju. Brojač se resetuje svake noći i pri revanšu. Ograničenje važi za CLASSIC, EXTENDED i planirani CUSTOM.
+Posle redovnog glasanja dozvoljena su najviše dva dodatna kruga od po 30 sekundi. Ako drugi dodatni krug završi nerešeno ili bilo koji krug završi bez važećih glasova, mafija ne napada. Ostale validne akcije se razrešavaju. Brojač se resetuje svake noći i pri revanšu. Ograničenje važi za CLASSIC, EXTENDED i CUSTOM.
 
 Živi blokirani mafijaš tokom dodatnog glasanja dobija iste kandidate kao ostali mafijaši i može predati ili promeniti glas do roka. Server čuva i prikazuje predate mafijaške glasove, dok za stvarni rezultat broji samo neblokirane. Blokirani glas ne utiče na metu, izjednačenje ili izbor kandidata. Tokom noći odgovor ne označava blokadu ili izuzeti glas. Ujutru se primenjuje postojeće privatno obaveštenje.
 
@@ -304,7 +301,7 @@ Transformacija se razrešava i posle dnevne eliminacije pre provere pobede. Priv
 
 ### 9. CUSTOM raspodela i otkrivanje uloga
 
-Server prvo proverava broj mesta, obavezne uloge i preduslove uloga. Više obaveznih neutralnih uloga, opciono podešen neutralni slot uz obaveznu neutralnu ulogu i obavezne uloge koje ne staju u tim su nevažeće postavke. Za jednu obaveznu neutralnu ulogu potreban je obavezan neutralni slot. Ako obavezan slot nema validnu kombinaciju, start se odbija. Nasumičan neutralni slot ima tačno 50% verovatnoće ako postoji validna kombinacija sa neutralnom ulogom. Ako takva kombinacija ne postoji, slot se dodeljuje gradu. Isključen neutralni režim uvek dodeljuje to mesto gradu.
+Server prvo proverava stvarni broj igrača, mesta timova i preduslove uloga. Od osam igrača može se dodeliti najviše jedna neutralna uloga. Obavezna neutralna uloga mora stati u postavu, a više obaveznih neutralnih uloga odbija start. Opciona neutralna ima 50% šanse ako postoje validne postave sa neutralnom i bez nje. Ako postoji samo postava bez neutralne uloge, njeno mesto pripada gradu. Konfiguracija sa jedino izvodljivom opcionom neutralnom granom se odbija. Nema zasebnog prekidača za neutralnost.
 
 Kada su određeni kapaciteti timova i raspoređene obavezne uloge, server odvojeno za mafiju i grad računa donju granicu kao polovinu preostalih mesta zaokruženu naviše. Gornja granica je maksimalni ostvariv broj validnih opcionih specijalnih uloga. Ako je gornja granica manja od donje, koristi se gornja. Inače se ravnomerno nasumično bira ostvariv broj u tom rasponu, pa validna kombinacija različitih opcionih uloga te veličine. Preostala mesta popunjavaju Mafijaši ili Civili. Server bira samo potpune validne kombinacije, uključujući potreban kapacitet grada posle eventualne neutralne dodele. Domaćin zna šta je označio kao obavezno, dok izvučene opcione uloge i pojedinačna raspodela ostaju privatne.
 
@@ -313,7 +310,7 @@ Ako je otkrivanje pri smrti uključeno, objavljuje se uloga iz trenutka te smrti
 **Scenariji**
 
 - Četiri igrača uz dva zahtevana mafijaša, tri obavezne mafijaške uloge uz dva mesta ili obavezna Kurva bez partnera blokiraju početak.
-- Uz nasumičan neutralni režim i validnu neutralnu kombinaciju, kontrolisani test slučajnosti potvrđuje prag od 50%. Bez ijedne validne neutralne kombinacije očekuje se grad na tom mestu. Ako je neutralni slot obavezan, ista postavka blokira početak. Dve obavezne neutralne uloge takođe blokiraju početak.
+- Uz opcionu neutralnu ulogu i obe validne grane, kontrolisani test slučajnosti potvrđuje prag od 50%. Bez ijedne validne neutralne kombinacije očekuje se grad na tom mestu. Ako je neutralna uloga obavezna, nemogućnost njene dodele blokira početak. Dve obavezne neutralne uloge takođe blokiraju početak.
 - Posle obaveznih uloga grad ima pet slobodnih mesta i najviše četiri validne opcione uloge. Bira se tri ili četiri. Ako su ostvarive samo dve, bira se dve, a ostala mesta popunjavaju Civili. Mafija svoj broj računa zasebno.
 - U CUSTOM sobi noć od 15 sekundi i diskusija od 300 sekundi se prihvataju, glasanje od 20 sekundi se odbija, a dodatni mafijaški krug traje 30 sekundi i kada prva noć traje 60.
 - Mimic umre kao Doktor uz uključeno otkrivanje, pa javni događaj smrti prikazuje Doktora. Na kraju se vide njegova početna uloga Mimic i konačna uloga Doktor, bez detektivskih nalaza ili tajnih meta.

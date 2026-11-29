@@ -12,6 +12,7 @@ export type SessionLoss = 'roomMissing' | 'invalidSession';
 export function useRoomWebSocket(
   credentials: StoredSession | null,
   onSnapshot: (credentials: StoredSession, snapshot: SessionSnapshot, startedAt: number) => void,
+  onRecovery: () => void,
   onSessionLoss: (credentials: StoredSession, reason: SessionLoss) => void,
 ) {
   const refreshRef = useRef<() => void>(() => {});
@@ -27,6 +28,19 @@ export function useRoomWebSocket(
     let socket: WebSocket | null = null;
     let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
     let refreshFailed = false;
+    let socketDisconnected = false;
+    let heartbeat: AbortController | undefined;
+
+    function sendPresence() {
+      if (!active || !foreground || heartbeat) return;
+      const job = new AbortController();
+      heartbeat = job;
+      void roomService.sendPresence(identity.roomCode, identity.sessionToken, job.signal)
+        .catch(() => {})
+        .finally(() => {
+          if (heartbeat === job) heartbeat = undefined;
+        });
+    }
 
     const queue = createRoomRefreshQueue(async signal => {
       const startedAt = Date.now();
@@ -45,7 +59,11 @@ export function useRoomWebSocket(
         }
 
         onSnapshot(identity, snapshot, startedAt);
-        if (refreshFailed) setRefreshVersion(version => version + 1);
+        if (refreshFailed) {
+          setRefreshVersion(version => version + 1);
+          sendPresence();
+          onRecovery();
+        }
         refreshFailed = false;
         setConnectionError(false);
       } catch (error) {
@@ -88,7 +106,13 @@ export function useRoomWebSocket(
       socket = ws;
 
       ws.onopen = () => {
-        if (active && socket === ws) refreshRoom();
+        if (!active || socket !== ws) return;
+        if (socketDisconnected) {
+          socketDisconnected = false;
+          sendPresence();
+          onRecovery();
+        }
+        refreshRoom();
       };
 
       ws.onmessage = event => {
@@ -98,6 +122,7 @@ export function useRoomWebSocket(
       function disconnected() {
         if (!active || socket !== ws) return;
         closeSocket();
+        socketDisconnected = true;
         if (foreground) {
           setConnectionError(true);
           scheduleReconnect();
@@ -116,6 +141,8 @@ export function useRoomWebSocket(
 
       if (!foreground) {
         queue.cancel();
+        heartbeat?.abort();
+        heartbeat = undefined;
         closeSocket();
         return;
       }
@@ -123,6 +150,7 @@ export function useRoomWebSocket(
       if (!wasForeground) {
         setRefreshVersion(version => version + 1);
         refreshRoom(true);
+        sendPresence();
         connect();
       }
     });
@@ -133,6 +161,8 @@ export function useRoomWebSocket(
       refreshRoom();
     }, 3000);
 
+    const presenceTimer = setInterval(sendPresence, 10000);
+    sendPresence();
     refreshRoom();
     connect();
 
@@ -143,9 +173,11 @@ export function useRoomWebSocket(
       closeSocket();
       clearTimeout(reconnectTimer);
       clearInterval(fallbackTimer);
+      clearInterval(presenceTimer);
+      heartbeat?.abort();
       subscription.remove();
     };
-  }, [credentials, onSnapshot, onSessionLoss]);
+  }, [credentials, onSnapshot, onRecovery, onSessionLoss]);
 
   return {
     connectionError: credentials !== null && connectionError,

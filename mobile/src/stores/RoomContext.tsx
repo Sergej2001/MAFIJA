@@ -1,14 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { useDepartureRetry } from '../hooks/useDepartureRetry';
 import { useRoomWebSocket } from '../hooks/useRoomWebSocket';
 import type { SessionLoss } from '../hooks/useRoomWebSocket';
 import {
+  enqueueDeparture,
   loadStoredSession,
   removeStoredSession,
   saveStoredSession,
   toStoredSession,
 } from '../services/sessionStorage';
+import { cancelSessionRequests } from '../services/sessionRequests';
 import type { StoredSession } from '../services/sessionStorage';
 import type { GameState, PrivateRole } from '../types/game';
 import type { RoomSession, SessionSnapshot } from '../types/room';
@@ -27,6 +30,7 @@ type RoomContextType = {
   retryRestore: () => void;
   dismissSessionLoss: () => void;
   beginSession: (session: RoomSession) => Promise<void>;
+  leaveGame: (gameId: string, expectedToken: string) => Promise<void>;
   clearSession: (expectedToken?: string) => void;
 };
 
@@ -34,6 +38,8 @@ const RoomContext = createContext<RoomContextType | undefined>(undefined);
 
 export function RoomProvider({ children }: { children: ReactNode }) {
   const credentialsRef = useRef<StoredSession | null>(null);
+  const departureInProgress = useRef(false);
+  const retryDepartures = useDepartureRetry();
   const identityVersion = useRef(0);
   const [credentials, setCredentials] = useState<StoredSession | null>(null);
   const [snapshot, setSnapshot] = useState<SessionSnapshot | null>(null);
@@ -68,6 +74,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   const clearSession = useCallback((expectedToken?: string) => {
     if (expectedToken && credentialsRef.current?.sessionToken !== expectedToken) return;
     const version = ++identityVersion.current;
+    cancelSessionRequests(credentialsRef.current?.sessionToken);
     credentialsRef.current = null;
     setCredentials(null);
     setSnapshot(null);
@@ -109,7 +116,20 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     setSessionLoss(reason);
   }, [clearSession]);
 
-  const connection = useRoomWebSocket(credentials, applySnapshot, loseSession);
+  async function leaveGame(gameId: string, expectedToken: string) {
+    const identity = credentialsRef.current;
+    if (!identity || identity.sessionToken !== expectedToken || departureInProgress.current) return;
+    departureInProgress.current = true;
+    try {
+      await enqueueDeparture({ roomCode: identity.roomCode, sessionToken: expectedToken, gameId });
+      clearSession(expectedToken);
+      retryDepartures();
+    } finally {
+      departureInProgress.current = false;
+    }
+  }
+
+  const connection = useRoomWebSocket(credentials, applySnapshot, retryDepartures, loseSession);
   const session = credentials && snapshot
     ? { room: snapshot.room, playerId: snapshot.playerId, sessionToken: credentials.sessionToken }
     : null;
@@ -138,6 +158,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
       retryRestore,
       dismissSessionLoss: () => setSessionLoss(null),
       beginSession,
+      leaveGame,
       clearSession,
     }}>
       {children}

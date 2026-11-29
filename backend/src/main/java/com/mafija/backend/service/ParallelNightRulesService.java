@@ -135,6 +135,7 @@ public class ParallelNightRulesService {
         return players.stream()
 
                 .filter(target -> target.isAlive() != (actionType == ParallelNightActionType.REVIVE))
+                .filter(target -> actionType != ParallelNightActionType.REVIVE || game.departureStatus(target.getId()) == null)
 
                 .filter(target ->
                         isAllowedTarget(
@@ -224,8 +225,8 @@ public class ParallelNightRulesService {
                     && (
                             !night.isMafiaRunoff()
 
-                            || night.getMafiaCandidates()
-                                    .contains(target.getId())
+                            || (game.departureStatus(target.getId()) == null
+                                && night.getMafiaCandidates().contains(target.getId()))
                     );
 
             case CLEAN -> !selfTarget && targetRole.isMafia();

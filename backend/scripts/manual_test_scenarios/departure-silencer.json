@@ -1,0 +1,34 @@
+{
+  "human": {
+    "nickname": "Tester",
+    "role": "MAFIOSO"
+  },
+  "bots": [
+    {
+      "nickname": "Observer",
+      "role": "SILENCER"
+    },
+    {
+      "nickname": "Civil A",
+      "role": "CIVILIAN"
+    },
+    {
+      "nickname": "Civil B",
+      "role": "CIVILIAN"
+    },
+    {
+      "nickname": "Civil C",
+      "role": "CIVILIAN"
+    },
+    {
+      "nickname": "Civil D",
+      "role": "CIVILIAN"
+    }
+  ],
+  "manualPlayers": [
+    "Observer"
+  ],
+  "autoDiscussionSkip": false,
+  "firstNight": {},
+  "firstDayVotes": {}
+}

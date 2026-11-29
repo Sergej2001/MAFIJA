@@ -14,15 +14,12 @@ with generally positive feedback.
 
 ## Game rules specification
 
-See [GAME_RULES.md](GAME_RULES.md) for the rules specification.
-The implemented v0.1.0-alpha baseline has eight roles in CLASSIC
-and EXTENDED. CLEANER, FRAMER, INFORMANT, JOURNALIST, HYPNOTIST, JAILOR,
-SHERIFF, SERIAL_KILLER, EXECUTIONER, PRIEST and MIMIC are implemented
-in the backend and mobile client and assigned in controlled fixtures.
-CLASSIC and EXTENDED keep their original automatic distribution.
-CUSTOM is planned.
-The specification includes expected outcomes for future automated
-tests. Use the current code and tests to verify the implemented baseline.
+See [GAME_RULES.md](GAME_RULES.md) for role rules and
+[V0_3_SPECIFICATION.md](V0_3_SPECIFICATION.md) for v0.3.0-alpha behavior.
+CLASSIC keeps the original composition. EXTENDED uses a global randomized
+specialist count across the full catalogue. CUSTOM configures specialists
+and calculates optional counts separately for mafia and town. Older release
+test counts and fixed EXTENDED thresholds below are historical.
 
 Develop only in `~/Documents/MAFIJA`. The separate
 `~/Documents/MAFIJA-STABLE` checkout is the stable v0.1.0-alpha
@@ -30,12 +27,12 @@ version and must not be modified during development.
 
 ## Release scope
 
-v0.2.0-alpha is a LAN development release with all 19 roles implemented.
-New roles are accessible through the isolated development simulator.
-CLASSIC and EXTENDED automatic assignment stay unchanged. CUSTOM is
-not implemented and is planned for v0.3.0-alpha. This release is for
-local LAN use and is not ready for public online distribution. Public
-online infrastructure is planned for v0.7.0-alpha.
+v0.3.0-alpha supports all 19 roles through ordinary EXTENDED or CUSTOM play.
+CUSTOM includes room configuration, phase timers and rules. Active departures,
+presence, host transfer and retry after network loss apply across modes.
+See [the release notes](docs/RELEASE_NOTES_V0_3_0_ALPHA.md) for the final
+verification and known limits. Public online infrastructure is planned
+for v0.7.0-alpha.
 
 Use an explicit `EXPO_PUBLIC_API_URL` ending in `/api`. Expo Go supports
 HTTP on LAN. Distribution requires HTTPS/WSS. Use
@@ -311,7 +308,7 @@ NEUTRAL:
 - EXECUTIONER
 - MIMIC
 
-## Role distribution
+## CLASSIC distribution and historical v0.2.0-alpha balance
 
 Total mafia members:
 
@@ -324,7 +321,7 @@ Total mafia members:
 Detective: from 4 players.
 Doctor: from 5 players.
 
-Extended mode only:
+Historical v0.2.0-alpha EXTENDED thresholds:
 
 Silencer: from 8 players.
 Bodyguard: from 8 players.
@@ -350,7 +347,7 @@ Important examples:
 1 Detective
 3 Civilians
 
-8 players, extended:
+8 players, historical v0.2.0-alpha EXTENDED:
 1 Mafioso
 1 Silencer
 1 Doctor
@@ -772,13 +769,10 @@ Keep the current locked versions for this cleanup. In a separate change,
 recheck the recommended versions, rerun the frontend checks and exports,
 and verify navigation and the splash screen on iOS and Android.
 
-## Next priority: v0.3.0-alpha
+## Outstanding device verification
 
-Make all 19 roles available through CUSTOM. Follow MANUAL_TEST_PLAN.md
-for the deferred Android testing and real-group session.
-The v0.3.0-alpha plan includes defining voluntary room departure during
-active play before adding the feature. Track v0.4.0-alpha design work
-in UI_UX_BACKLOG.md.
+Follow MANUAL_TEST_PLAN.md for physical Android and a real-group session.
+Track future design work in UI_UX_BACKLOG.md.
 
 - Test app restart and background/foreground transitions on iPhone and Android.
 - Test Wi-Fi loss, reconnection, session restoration, and spectator status.
@@ -832,3 +826,14 @@ redesign before the core gameplay is stable.
 - Request approval before commit, push or merge.
 - Keep AGENTS.md updated when major decisions
   or development priorities change.
+
+## v0.3.0-alpha — dobrovoljno napuštanje partije
+
+`V0_3_SPECIFICATION.md` određuje pravila odlaska, a
+`MANUAL_TEST_PLAN.md` navodi ponovljive scenarije za dva uređaja. Produkcioni
+`POST /api/rooms/{code}/game/leave` prihvata token i originalni gameId.
+Mobilni klijent čuva zahtev u SecureStore-u pre lokalnog odvajanja sesije.
+Signal prisustva šalje se približno na 10 sekundi u prvom planu i važi
+30 sekundi. Sam prekid veze ne pokreće odlazak. Kontrolisana raspodela
+ostaje u Maven testnim izvorima. Svih deset manuelnih scenarija odlaska prošlo je na fizičkom iPhone-u.
+Fizički Android i grupna igra ostaju otvoreni.

@@ -31,7 +31,7 @@ public class WinConditionService {
         boolean dayElimination = votedOutPlayerId != null && (death == null ||
                 (death.round() == game.getRound() && death.causes().contains(LifeEvent.DeathCause.DAY_ELIMINATION)));
 
-        if (dayElimination) {
+        if (dayElimination && game.departureStatus(votedOutPlayerId) == null) {
             Role eliminatedRole = death == null ? game.getPlayerRole(votedOutPlayerId) : death.role();
             if (eliminatedRole == Role.JESTER) {
                 return Optional.of(new GameResult(Winner.JESTER, game.getRound(), List.of(votedOutPlayerId)));
@@ -95,40 +95,16 @@ public class WinConditionService {
 
         if (aliveMafia == 0) {
 
-            return Optional.of(
-
-                    new GameResult(
-
-                            Winner.TOWN,
-
-                            game.getRound(),
-
-                            getTeamMembers(
-                                    game,
-                                    players,
-                                    Team.TOWN
-                            )
-                    )
-            );
+            var winners = getTeamMembers(game, players, Team.TOWN);
+            return Optional.of(new GameResult(winners.isEmpty() ? Winner.DRAW : Winner.TOWN,
+                    game.getRound(), winners));
         }
 
         if (aliveMafia >= aliveOthers) {
 
-            return Optional.of(
-
-                    new GameResult(
-
-                            Winner.MAFIA,
-
-                            game.getRound(),
-
-                            getTeamMembers(
-                                    game,
-                                    players,
-                                    Team.MAFIA
-                            )
-                    )
-            );
+            var winners = getTeamMembers(game, players, Team.MAFIA);
+            return Optional.of(new GameResult(winners.isEmpty() ? Winner.DRAW : Winner.MAFIA,
+                    game.getRound(), winners));
         }
 
         return Optional.empty();
@@ -161,7 +137,7 @@ public class WinConditionService {
     ) {
 
         return players.stream()
-
+                .filter(player -> game.departureStatus(player.getId()) != GameState.DepartureStatus.DEPARTED)
                 .filter(player -> {
 
                     Role role = game.getPlayerRole(

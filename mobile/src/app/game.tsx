@@ -31,15 +31,24 @@ import GameOverView from '../components/game/GameOverView';
 import { useRoom } from '../stores/RoomContext';
 import { useLanguage } from '../i18n/LanguageContext';
 
+import { departureTranslations } from '../i18n/departureTranslations';
 import { gameTranslations } from '../i18n/gameTranslations';
 
 import { roomService } from '../services/roomService';
 import { getApiErrorMessage } from '../services/apiError';
 
 export default function GameScreen() {
-  const { session, game, privateRole, clockOffset, connectionError, refreshRoom } = useRoom();
+  const { session, game, privateRole, clockOffset, connectionError, refreshRoom, leaveGame } = useRoom();
   const { language, t } = useLanguage();
   const g = gameTranslations[language];
+  const departure = departureTranslations[language];
+  const [confirmDeparture, setConfirmDeparture] = useState(false);
+  const submittingDeparture = useRef(false);
+  const [savingDeparture, setSavingDeparture] = useState(false);
+  const [departureError, setDepartureError] = useState(false);
+  const host = session?.room.players.find(player => player.host);
+  const [initialHost, setInitialHost] = useState<{ gameId: string; playerId: string }>();
+
 
   const [confirmingGameId, setConfirmingGameId] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now);
@@ -47,6 +56,9 @@ export default function GameScreen() {
 
   const sessionToken = session?.sessionToken;
   const roomGameId = session?.room.gameId;
+  if (host && roomGameId && initialHost?.gameId !== roomGameId) {
+    setInitialHost({ gameId: roomGameId, playerId: host.id });
+  }
   const currentGameId = useRef(roomGameId);
   const roleRevealDeadline = game?.roleRevealDeadline;
 
@@ -76,6 +88,49 @@ export default function GameScreen() {
   if (session.room.status === 'WAITING') {
     return <Redirect href="/lobby" />;
   }
+
+  const displayedSession = session;
+  async function requestDeparture() {
+    if (submittingDeparture.current || !displayedSession.room.gameId) return;
+    submittingDeparture.current = true;
+    setSavingDeparture(true);
+    setDepartureError(false);
+    try {
+      await leaveGame(displayedSession.room.gameId, displayedSession.sessionToken);
+    } catch {
+      setDepartureError(true);
+    } finally {
+      submittingDeparture.current = false;
+      setSavingDeparture(false);
+    }
+  }
+
+  const departureControl = confirmDeparture ? (
+    <View style={styles.statusCard}>
+      <Text style={styles.description}>{departure.warning}</Text>
+      {departureError && (
+        <Text accessibilityLiveRegion="polite" style={styles.description}>{departure.saveError}</Text>
+      )}
+      <AppButton
+        title={departure.confirm}
+        onPress={() => void requestDeparture()}
+        disabled={savingDeparture}
+      />
+      <AppButton
+        title={departure.cancel}
+        variant="text"
+        onPress={() => setConfirmDeparture(false)}
+        disabled={savingDeparture}
+      />
+    </View>
+  ) : (
+    <AppButton
+      title={departure.leave}
+      variant="text"
+      onPress={() => setConfirmDeparture(true)}
+      disabled={!session.room.gameId}
+    />
+  );
 
   const confirming = game !== null && confirmingGameId === game.gameId;
 
@@ -128,6 +183,8 @@ export default function GameScreen() {
             gestureEnabled: false,
           }}
         />
+
+        {departureControl}
 
         <View style={styles.centerContent}>
 
@@ -466,6 +523,17 @@ export default function GameScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
+
+        {departureControl}
+
+        {host && initialHost?.gameId === game.gameId && host.id !== initialHost.playerId && (
+          <Text accessibilityLiveRegion="polite" style={styles.description}>{departure.newHost(host.nickname)}</Text>
+        )}
+        {session.room.players.filter(player => player.departed).map(player => (
+          <Text key={player.id} accessibilityLiveRegion="polite" style={styles.description}>
+            {departure.departed(player.nickname)}
+          </Text>
+        ))}
 
         {connectionError && (
           <Text accessibilityLiveRegion="polite" style={styles.description}>

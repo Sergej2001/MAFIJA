@@ -105,7 +105,7 @@ public class DayPhaseService {
             Set<UUID> alivePlayers = getAlivePlayerIds(room);
 
             if (day.hasDiscussionSkipMajority(alivePlayers)) {
-                game.startVotingAfterDiscussionSkip(alivePlayers);
+                if (!finishOnDeparture(room)) game.startVotingAfterDiscussionSkip(alivePlayers);
             }
         }
     }
@@ -214,7 +214,7 @@ public class DayPhaseService {
 
                     if (day.isExpired()) {
 
-                        game.startVoting();
+                        if (!finishOnDeparture(room)) game.startVoting();
 
                         yield true;
                     }
@@ -254,6 +254,14 @@ public class DayPhaseService {
         }
     }
 
+    boolean finishOnDeparture(Room room) {
+        if (!room.finalizeDepartures()) return false;
+        GameState game = requireGame(room);
+        var winner = winConditionService.checkWinner(game, room.getPlayers(), null);
+        winner.ifPresent(game::finishAtDepartureBoundary);
+        return winner.isPresent();
+    }
+
     private boolean processDayResults(Room room, DayState day) {
         if (!day.isExpired() && !day.areAllPlayersConfirmed(getAlivePlayerIds(room))) {
             return false;
@@ -265,6 +273,7 @@ public class DayPhaseService {
 
     private void finishDayResults(Room room) {
 
+        room.finalizeDepartures();
         GameState game = requireGame(room);
 
         Optional<GameResult> winner =
@@ -329,11 +338,13 @@ public class DayPhaseService {
             RoleTransitions.afterEliminations(game, players, Set.of(eliminatedPlayerId), false);
         }
 
+        room.finalizeDepartures();
         game.completeVoting(result);
     }
 
     private void finishVoteResults(Room room) {
 
+        room.finalizeDepartures();
         GameState game = requireGame(room);
 
         VoteResult result = game

@@ -227,9 +227,8 @@ public class GameService {
         if (gameState.getPhase()
                 == GamePhase.ROLE_REVEAL) {
 
-            gameState.markPlayerReady(
-                    player.getId()
-            );
+            gameState.markPlayerReady(player.getId(), () -> gameScheduler.finishOnDeparture(room));
+
         }
 
         return GameResponse.from(gameState);

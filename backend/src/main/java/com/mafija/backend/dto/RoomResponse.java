@@ -1,5 +1,6 @@
 package com.mafija.backend.dto;
 
+import com.mafija.backend.model.GameState;
 import com.mafija.backend.model.Room;
 import com.mafija.backend.model.RoomSettings;
 import com.mafija.backend.model.RoomStatus;
@@ -26,7 +27,8 @@ public record RoomResponse(
                 room.getSettings(),
                 room.getPlayers()
                         .stream()
-                        .map(PlayerResponse::from)
+                        .map(player -> PlayerResponse.from(player, game != null &&
+                                game.departureStatus(player.getId()) == GameState.DepartureStatus.DEPARTED))
                         .toList()
         );
     }

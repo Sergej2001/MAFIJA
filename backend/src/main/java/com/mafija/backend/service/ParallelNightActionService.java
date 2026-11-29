@@ -285,10 +285,12 @@ public class ParallelNightActionService {
                             java.util.stream.Collectors.toSet()
                     );
 
-            return night.resolveDeadline(
-                    eligibleMafia,
-                    eligibleTargets
-            );
+            var prospectiveTargets = eligibleTargets.stream()
+                    .filter(id -> game.departureStatus(id) == null)
+                    .collect(java.util.stream.Collectors.toSet());
+            boolean canStartAnotherAttack = eligibleMafia.stream()
+                    .anyMatch(id -> game.departureStatus(id) == null && !night.isBlocked(id));
+            return night.resolveDeadline(eligibleMafia, eligibleTargets, prospectiveTargets, canStartAnotherAttack);
         }
     }
 }

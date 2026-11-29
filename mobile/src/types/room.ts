@@ -27,6 +27,7 @@ export interface Player {
   nickname: string;
   host: boolean;
   alive: boolean;
+  departed?: boolean;
 }
 
 export interface RoomSettings {

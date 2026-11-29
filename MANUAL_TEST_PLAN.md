@@ -1,9 +1,9 @@
 # Praktične provere MAFIJA
 
 Za razvojno LAN izdanje v0.2.0-alpha potvrđeni su pojedinačni prolaz i obe
-regresione provere na iPhone-u. Provera na fizičkom Android uređaju i
-grupna partija sa stvarnim igračima odložene su za v0.3.0-alpha, kada je
-planirana regularna dostupnost svih 19 uloga kroz CUSTOM.
+regresione provere na iPhone-u. Za v0.3.0-alpha evidentirane su
+CUSTOM provere i deset scenarija aktivnog odlaska. Fizički Android i
+grupna partija sa stvarnim igračima ostaju otvoreni.
 
 Za svaki slučaj zabeleži model uređaja, verziju OS-a, jezik, oznaku postave, korak i rezultat. Za grešku zabeleži rundu, fazu, očekivani i stvarni rezultat. Sa snimaka ukloni privatne podatke drugih igrača.
 
@@ -220,8 +220,9 @@ Prema prijavljenom rezultatu, svih **31/31** manuelnih provera je prošlo.
 | Izmena podešavanja u lobiju | 7/7 |
 | Lokalizacija, izgled i navigacija | 5/5 |
 
-Otvorene praktične provere obuhvataju fizički Android, grupnu partiju,
-osvežavanje između više fizičkih uređaja i manuelnu proveru revanša.
+Ova grupa pokriva CUSTOM obrazac. Revanš je potvrđen u zasebnim aktivnim
+scenarijima ispod. Fizički Android, grupna partija i posebna provera
+osvežavanja CUSTOM izmena između fizičkih uređaja ostaju otvoreni.
 
 ### Reorganizovani CUSTOM meni
 
@@ -311,3 +312,66 @@ Na fizičkom iPhone-u prošla su sva četiri manuelna scenarija.
 | `custom-rematch` | Prošli su povratak u lobi sa sačuvanim podešavanjima, njihova izmena i pokretanje nove partije. |
 
 Provere na fizičkom Androidu i sa stvarnom grupom igrača ostaju otvorene.
+
+## v0.3.0-alpha — aktivno napuštanje partije na fizičkom iPhone-u
+
+Korisnik je potvrdio da je svih **10/10** scenarija prošlo na fizičkom iPhone-u.
+Fizički Android i grupna partija sa stvarnim igračima ostaju otvoreni.
+
+Za ponavljanje koristi dva uređaja
+na istoj Wi-Fi mreži. Prvi uređaj je iPhone na kome je **Tester**, a drugi
+uređaj predstavlja igrača **Observer**. Pokreni izolovani razvojni
+backend i Expo iz dva terminala.
+
+```sh
+cd ~/Documents/MAFIJA/backend
+./mvnw spring-boot:test-run -Dspring-boot.run.main-class=com.mafija.roletesting.RoleTestingApplication
+```
+
+```sh
+cd ~/Documents/MAFIJA/mobile
+EXPO_PUBLIC_API_URL="http://$(ipconfig getifaddr en0):8082/api" npx expo start --lan --port 8083 --clear
+```
+
+Za svaki red napravi novu EXTENDED sobu kapaciteta 10 sa diskusijom od
+60 sekundi kao Tester. Observer se pridružuje **pre pokretanja
+simulatora**. Zameni kod u trećem terminalu. Komanda uzima scenario
+iz desne kolone tabele.
+
+```sh
+cd ~/Documents/MAFIJA
+read 'room?Kod sobe: '
+read 'scenario?Scenario iz tabele: '
+python3 backend/scripts/simulate_role_testing.py --room "$room" \
+  --config "backend/scripts/manual_test_scenarios/departure-${scenario}.json"
+```
+
+Kada simulator prijavi spremnu sobu, Tester pokreće partiju. Oboje
+potvrđuju ulogu i jutarnje rezultate kada su za to podobni. Kada Observer
+čeka granicu faze, može pustiti da serverski rok istekne.
+
+| # | Manuelni koraci i očekivanje | Scenario | Ishod |
+| --- | --- | --- | --- |
+| 1 | Tokom diskusije Tester otvara potvrdu, otkazuje i proverava da je još u igri. Zatim potvrđuje odlazak i vraća se na početni ekran. Observer posle diskusije vidi zaseban odlazak bez uloge ili poruke o smrti. | `civil` | Prošlo |
+| 2 | Tester u prvoj noći glasa za Civil A, čeka da odabir bude prihvaćen, zatim izlazi. Drugi mafijaš takođe glasa za Civil A. Observer ujutru vidi stvarnu eliminaciju i zaseban odlazak Testera. | `mafia` | Prošlo |
+| 3 | Tester kao domaćin potvrđuje odlazak tokom diskusije. Observer ostaje povezan, vidi prenos domaćinstva i nastavlja igru. Tester pokušava ulazak istim kodom tokom partije i dobija odbijanje. | `civil` | Prošlo |
+| 4 | Observer je Dželat sa Testerom kao metom. Tester izlazi tokom diskusije. Observer posle roka proverava privatnu transformaciju u Ludu bez prijave da je meta ubijena. | `executioner` | Prošlo |
+| 5 | Observer kao Mimic tokom prve noći bira Testera i proverava da je izbor prihvaćen. Tester izlazi pre isteka. Observer posle razrešenja ostaje Mimic bez nove mete i ne dobija Testerovu ulogu. | `mimic` | Prošlo |
+| 6 | Tester je jedini partner Kurve (Observer). Oboje glasaju za Civil A. Tester potvrđuje odlazak u noći. Observer nakon cele noći proverava privatno obaveštenje i ulogu Mafijaša. | `silencer` | Prošlo |
+| 7 | Mafija u prvoj noći eliminiše Testera. Tester na jutarnjem ekranu izlazi kao posmatrač. Observer i dalje vidi stvarnu jutarnju eliminaciju, a završeni odlazak je zaseban događaj. | `spectator` | Prošlo |
+| 8 | Tokom diskusije isključi Wi-Fi i podatke na Testerovom iPhone-u, zatim potvrdi odlazak. Tester odmah vidi početni ekran, a Observer i dalje vidi staro članstvo. Zatvori aplikaciju, vrati vezu i ponovo otvori aplikaciju. Pričekaj da se zahtev pošalje, vidi prenos domaćinstva i proveri odvojen prikaz po završetku faze. | `civil` | Prošlo |
+| 9 | Tokom diskusije prekini Wi-Fi Testera bez potvrde odlaska, vrati mrežu i proveri istu sesiju, ulogu i merodavni rok. Observer ne vidi odlazak niti promenu domaćina. | `civil` | Prošlo |
+| 10 | Tester izlazi tokom prve diskusije, a Observer u glasanju glasa za Mafia kao i civilni botovi. Observer završava partiju i vraća sobu u WAITING. Menja vreme diskusije, Tester se ponovo pridružuje kao Tester, a simulator se pokreće ponovo istom komandom. Observer pokreće revanš. Nova partija prikazuje novi krug otkrivanja uloga i nov rok, uz očuvano izmenjeno podešavanje. Različit gameId i nevažeća prethodna sesija proveravaju se i HTTP scenarijem. | `civil` | Prošlo |
+
+Za scenario 8 sačekaj povratak Expo Go na učitani projekat. Dok uređaj
+nema vezu, Expo Go možda neće moći hladno da učita razvojni paket.
+Klijentov zahtev je i dalje sačuvan u SecureStore-u. Dok prvi zahtev ne
+stigne, server nema evidenciju dobrovoljnog odlaska. Sam gubitak prisustva
+ne uklanja igrača i ne prenosi domaćinstvo.
+
+Provera na standardnom backendu koji sluša na zasebnom portu 18080
+
+```sh
+cd ~/Documents/MAFIJA
+python3 backend/scripts/simulate_full_game.py --departures
+```

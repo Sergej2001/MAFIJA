@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 
 public class GameState {
 
@@ -38,9 +39,13 @@ public class GameState {
     private UUID mimicTargetId;
     private boolean mimicTargetLocked;
     private LifeEvent mimicDeathInherited;
-    private record Transformation(int round, GamePhase phase) {
+    private record Transformation(int round, GamePhase phase, boolean direct) {
+        Transformation(int round, GamePhase phase) {
+            this(round, phase, false);
+        }
+
         boolean visibleDuring(int currentRound, GamePhase currentPhase) {
-            return round == currentRound && (
+            return round == currentRound && (direct ? phase == currentPhase :
                     (phase == GamePhase.NIGHT && currentPhase == GamePhase.DAY_RESULTS)
                     || (phase == GamePhase.VOTING && currentPhase == GamePhase.VOTE_RESULTS));
         }
@@ -53,6 +58,85 @@ public class GameState {
     private final Map<UUID, Integer> successfulRevivals = new HashMap<>();
     private final Map<UUID, Integer> revivedRounds = new HashMap<>();
     private final Map<UUID, List<InvestigationResult>> detectiveReports = new HashMap<>();
+
+    public enum DepartureStatus { PENDING, DEPARTED }
+
+    private final Map<UUID, DepartureStatus> departures = new HashMap<>();
+
+    public synchronized DepartureStatus departureStatus(UUID playerId) {
+        return departures.get(playerId);
+    }
+
+    public synchronized boolean requestDeparture(UUID playerId) {
+        if (!initialRoles.containsKey(playerId)) throw new IllegalArgumentException("Player is outside this game");
+        return departures.putIfAbsent(playerId, DepartureStatus.PENDING) == null;
+    }
+
+    public synchronized boolean finalizeDepartures(List<Player> players) {
+        Set<UUID> batch = new HashSet<>();
+        for (Player player : players) {
+            if (departures.replace(player.getId(), DepartureStatus.PENDING, DepartureStatus.DEPARTED)) {
+                batch.add(player.getId());
+                if (phase != GamePhase.GAME_OVER) player.setAlive(false);
+            }
+        }
+        if (batch.isEmpty() || phase == GamePhase.GAME_OVER) return !batch.isEmpty();
+
+        if (batch.contains(executionerId)) {
+            executionerTargetId = null;
+        } else if (batch.contains(executionerTargetId) && players.stream().anyMatch(player ->
+                player.getId().equals(executionerId) && player.isAlive())) {
+            var death = lastDeaths.get(executionerTargetId);
+            boolean decidedByDayElimination = death != null && death.round() == round
+                    && death.causes().contains(LifeEvent.DeathCause.DAY_ELIMINATION)
+                    && (phase == GamePhase.VOTING || phase == GamePhase.VOTE_RESULTS);
+            if (!decidedByDayElimination) {
+                playerRoles.put(executionerId, Role.JESTER);
+                executionerTargetId = null;
+                executionerTransformationRound = round;
+            }
+        }
+        if (batch.contains(mimicTargetId)) {
+            mimicTargetId = null;
+            mimicTargetLocked = true;
+        }
+
+        if (batch.contains(silencerPartnerId)) {
+            GamePhase visiblePhase = switch (phase) {
+                case ROLE_REVEAL, VOTE_RESULTS -> GamePhase.NIGHT;
+                case NIGHT -> GamePhase.DAY_RESULTS;
+                case DAY_RESULTS -> GamePhase.DISCUSSION;
+                case DISCUSSION -> GamePhase.VOTING;
+                case VOTING -> GamePhase.VOTE_RESULTS;
+                case GAME_OVER -> GamePhase.GAME_OVER;
+            };
+            int visibleRound = phase == GamePhase.VOTE_RESULTS ? round + 1 : round;
+            for (Player player : players) {
+                UUID id = player.getId();
+                if (player.isAlive() && playerRoles.get(id) == Role.SILENCER) {
+                    playerRoles.put(id, Role.MAFIOSO);
+                    silencerTransformations.put(id, new Transformation(visibleRound, visiblePhase, true));
+                }
+            }
+        }
+        return true;
+    }
+
+    public synchronized void finishAtDepartureBoundary(GameResult result) {
+        if (phase != GamePhase.ROLE_REVEAL && phase != GamePhase.DISCUSSION) {
+            throw new IllegalStateException("Departure victory is outside an early phase boundary");
+        }
+        if (result == null || result.round() != round) throw new IllegalArgumentException("Invalid departure result");
+        gameResult = result;
+        phase = GamePhase.GAME_OVER;
+    }
+
+    public synchronized void endAbandonedGame() {
+        if (phase != GamePhase.GAME_OVER) {
+            gameResult = new GameResult(Winner.DRAW, round, List.of());
+            phase = GamePhase.GAME_OVER;
+        }
+    }
 
     private final Set<UUID> readyPlayers;
 
@@ -183,7 +267,8 @@ public class GameState {
     public synchronized void updateExecutionerObjective(List<Player> players, Set<UUID> nightDeaths) {
         if (executionerTargetId == null) return;
 
-        boolean ownerAlive = players.stream().anyMatch(player -> player.getId().equals(executionerId) && player.isAlive());
+        boolean ownerAlive = !departures.containsKey(executionerId) &&
+                players.stream().anyMatch(player -> player.getId().equals(executionerId) && player.isAlive());
         if (!ownerAlive) {
             executionerTargetId = null;
         } else if (nightDeaths.contains(executionerTargetId)) {
@@ -239,6 +324,7 @@ public class GameState {
             return false;
         }
         UUID id = target.getId();
+        if (departures.containsKey(id)) return false;
         LifeEvent death = lastDeaths.get(id);
         if (death == null || (death.round() == round && death.phase() == GamePhase.NIGHT)) return false;
 
@@ -259,7 +345,8 @@ public class GameState {
     }
 
     public synchronized void updateMimic(List<Player> players, Set<UUID> eliminated) {
-        if (mimicTargetId == null || mimicTransformation != null || !eliminated.contains(mimicTargetId)
+        if (mimicTargetId == null || mimicTransformation != null || departures.containsKey(mimicId)
+                || !eliminated.contains(mimicTargetId)
                 || players.stream().noneMatch(player -> player.getId().equals(mimicId) && player.isAlive())) {
             return;
         }
@@ -456,17 +543,25 @@ public class GameState {
     }
 
     public synchronized boolean processRoleRevealTimeout() {
+        return processRoleRevealTimeout(() -> false);
+    }
+
+    public synchronized boolean processRoleRevealTimeout(BooleanSupplier finishAtBoundary) {
         if (phase != GamePhase.ROLE_REVEAL || clock.instant().isBefore(roleRevealDeadline)) {
             return false;
         }
 
-        startNight();
+        if (!finishAtBoundary.getAsBoolean()) startNight();
         return true;
     }
 
     public synchronized void markPlayerReady(
             UUID playerId
     ) {
+        markPlayerReady(playerId, () -> false);
+    }
+
+    public synchronized void markPlayerReady(UUID playerId, BooleanSupplier finishAtBoundary) {
 
         if (!playerRoles.containsKey(playerId)) {
 
@@ -475,7 +570,7 @@ public class GameState {
             );
         }
 
-        if (phase != GamePhase.ROLE_REVEAL || processRoleRevealTimeout()) {
+        if (phase != GamePhase.ROLE_REVEAL || processRoleRevealTimeout(finishAtBoundary)) {
 
             return;
         }
@@ -484,7 +579,7 @@ public class GameState {
 
         if (readyPlayers.size() == playerRoles.size()) {
 
-            startNight();
+            if (!finishAtBoundary.getAsBoolean()) startNight();
         }
     }
 

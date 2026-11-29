@@ -73,6 +73,14 @@ public class GameScheduler {
         }
     }
 
+    boolean finishOnDeparture(Room room) {
+        return dayPhaseService.finishOnDeparture(room);
+    }
+
+    public void unregisterRoom(Room room) {
+        activeRooms.computeIfPresent(room.getCode(), (code, active) -> active.room() == room ? null : active);
+    }
+
     @Scheduled(fixedDelay = 500)
     public void processGames() {
         for (var entry : activeRooms.entrySet()) {
@@ -103,12 +111,19 @@ public class GameScheduler {
 
             GamePhase previousPhase = game.getPhase();
             boolean changed = switch (previousPhase) {
-                case ROLE_REVEAL -> game.processRoleRevealTimeout();
+                case ROLE_REVEAL -> game.processRoleRevealTimeout(() -> dayPhaseService.finishOnDeparture(room));
                 case NIGHT -> processNight(room);
                 case DAY_RESULTS, DISCUSSION, VOTING, VOTE_RESULTS ->
                         dayPhaseService.processDay(room);
                 case GAME_OVER -> false;
             };
+
+            if (room.allMembersDeparted()) {
+                game.endAbandonedGame();
+                roomRepository.deleteByCode(code);
+                activeRooms.remove(code, registration);
+                return true;
+            }
 
             if (previousPhase != game.getPhase()) {
                 logger.info("Room {}: {} -> {}, round {}",

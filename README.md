@@ -2,16 +2,13 @@
 
 MAFIJA is a mobile social deduction game for 4–20 players. Each player joins on their own phone, and the app runs the game in place of a human narrator.
 
-**Status: v0.2.0-alpha, LAN development release.** All 25 planned individual iPhone test blocks and both follow-up device regressions passed. Physical Android testing and group play with real players are deferred to v0.3.0-alpha.
+**Status izdanja v0.3.0-alpha.** Završna provera lokalnog LAN izdanja.
+Podržani su CLASSIC, nasumični EXTENDED i CUSTOM, uključujući katalog od
+19 uloga, prilagodljive CUSTOM faze i dobrovoljni odlazak iz partije.
+Javna online infrastruktura je planirana za v0.7.0-alpha.
 
-## Opseg izdanja v0.2.0-alpha
-
-Ovo je razvojno LAN izdanje sa 19 implementiranih uloga. Izolovani
-simulator omogućava kontrolisano testiranje novih uloga. CLASSIC i
-EXTENDED zadržavaju postojeću raspodelu. Redovna dostupnost novih uloga
-kroz CUSTOM planirana je za v0.3.0-alpha. CUSTOM još nije implementiran.
-Ovo izdanje je namenjeno lokalnoj LAN mreži i nije spremno za javnu online
-distribuciju. Javna infrastruktura planirana je za v0.7.0-alpha.
+Pregled promena, potvrđenih provera i poznatih ograničenja nalazi se u
+[beleškama izdanja](docs/RELEASE_NOTES_V0_3_0_ALPHA.md).
 
 Mobilna aplikacija traži eksplicitni `EXPO_PUBLIC_API_URL` sa putanjom
 `/api`. Expo Go u lokalnom razvoju prihvata HTTP/WS. Distribuciona
@@ -20,18 +17,19 @@ LAN export eksplicitno označi razvojnu namenu:
 
 ```sh
 cd mobile
-EXPO_PUBLIC_LAN_BUILD=1 EXPO_PUBLIC_API_URL="http://$(ipconfig getifaddr en0):8082/api" \
+EXPO_PUBLIC_LAN_BUILD=1 EXPO_PUBLIC_API_URL="http://$(ipconfig getifaddr en0):8080/api" \
   npx expo export --platform all --output-dir dist
 ```
 
 ## Current features
 
-- Six-digit rooms, host controls, and Classic and Extended modes.
+- Six-digit rooms, host controls, and Classic, Extended and Custom modes.
 - Random role assignment and private role reveal. Night starts when all players confirm or after 30 seconds.
 - Parallel night actions, mafia runoff voting and private mafia vote visibility.
 - Morning results and a private result for the Detective. Morning confirmation has a 15-second limit.
 - Timed discussion with majority skip and vote withdrawal, elimination voting and automatic winner detection.
 - WebSocket updates, session restoration, spectator mode for eliminated players, and same-room rematches.
+- Voluntary departure, host transfer, and offline delivery of a confirmed departure.
 - Serbian and English interface.
 
 ## Stack and project structure
@@ -270,7 +268,7 @@ cd ~/Documents/MAFIJA
 python3 backend/scripts/verify_role_testing.py
 ```
 
-Završni [plan praktičnog testiranja](MANUAL_TEST_PLAN.md) pokriva svih
+Praktični [plan testiranja](MANUAL_TEST_PLAN.md) pokriva svih
 19 uloga, iPhone i Android, dodatne krugove i grupnu partiju.
 Proširena automatizovana matrica koristi stvarne aplikacione HTTP rute
 preko MockMvc-a, kontrolisani sat i tri stvarne loopback WebSocket veze.
@@ -289,7 +287,7 @@ za iOS, Android i web, Python provere i `git diff --check` su prošli.
 Provereno je i da produkcijski JAR ne sadrži razvojni pokretač,
 konfiguraciju za dodelu testnih uloga ni razvojne scenarije.
 
-### Rezultat praktičnog testiranja
+### Rezultat praktičnog testiranja v0.2.0-alpha
 
 Na iPhone-u je prošlo svih **25 od 25** pojedinačnih blokova, uključujući
 naknadnu praktičnu proveru Gradonačelnikovog dvostrukog glasa.
@@ -306,19 +304,14 @@ Obe ciljane praktične regresione provere prošle su na iPhone-u.
 
 - Rooms and games live in backend memory. A backend restart clears them.
 - Local play requires network access to the development backend. Production hosting and persistent room storage are still planned.
-- Secure session restoration depends on the room still existing. Reopening the app and temporary Wi-Fi loss were tested on iPhone with bots. Physical Android checks are deferred to v0.3.0-alpha. Dedicated foreground timer resynchronization checks are tracked separately.
+- Secure session restoration depends on the room still existing. Reopening the app and temporary Wi-Fi loss were tested on iPhone with bots. Physical Android checks remain pending. Dedicated foreground timer resynchronization checks are tracked separately.
 
 
-### Plan za v0.3.0-alpha
+### Otvorene praktične provere
 
-Uvesti CUSTOM za regularan izbor svih 19 uloga i sprovesti odložene provere
-na fizičkom Android uređaju i sa grupom stvarnih igrača.
-
-Dodati opciju **Napusti sobu**. Pre implementacije definisati posledice
-dobrovoljnog izlaska iz aktivne partije po status igrača, već prihvaćene
-akcije i glasove, raspoložive sposobnosti, ciljeve i transformacije uloga,
-obračun pobednika i prenos domaćinstva. Definisati i kako sesija razlikuje
-dobrovoljni izlazak od privremenog prekida veze.
+Fizički Android, grupna partija sa stvarnim igračima i sinhronizacija
+CUSTOM izmena na više fizičkih uređaja ostaju otvoreni. Evidencija i
+ponovljivi koraci su u [planu manuelnih provera](MANUAL_TEST_PLAN.md).
 
 ### Plan za v0.4.0-alpha
 

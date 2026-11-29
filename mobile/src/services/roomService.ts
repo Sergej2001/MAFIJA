@@ -1,3 +1,4 @@
+import { trackSessionRequest } from './sessionRequests';
 import {
   API_BASE_URL,
   API_TIMEOUT,
@@ -38,6 +39,7 @@ export async function request<T>(
   if (signal?.aborted) abort();
   signal?.addEventListener('abort', abort);
 
+  const untrack = trackSessionRequest(new Headers(options.headers).get('X-Session-Token') ?? undefined, controller);
   const timeout = setTimeout(
     () => controller.abort(),
     API_TIMEOUT
@@ -62,7 +64,7 @@ export async function request<T>(
       throw await ApiError.fromResponse(response);
     }
 
-    if (response.status === 204) {
+    if (response.status === 202 || response.status === 204) {
       return undefined as T;
     }
 
@@ -70,6 +72,7 @@ export async function request<T>(
 
   } finally {
 
+    untrack();
     clearTimeout(timeout);
     signal?.removeEventListener('abort', abort);
   }
@@ -102,6 +105,23 @@ export const roomService = {
   getSessionSnapshot(code: string, sessionToken: string, signal: AbortSignal) {
     return request<SessionSnapshot>(`/rooms/${code}/game/session`, {
       headers: { 'X-Session-Token': sessionToken },
+      signal,
+    });
+  },
+
+  leaveGame(code: string, token: string, gameId: string, signal: AbortSignal) {
+    return request<void>(`/rooms/${code}/game/leave`, {
+      method: 'POST',
+      headers: { 'X-Session-Token': token },
+      body: JSON.stringify({ gameId }),
+      signal,
+    });
+  },
+
+  sendPresence(code: string, token: string, signal: AbortSignal) {
+    return request<void>(`/rooms/${code}/presence`, {
+      method: 'POST',
+      headers: { 'X-Session-Token': token },
       signal,
     });
   },

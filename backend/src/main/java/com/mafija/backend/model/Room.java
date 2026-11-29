@@ -1,9 +1,13 @@
 package com.mafija.backend.model;
 
 import java.time.Clock;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 public class Room {
@@ -12,6 +16,8 @@ public class Room {
     private final String code;
     private RoomSettings settings;
     private final List<Player> players;
+    private final Map<UUID, Instant> presence = new HashMap<>();
+    private static final long PRESENCE_SECONDS = 30;
 
     private GameState gameState;
     private RoomStatus status;
@@ -70,6 +76,11 @@ public class Room {
             String sessionToken
     ) {
 
+        return findRetainedPlayerByToken(sessionToken).filter(player ->
+                gameState == null || gameState.departureStatus(player.getId()) == null);
+    }
+
+    public synchronized Optional<Player> findRetainedPlayerByToken(String sessionToken) {
         return players.stream()
 
                 .filter(player ->
@@ -78,6 +89,42 @@ public class Room {
                 )
 
                 .findFirst();
+    }
+
+    public synchronized boolean recordPresence(String token) {
+        return findPlayerByToken(token).map(player -> {
+            presence.put(player.getId(), clock.instant().plusSeconds(PRESENCE_SECONDS));
+            return true;
+        }).orElse(false);
+    }
+
+    public synchronized boolean requestDeparture(Player player) {
+        var now = clock.instant();
+        presence.entrySet().removeIf(entry -> !entry.getValue().isAfter(now));
+        return requestDeparture(player, presence.keySet());
+    }
+
+    public synchronized boolean requestDeparture(Player player, Set<UUID> connectedPlayers) {
+        if (!gameState.requestDeparture(player.getId())) return false;
+        if (player.isHost()) {
+            player.setHost(false);
+            var remaining = players.stream()
+                    .filter(candidate -> gameState.departureStatus(candidate.getId()) == null)
+                    .toList();
+            remaining.stream().filter(candidate -> connectedPlayers.contains(candidate.getId())).findFirst()
+                    .or(() -> remaining.stream().findFirst())
+                    .ifPresent(candidate -> candidate.setHost(true));
+        }
+        return true;
+    }
+
+    public synchronized boolean finalizeDepartures() {
+        return gameState.finalizeDepartures(players);
+    }
+
+    public synchronized boolean allMembersDeparted() {
+        return players.stream().allMatch(player ->
+                gameState.departureStatus(player.getId()) == GameState.DepartureStatus.DEPARTED);
     }
 
     public synchronized GameState getGameState() {
@@ -153,6 +200,12 @@ public class Room {
             );
         }
 
+        players.removeIf(player -> {
+            if (gameState.departureStatus(player.getId()) == null) return false;
+            presence.remove(player.getId());
+            return true;
+        });
+
         for (Player player : players) {
 
             player.setAlive(true);
@@ -226,6 +279,7 @@ public class Room {
             UUID playerId
     ) {
 
+        presence.remove(playerId);
         boolean removed = players.removeIf(
                 player ->
                         player.getId().equals(playerId)

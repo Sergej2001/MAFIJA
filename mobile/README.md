@@ -20,7 +20,8 @@ node --test tests/*.test.mjs
 npx tsc --noEmit
 npx eslint src
 CI=1 npx expo install --check
-npx expo export --platform all --output-dir dist
+EXPO_PUBLIC_LAN_BUILD=1 EXPO_PUBLIC_API_URL="http://$(ipconfig getifaddr en0):8080/api" \
+  npx expo export --platform all --output-dir dist
 ```
 
 See the [project README](../README.md) for both simulators and the alpha status. See [project instructions](../AGENTS.md) for gameplay rules and outstanding device tests.

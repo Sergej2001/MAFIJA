@@ -393,6 +393,11 @@ public class ParallelNightState {
 
     ) {
 
+        return resolveDeadline(eligibleMafia, eligibleTargets, eligibleTargets, true);
+    }
+
+    public synchronized boolean resolveDeadline(Set<UUID> eligibleMafia, Set<UUID> eligibleTargets,
+                                                Set<UUID> prospectiveTargets, boolean canStartAnotherAttack) {
         if (isCompleted() || !isExpired()) {
 
             return false;
@@ -414,11 +419,11 @@ public class ParallelNightState {
         );
 
         if (validVotes.isEmpty()) {
-
-            mafiaTarget = null;
-
+            var remaining = new HashSet<>(mafiaCandidates);
+            remaining.retainAll(prospectiveTargets);
+            mafiaTarget = isMafiaRunoff() && canStartAnotherAttack && remaining.size() == 1
+                    && remaining.size() < mafiaCandidates.size() ? remaining.iterator().next() : null;
             completeNight();
-
             return true;
         }
 
@@ -460,7 +465,14 @@ public class ParallelNightState {
             mafiaTarget = null;
             completeNight();
         } else {
-            startMafiaRunoff(topCandidates);
+            topCandidates.retainAll(prospectiveTargets);
+            if (!canStartAnotherAttack || topCandidates.size() <= 1) {
+                mafiaTarget = canStartAnotherAttack && topCandidates.size() == 1
+                        ? topCandidates.iterator().next() : null;
+                completeNight();
+            } else {
+                startMafiaRunoff(topCandidates);
+            }
         }
 
         return true;

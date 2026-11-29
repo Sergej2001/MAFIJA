@@ -1,3 +1,4 @@
+import { trackSessionRequest } from './sessionRequests';
 import {
   API_BASE_URL,
   API_TIMEOUT,
@@ -24,6 +25,7 @@ async function request(
 
   const controller = new AbortController();
 
+  const untrack = trackSessionRequest(sessionToken, controller);
   const timeout = setTimeout(
     () => controller.abort(),
     API_TIMEOUT
@@ -79,6 +81,7 @@ async function request(
 
   } finally {
 
+    untrack();
     clearTimeout(timeout);
   }
 }

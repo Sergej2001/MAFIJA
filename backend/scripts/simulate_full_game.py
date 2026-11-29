@@ -123,7 +123,7 @@ class Simulation:
         require(remaining > 0, f"game timeout at round {self.round} ({self.timeout}s)")
         return remaining
 
-    def request(self, path, player=None, data=None, expected=200):
+    def request(self, path, player=None, data=None, expected=200, *, method=None):
         headers = {"Accept": "application/json"}
         if player:
             headers["X-Session-Token"] = player.token
@@ -133,6 +133,7 @@ class Simulation:
             self.url + path,
             data=None if data is None else json.dumps(data).encode(),
             headers=headers,
+            method=method,
         )
         try:
             with urlopen(request, timeout=min(5, self.remaining())) as response:
@@ -755,6 +756,55 @@ def verify_custom_phases(url, seed, timeout, enabled):
 
 
 
+def verify_departures(url, seed, timeout):
+    sim = Simulation(url, Scenario(5, "CLASSIC"), seed, timeout)
+    sim.create_room()
+    host, absent, successor, *others = sim.players
+    path = f"/rooms/{sim.code}"
+    sim.request(f"{path}/presence", expected=401, method="POST")
+    sim.request(f"{path}/presence", successor, expected=204, method="POST")
+    sim.game_id = sim.game_call("/start", data={})["gameId"]
+    body = {"gameId": sim.game_id}
+    for _ in range(2):
+        sim.game_call("/leave", host, body, expected=202)
+    sim.game_call("/session", host, expected=401)
+    sim.request(f"{path}/presence", host, expected=401, method="POST")
+    sim.request(f"{path}/join", data={"nickname": "Late player"}, expected=409)
+    pending = sim.request(path)
+    check_public_room(pending)
+    require([p["id"] for p in pending["players"] if p["host"]] == [successor.id],
+            "host did not transfer to the fresh member")
+    for player in [absent, *others]:
+        sim.game_call("/leave", player, body, expected=202)
+    sim.game_call("/ready", successor, body)
+    sim.wait({"GAME_OVER"}, observer=successor)
+    while sim.request(path)["status"] != "FINISHED":
+        time.sleep(min(0.25, sim.remaining()))
+    finished = sim.request(path)
+    departures = [p for p in finished["players"] if p.get("departed")]
+    require(len(departures) == 4 and all(not p["alive"] and
+            set(p) == {"id", "nickname", "host", "alive", "departed"} for p in departures),
+            "public departure status missing or contains private data")
+    result = sim.game_call("/result", successor)
+    sim.game_call("/leave", host, body, expected=202)
+    require(sim.game_call("/result", successor) == result, "repeat departure changed locked result")
+    reset = sim.game_call("/reset", successor, body)
+    require(reset["status"] == "WAITING" and len(reset["players"]) == 1,
+            "new host could not reset or old memberships survived")
+    edited = sim.request(f"{path}/game/settings", successor, {
+        "maxPlayers": 6, "discussionTime": 120, "gameMode": "CLASSIC",
+    }, method="PUT")
+    require(edited["settings"]["maxPlayers"] == 6, "new host could not update settings")
+    for player in [host, absent, *others]:
+        joined = sim.request(f"{path}/join", data={"nickname": player.nickname})
+        require(joined["playerId"] != player.id, "rejoining reused old identity")
+    rematch = sim.game_call("/start", successor, {})
+    require(rematch["gameId"] != sim.game_id, "rematch reused game ID")
+    sim.game_call("/session", host, expected=401)
+    sim.game_call("/leave", successor, body, expected=409)
+    sim.log("PASS presence, departure, host transfer, privacy, reset and rejoin")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", default="http://127.0.0.1:18080/api")
@@ -762,6 +812,7 @@ def main():
     run_mode.add_argument("--suite", action="store_true", help="Run the 8-scenario integration matrix")
     run_mode.add_argument("--custom", action="store_true", help="Run the CUSTOM start and rematch scenario")
     run_mode.add_argument("--custom-phases", action="store_true", help="Verify CUSTOM phase durations and options")
+    run_mode.add_argument("--departures", action="store_true", help="Verify production departure and presence")
     parser.add_argument("--players", type=int, choices=range(4, 21), default=8)
     parser.add_argument("--mode", choices=("CLASSIC", "EXTENDED"), default="EXTENDED")
     parser.add_argument("--games", type=int, help="Games per room, including rematches")
@@ -771,6 +822,13 @@ def main():
     args = parser.parse_args()
     if not math.isfinite(args.timeout) or args.timeout <= 0 or args.workers < 1 or (args.games is not None and args.games < 1):
         parser.error("timeout, workers and games must be positive")
+    if args.departures:
+        try:
+            verify_departures(args.base_url, args.seed, args.timeout)
+        except (AssertionError, KeyError, ValueError) as error:
+            print(f"FAIL departure: {error}", flush=True)
+            return 1
+        return 0
     if args.custom:
         try:
             verify_custom(args.base_url, args.seed, args.timeout)

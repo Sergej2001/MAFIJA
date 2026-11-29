@@ -39,8 +39,9 @@ public class ParallelNightResolutionService {
 
             List<UUID> revived = revive(game, snapshot, players);
             RoleTransitions.afterEliminations(game, players, eliminated.keySet(), true);
+            room.finalizeDepartures();
             NightResult result = new NightResult(game.getRound(), eliminatedPlayers,
-                    silenced != null && !eliminated.containsKey(silenced) ? silenced : null, revived);
+                    silenced != null && !eliminated.containsKey(silenced) && game.departureStatus(silenced) == null ? silenced : null, revived);
             game.completeParallelNight(result, intelligence.investigation(),
                     intelligence.reports(), intelligence.comparisons());
             return true;

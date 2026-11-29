@@ -14,7 +14,7 @@ import simulate_players as api
 from simulator_sessions import REPOSITORY, SessionStore, check_permissions, write_private_json
 
 
-BASE_URL = "http://127.0.0.1:8082/api/rooms"
+BASE_URL = f"http://127.0.0.1:{int(os.environ.get('MAFIJA_ROLE_TEST_PORT', '8082'))}/api/rooms"
 DEFAULT_ROOT = Path.home() / ".local" / "state" / "mafija-role-testing"
 MAFIA = {"MAFIOSO", "SILENCER", "CLEANER", "FRAMER", "INFORMANT", "HYPNOTIST"}
 TOWN = {"CIVILIAN", "DETECTIVE", "DOCTOR", "BODYGUARD", "MAYOR", "JOURNALIST", "JAILOR", "SHERIFF", "PRIEST"}
@@ -54,6 +54,12 @@ def validate_plan(plan):
         raise ValueError("A room may have at most one neutral role.")
     if len(set(special)) != len(special) or ("SILENCER" in roles and mafia < 2):
         raise ValueError("Special roles must be unique, and the Silencer needs a mafia partner.")
+
+    manual = plan.get("manualPlayers", [])
+    bot_names = {entry["nickname"] for entry in plan["bots"]}
+    if (not isinstance(manual, list) or not all(isinstance(name, str) for name in manual)
+            or not set(manual) < bot_names):
+        raise ValueError("Manual players must use scenario nicknames and leave at least one automated player.")
 
     overrides = plan.get("firstNight", {})
     seed = plan.get("seed", 20261127)
@@ -180,15 +186,24 @@ def night_targets(action, nickname, plan, round_number, voting_round):
 def prepare_room(room, plan, store):
     state = store.load()
     host_name = plan["human"]["nickname"]
-    expected = {entry["nickname"] for entry in plan["bots"]}
+    manual_names = set(plan.get("manualPlayers", []))
+    expected = {entry["nickname"] for entry in plan["bots"]} - manual_names
     current = {player["id"]: player for player in room["players"]}
-    hosts = [player for player in current.values() if player["host"] and player["nickname"] == host_name]
+    hosts = [player for player in current.values() if player["host"]]
     if len(hosts) != 1:
-        raise RuntimeError("Create the room on the phone with the exact human nickname from the scenario.")
+        raise RuntimeError("Expected exactly one room host.")
     host = hosts[0]
+    allowed_hosts = {host_name} | (manual_names if state is not None else set())
+    if host["nickname"] not in allowed_hosts:
+        raise RuntimeError("Create the room on the phone with the exact human nickname from the scenario.")
+    phone_names = manual_names | {host_name}
+    phone_ids = {player["nickname"]: player["id"] for player in current.values()
+                 if player["nickname"] in phone_names}
+    if set(phone_ids) != phone_names:
+        raise RuntimeError("Join the named phone players before starting the simulator.")
     if state is None:
-        if room["status"] != "WAITING" or len(current) != 1:
-            raise RuntimeError("Use a new WAITING room with only the host, or the original saved bot sessions.")
+        if room["status"] != "WAITING" or len(current) != len(phone_ids):
+            raise RuntimeError("Use a new WAITING room with only the required phone players, or the original saved bot sessions.")
         if "customSettings" in plan and any(
             room["settings"].get(key) != value for key, value in scenario_room_settings(plan).items()
         ):
@@ -202,9 +217,9 @@ def prepare_room(room, plan, store):
     if any(bot["nickname"] not in expected or bot["id"] not in current
            or current[bot["id"]]["nickname"] != bot["nickname"] for bot in bots):
         raise RuntimeError("A saved bot is missing from the roster. Create a new room.")
-    if set(current) != known | {host["id"]}:
+    if set(current) != known | set(phone_ids.values()):
         raise RuntimeError("The roster contains an unclaimed player. Use a new room to avoid duplicate joins.")
-    if room["settings"]["maxPlayers"] < len(expected) + 1:
+    if room["settings"]["maxPlayers"] < len(expected) + len(phone_ids):
         raise RuntimeError("The room has too few slots for this scenario.")
     if len(bots) < len(expected) and room["status"] != "WAITING":
         raise RuntimeError("Bring all bots into the lobby before starting the game.")
@@ -212,7 +227,7 @@ def prepare_room(room, plan, store):
     saved = {bot["nickname"] for bot in bots}
     for entry in plan["bots"]:
         nickname = entry["nickname"]
-        if nickname in saved:
+        if nickname in saved or nickname in phone_ids:
             continue
         state["pending"] = nickname
         store.save(state)
@@ -230,9 +245,10 @@ def prepare_room(room, plan, store):
     roles_by_name = {entry["nickname"]: entry["role"] for entry in plan["bots"]}
     fixture = {"roomId": room["id"], "hostId": host["id"],
                "roles": {bot["id"]: roles_by_name[bot["nickname"]] for bot in bots}}
-    fixture["roles"][host["id"]] = plan["human"]["role"]
+    roles_by_name[host_name] = plan["human"]["role"]
+    fixture["roles"].update({player_id: roles_by_name[name] for name, player_id in phone_ids.items()})
     if plan.get("executionerTarget") is not None:
-        ids_by_name = {bot["nickname"]: bot["id"] for bot in bots} | {host_name: host["id"]}
+        ids_by_name = {bot["nickname"]: bot["id"] for bot in bots} | phone_ids
         fixture["executionerTargetId"] = ids_by_name[plan["executionerTarget"]]
     return state, fixture
 
@@ -297,6 +313,7 @@ def play_day(game, living_bots, plan):
 def run(state, plan):
     bots = state["bots"]
     previous = None
+    started = False
     roles = {bot["nickname"]: bot["role"] for bot in plan["bots"]}
     while True:
         try:
@@ -310,7 +327,11 @@ def run(state, plan):
             if key != previous:
                 api.log(f"Room {api.code} · {phase}" + (f" · round {game['round']}" if game else ""))
                 previous = key
+            if phase == "WAITING" and started and plan.get("manualPlayers"):
+                api.log("Returned to lobby. Stop using this controlled roster for the next game.")
+                return
             if phase == "ROLE_REVEAL":
+                started = True
                 snapshots = [(bot, api.get_session(bot)) for bot in bots]
                 if all(current["game"] and current["game"]["gameId"] == game["gameId"] for _, current in snapshots):
                     if any(current["privateRole"]["role"] != roles[bot["nickname"]] for bot, current in snapshots):

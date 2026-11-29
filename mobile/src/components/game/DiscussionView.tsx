@@ -109,7 +109,7 @@ export default function DiscussionView({
     players.filter(player => player.alive);
 
   const eliminatedPlayers =
-    players.filter(player => !player.alive);
+    players.filter(player => !player.alive && !player.departed);
 
   const discussionDuration =
     phaseSeconds(session?.room, gameId, 'DISCUSSION');

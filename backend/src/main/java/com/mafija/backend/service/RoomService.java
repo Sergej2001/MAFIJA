@@ -33,10 +33,6 @@ public class RoomService {
                 request.nickname()
         );
 
-        validateDiscussionTime(
-                request.discussionTime()
-        );
-
         if (request.maxPlayers() < 4 ||
                 request.maxPlayers() > 20 ||
                 request.gameMode() == null) {
@@ -47,11 +43,13 @@ public class RoomService {
             );
         }
 
+        int discussionTime = RoomCustomSettings.discussionTime(request.gameMode(), request.discussionTime());
+
         Player host = new Player(nickname, true);
 
         RoomSettings settings = new RoomSettings(
                 request.maxPlayers(),
-                request.discussionTime(),
+                discussionTime,
                 request.gameMode(),
                 RoomCustomSettings.validate(request.gameMode(), request.maxPlayers(), request.customRules())
         );
@@ -244,14 +242,5 @@ public class RoomService {
         }
 
         return normalized;
-    }
-
-    private void validateDiscussionTime(int time) {
-        if (time != 60 && time != 120 && time != 180) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Invalid discussion time"
-            );
-        }
     }
 }

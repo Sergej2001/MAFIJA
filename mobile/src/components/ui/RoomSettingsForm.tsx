@@ -3,10 +3,10 @@ import { Colors } from '../../constants/colors';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { customRoomTranslations, modeLabelKeys } from '../../i18n/customRoomTranslations';
 import {
-  changeRoomCapacity, defaultCustomRules, discussionTimes, editRoomSettings, gameModes, validateRoomSettings,
+  changeRoomCapacity, discussionTimes, editRoomSettings, gameModes, validateRoomSettings,
 } from '../../services/roomSettings';
 import type { RoomSettings } from '../../types/room';
-import { CustomRulesForm } from './CustomRulesForm';
+import { CustomSettingsSections } from './CustomSettingsSections';
 import { SettingCounter, SettingOptions } from './SettingControls';
 
 export function RoomSettingsForm({ settings, currentPlayers = 0, disabled, onChange }: {
@@ -32,7 +32,7 @@ export function RoomSettingsForm({ settings, currentPlayers = 0, disabled, onCha
           onChange={capacity => onChange(changeRoomCapacity(settings, Math.max(minPlayers, capacity)))}
         />
       </View>
-      <View style={styles.section}>
+      {settings.gameMode !== 'CUSTOM' && <View style={styles.section}>
         <Text style={styles.label}>{t.createRoom.discussionTime}</Text>
         <SettingOptions
           values={discussionTimes}
@@ -41,7 +41,7 @@ export function RoomSettingsForm({ settings, currentPlayers = 0, disabled, onCha
           onSelect={discussionTime => onChange(editRoomSettings({ ...settings, discussionTime }))}
           disabled={disabled}
         />
-      </View>
+      </View>}
       <View style={styles.section}>
         <Text style={styles.label}>{t.createRoom.gameMode}</Text>
         <SettingOptions
@@ -53,12 +53,7 @@ export function RoomSettingsForm({ settings, currentPlayers = 0, disabled, onCha
         />
       </View>
       {settings.gameMode === 'CUSTOM' && (
-        <CustomRulesForm
-          rules={settings.customRules ?? defaultCustomRules()}
-          capacity={settings.maxPlayers}
-          disabled={disabled}
-          onChange={customRules => onChange(editRoomSettings({ ...settings, customRules }))}
-        />
+        <CustomSettingsSections settings={settings} disabled={disabled} onChange={onChange} />
       )}
       {issue && <Text accessibilityLiveRegion="polite" style={styles.error}>{custom.errors[issue]}</Text>}
     </>

@@ -1,7 +1,9 @@
 package com.mafija.roletesting;
 
+import com.mafija.backend.model.GameMode;
 import com.mafija.backend.model.Player;
 import com.mafija.backend.model.Role;
+import com.mafija.backend.model.RoleStatus;
 import com.mafija.backend.model.Room;
 import com.mafija.backend.model.Team;
 import com.mafija.backend.service.RoleAssignmentService;
@@ -57,6 +59,7 @@ final class LocalRoleAssignment extends RoleAssignmentService {
 
             List<Role> roles = players.stream().map(player -> fixture.roles().get(player.getId())).toList();
             validate(roles);
+            if (room.getSettings().gameMode() == GameMode.CUSTOM) validateCustom(room, roles);
             UUID target = fixture.executionerTargetId();
             if (target != null && (!roles.contains(Role.EXECUTIONER)
                     || !fixture.roles().containsKey(target)
@@ -84,6 +87,21 @@ final class LocalRoleAssignment extends RoleAssignmentService {
         for (Role role : roles) {
             if (role != Role.MAFIOSO && role != Role.CIVILIAN && !special.add(role)) {
                 throw new IllegalArgumentException("A special role is repeated");
+            }
+        }
+    }
+
+    private static void validateCustom(Room room, List<Role> roles) {
+        var rules = room.getSettings().customRules();
+        long mafia = roles.stream().filter(Role::isMafia).count();
+        if (rules == null || rules.mafiaCount() != mafia || (mafia < 2 && roles.contains(Role.CLEANER))
+                || (roles.size() < 8 && roles.stream().anyMatch(role -> role.getTeam() == Team.NEUTRAL))) {
+            throw new IllegalArgumentException("The fixture does not match CUSTOM team settings");
+        }
+        for (var entry : rules.roleStatuses().entrySet()) {
+            boolean assigned = roles.contains(entry.getKey());
+            if ((assigned && entry.getValue() == RoleStatus.OFF) || (!assigned && entry.getValue() == RoleStatus.REQUIRED)) {
+                throw new IllegalArgumentException("The fixture does not match CUSTOM role statuses");
             }
         }
     }

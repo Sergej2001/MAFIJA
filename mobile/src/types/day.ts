@@ -1,5 +1,5 @@
 import type { GamePhase, Role } from './game';
-import type { NightPlayer } from './night';
+import type { EliminatedPlayer, NightPlayer } from './night';
 
 export type VoteOutcome =
   | 'ELIMINATED'
@@ -64,6 +64,8 @@ export interface DayActionState {
   votedToSkipDiscussion: boolean;
 
   canVoteToSkipDiscussion: boolean;
+  allowDiscussionSkip?: boolean;
+  allowEliminationSkip?: boolean;
 }
 
 export interface ConfirmDayRequest {
@@ -107,7 +109,7 @@ export interface VoteResult {
 
   outcome: VoteOutcome;
 
-  eliminatedPlayer: NightPlayer | null;
+  eliminatedPlayer: EliminatedPlayer | null;
 
   candidates: CandidateResult[];
 

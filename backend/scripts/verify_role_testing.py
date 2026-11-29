@@ -1,5 +1,6 @@
 """Exercise all development fixtures against a running role-testing backend on 8082."""
 
+import argparse
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import json
@@ -11,12 +12,14 @@ import tempfile
 import time
 
 import simulate_players as api
-from simulate_role_testing import BASE_URL, DEFAULT_ROOT, validate_plan
+from simulate_full_game import instant, seconds_left
+from simulate_role_testing import BASE_URL, DEFAULT_ROOT, scenario_room_settings, validate_plan
 from simulator_sessions import SessionStore
 
 
 SCRIPTS = Path(__file__).resolve().parent
 SCENARIOS = SCRIPTS / "role_testing_scenarios"
+CUSTOM_SCENARIOS = SCRIPTS / "manual_test_scenarios"
 
 
 def require(condition, message):
@@ -52,7 +55,7 @@ class Game:
         count = len(self.plan["bots"])
         _, created = api.request("", method="POST", data={
             "nickname": self.plan["human"]["nickname"], "maxPlayers": count + 1,
-            "discussionTime": 60, "gameMode": "EXTENDED",
+            **scenario_room_settings(self.plan),
         })
         self.room = f"/{created['room']['code']}"
         self.host = created["sessionToken"]
@@ -506,6 +509,105 @@ def check_runoff_scenario(game, number):
     return game.path.stem
 
 
+def check_custom_scenario(game):
+    preset = game.plan["customSettings"]
+    expected = scenario_room_settings(game.plan)
+
+    def check_settings():
+        saved = game.get("")["settings"]
+        require(all(saved[key] == value for key, value in expected.items()), "Simulator changed the saved CUSTOM rules")
+
+    def day_action(action, **data):
+        phase = game.get("/game/day")
+        return game.post(f"/game/day/{action}", {"gameId": phase["gameId"], "round": phase["round"], **data})
+
+    def window(state, seconds):
+        require(seconds - 3 <= seconds_left(state) <= seconds, "Server deadline differs from the CUSTOM scenario")
+
+    with game.simulator():
+        check_settings()
+        game_id = game.start()
+        check_settings()
+        window(game.get("/game/night"), preset["nightSeconds"])
+
+        if game.path.stem == "custom-two-runoffs":
+            for voting_round in (1, 2, 3):
+                def night_round():
+                    state = game.get("/game/night")
+                    return state if state["mafiaVotingRound"] == voting_round else None
+                state = wait_for(night_round, "CUSTOM runoff")
+                if voting_round > 1:
+                    window(state, 30)
+                    ballot = next(action for action in state["actions"] if action["actionType"] == "MAFIA_KILL")
+                    require({target["nickname"] for target in ballot["availableTargets"]} == {"Civil A", "Civil B"},
+                            "Unexpected runoff candidates")
+                game.action("MAFIA_KILL", "Civil A")
+            game.phase("DAY_RESULTS")
+            require(not game.get("/game/night/result")["eliminatedPlayers"], "Third tie should prevent an attack")
+        else:
+            detective = game.path.stem == "custom-detective-short"
+            if detective:
+                game.action("INVESTIGATE", "Mafia A")
+            else:
+                game.action("MAFIA_KILL", "Civil A")
+            game.phase("DAY_RESULTS")
+            victim, = game.get("/game/night/result")["eliminatedPlayers"]
+            require(victim["nickname"] == "Civil A", "Unexpected night result")
+            require((victim.get("role") == "CIVILIAN") if preset["revealRoleOnElimination"]
+                    else "role" not in victim, "Night result ignored the reveal flag")
+            if detective:
+                require(game.get("/game/night/investigation")["mafia"], "Missing private investigation")
+            day_action("confirm")
+
+            if game.path.stem == "custom-rematch":
+                game.phase("VOTING")
+                day_action("vote", skip=True, targetId=None)
+                game.phase("GAME_OVER")
+                wait_for(lambda: game.get("")["status"] == "FINISHED", "finished room")
+                game.post("/game/reset", {"gameId": game_id})
+                check_settings()
+                require(game.get("")["status"] == "WAITING", "Rematch did not reopen lobby")
+                expected = {**expected, "discussionTime": 120,
+                            "customRules": {**expected["customRules"], "nightSeconds": 45}}
+                api.request(game.room + "/game/settings", method="PUT", token=game.host,
+                            data={**expected, "maxPlayers": 6})
+                check_settings()
+                require(game.start() != game_id, "Rematch reused the game ID")
+                window(game.get("/game/night"), 45)
+            else:
+                game.phase("DISCUSSION")
+                discussion = game.get("/game/day")
+                window(discussion, preset["discussionTime"])
+                require(discussion["canVoteToSkipDiscussion"] == preset["allowDiscussionSkip"],
+                        "Discussion skip flag differed from saved rules")
+                if detective:
+                    game.post("/game/day/discussion-skip", {"gameId": game_id, "round": 1, "skip": True}, expected=(403,))
+                else:
+                    day_action("discussion-skip", skip=True)
+                    require(game.get("/game/day")["votedToSkipDiscussion"], "Discussion vote was not saved")
+                if detective:
+                    game.phase("VOTING")
+                else:
+                    wait_for(lambda: game.get("/game/day")["phase"] == "VOTING", "long CUSTOM discussion", seconds=130)
+                voting = game.get("/game/day")
+                window(voting, preset["votingSeconds"])
+                require(instant(voting["serverTime"]) >= instant(discussion["deadline"]), "Discussion ended before its deadline")
+                if detective:
+                    game.post("/game/day/vote", {"gameId": game_id, "round": 1, "skip": True}, expected=(403,))
+                    day_action("vote", skip=False, targetId=game.bots()["Mafia A"]["id"])
+                    game.phase("VOTE_RESULTS")
+                    eliminated = game.get("/game/day/vote-result")["eliminatedPlayer"]
+                    require(eliminated and eliminated["role"] == "MAFIOSO", "Missing revealed day role")
+                else:
+                    day_action("vote", skip=True, targetId=None)
+                    game.phase("VOTE_RESULTS")
+                    require(game.get("/game/day/vote-result")["skipVotes"] >= 1, "Elimination skip was not counted")
+        check_settings()
+    game.verify_no_session_leak()
+    return game.path.stem
+
+
+
 def check_scenario(path, state_dir):
     number = int(path.name[:2])
     game = Game(path, state_dir)
@@ -605,15 +707,19 @@ def check_local_gate():
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--custom", action="store_true", help="Verify the four manual CUSTOM presets.")
+    options = parser.parse_args()
     api.BASE_URL = BASE_URL
     check_local_gate()
     with tempfile.TemporaryDirectory(prefix="mafija-role-testing-check-") as directory:
         state_dir = Path(directory)
         # Construct the private session directory before launching simultaneous processes.
         state_dir.chmod(0o700)
-        paths = sorted(SCENARIOS.glob("*.json"))
+        paths = sorted(CUSTOM_SCENARIOS.glob("custom-*.json") if options.custom else SCENARIOS.glob("*.json"))
         with ThreadPoolExecutor(max_workers=min(16, len(paths))) as executor:
-            futures = [executor.submit(check_scenario, path, state_dir) for path in paths]
+            futures = [executor.submit(check_custom_scenario, Game(path, state_dir)) if options.custom
+                       else executor.submit(check_scenario, path, state_dir) for path in paths]
             for path, future in zip(paths, futures):
                 try:
                     print(f"PASS {future.result()}", flush=True)

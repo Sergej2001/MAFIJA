@@ -1,3 +1,5 @@
+import { eliminatedPlayerLabel } from '../../services/phasePresentation';
+import { gameTranslations } from '../../i18n/gameTranslations';
 import { useRoom } from '../../stores/RoomContext';
 import { useEffect, useState } from 'react';
 
@@ -154,7 +156,7 @@ export default function VoteResultsView({
                 <Text style={styles.icon}>💀</Text>
 
                 <Text style={styles.eliminated}>
-                  {result.eliminatedPlayer.nickname}
+                  {eliminatedPlayerLabel(result.eliminatedPlayer, role => gameTranslations[language].roles[role].name)}
                 </Text>
 
                 <Text style={styles.heading}>

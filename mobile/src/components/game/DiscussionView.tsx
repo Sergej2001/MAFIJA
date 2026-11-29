@@ -1,3 +1,4 @@
+import { canShowSkip, phaseSeconds } from '../../services/phasePresentation';
 import { useEffect, useState } from 'react';
 
 import {
@@ -111,7 +112,7 @@ export default function DiscussionView({
     players.filter(player => !player.alive);
 
   const discussionDuration =
-    session?.room.settings.discussionTime ?? 120;
+    phaseSeconds(session?.room, gameId, 'DISCUSSION');
 
   const skipVoteCount =
     state?.discussionSkipVoteCount ?? 0;
@@ -205,6 +206,7 @@ export default function DiscussionView({
           )}
 
           {discussionActive &&
+            canShowSkip(state, 'discussion') &&
             remainingSeconds > 0 &&
             requiredSkipVotes > 0 && (
               <View style={styles.skipCard}>

@@ -143,6 +143,18 @@ public class GameState {
         return settings;
     }
 
+    public CustomRules getCustomRules() {
+        return settings == null ? null : settings.customRules();
+    }
+
+    public boolean isDiscussionSkipDisabled() {
+        return getCustomRules() != null && !getCustomRules().allowDiscussionSkip();
+    }
+
+    public boolean isEliminationSkipDisabled() {
+        return getCustomRules() != null && !getCustomRules().allowEliminationSkip();
+    }
+
     private UUID assignExecutionerTarget(UUID fixedTarget) {
         if (executionerId == null && fixedTarget == null) return null;
         var candidates = playerRoles.entrySet().stream()
@@ -478,7 +490,9 @@ public class GameState {
 
     private void startNight() {
 
-        parallelNightState = new ParallelNightState(round, clock, lockNonMafiaActionsDuringRunoff);
+        var rules = getCustomRules();
+        parallelNightState = new ParallelNightState(round, clock, lockNonMafiaActionsDuringRunoff,
+                rules == null ? ParallelNightState.DURATION_SECONDS : rules.nightSeconds());
 
         nightResult = null;
 
@@ -552,7 +566,8 @@ public class GameState {
             detectiveReports.computeIfAbsent(investigation.detectiveId(), ignored -> new ArrayList<>()).add(investigation);
         }
 
-        this.dayState = new DayState(round, clock);
+        var rules = getCustomRules();
+        this.dayState = new DayState(round, clock, rules == null ? DayState.VOTING_DURATION_SECONDS : rules.votingSeconds());
 
         this.phase = GamePhase.DAY_RESULTS;
     }

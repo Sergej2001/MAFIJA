@@ -259,9 +259,7 @@ public class DayGameService {
 
                     eliminatedPlayer == null
                             ? null
-                            : toPlayerResponse(
-                                    eliminatedPlayer
-                            ),
+                            : EliminatedPlayerResponse.from(eliminatedPlayer, game, result.round(), GamePhase.VOTING),
 
                     candidates,
                     result.skipVotes(),
@@ -391,7 +389,7 @@ public class DayGameService {
 
         boolean discussionActive =
                 phase == GamePhase.DISCUSSION &&
-                        day != null;
+                        day != null && !game.isDiscussionSkipDisabled();
 
         int discussionSkipVoteCount =
                 discussionActive
@@ -550,7 +548,10 @@ public class DayGameService {
 
                 currentMorning && game.spentSerialKillerShieldThisRound(player.getId()) ? Boolean.TRUE : null,
 
-                currentMorning && game.executionerTransformedThisRound(player.getId()) ? Boolean.TRUE : null
+                currentMorning && game.executionerTransformedThisRound(player.getId()) ? Boolean.TRUE : null,
+
+                phase == GamePhase.DISCUSSION && game.getCustomRules() != null ? !game.isDiscussionSkipDisabled() : null,
+                phase == GamePhase.VOTING && game.getCustomRules() != null ? !game.isEliminationSkipDisabled() : null
         );
     }
 

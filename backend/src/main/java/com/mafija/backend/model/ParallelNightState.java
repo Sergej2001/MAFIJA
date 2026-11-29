@@ -59,6 +59,10 @@ public class ParallelNightState {
     }
 
     ParallelNightState(int round, Clock clock, boolean lockNonMafiaActionsDuringRunoff) {
+        this(round, clock, lockNonMafiaActionsDuringRunoff, DURATION_SECONDS);
+    }
+
+    ParallelNightState(int round, Clock clock, boolean lockNonMafiaActionsDuringRunoff, int durationSeconds) {
 
         if (round < 1) {
 
@@ -78,7 +82,7 @@ public class ParallelNightState {
         this.mafiaVotingRound = 1;
 
         this.deadline = clock.instant()
-                .plusSeconds(DURATION_SECONDS);
+                .plusSeconds(durationSeconds);
     }
 
     public synchronized int getRound() {

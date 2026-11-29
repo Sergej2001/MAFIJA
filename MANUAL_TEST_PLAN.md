@@ -222,3 +222,92 @@ Prema prijavljenom rezultatu, svih **31/31** manuelnih provera je prošlo.
 
 Otvorene praktične provere obuhvataju fizički Android, grupnu partiju,
 osvežavanje između više fizičkih uređaja i manuelnu proveru revanša.
+
+### Reorganizovani CUSTOM meni
+
+Prema prijavljenom rezultatu, svih **19/19** manuelnih UX provera
+reorganizovanog CUSTOM menija prošlo je na fizičkom iPhone-u. Rezultati
+provera aktivne partije evidentirani su zasebno ispod scenarija.
+
+### Priprema za CUSTOM tajmere i pravila
+
+U prvom terminalu pokreni razvojni backend:
+
+```sh
+cd ~/Documents/MAFIJA/backend
+./mvnw spring-boot:test-run -Dspring-boot.run.main-class=com.mafija.roletesting.RoleTestingApplication
+```
+
+U drugom terminalu pokreni Expo. Mac i iPhone treba da budu na istoj Wi-Fi mreži.
+
+```sh
+cd ~/Documents/MAFIJA/mobile
+EXPO_PUBLIC_API_URL="http://$(ipconfig getifaddr en0):8082/api" npx expo start --lan --port 8083 --clear
+```
+
+Za svaki scenario kreiraj novu CUSTOM sobu sa nadimkom `Tester`, kapacitetom
+iz tabele i samo domaćinom u lobiju. Sve specijalne uloge postavi na `OFF`,
+osim Detektiva u prvom scenariju, gde je `REQUIRED`. Civil i Mafijaš su
+automatske uloge. Pre pokretanja skripte sačuvaj podešavanja na telefonu.
+Skripta proverava početni preset i dodaje botove. Domaćin pokreće partiju na
+telefonu. Skripta koristi rokove i dozvole iz API-ja.
+
+| Scenario | Kapacitet | Mafija | Noć / diskusija / glasanje | Otkrivanje | Skip diskusije / eliminacije |
+| --- | ---: | ---: | --- | --- | --- |
+| Detektiv | 6 | 1 | 15 / 60 / 15 s | Da | Ne / Ne |
+| Mafijaš | 6 | 1 | 60 / 120 / 45 s | Ne | Da / Da |
+| Dva dodatna kruga | 7 | 2 | 60 / 120 / 30 s | Ne | Da / Da |
+| Revanš | 6 | 1 | 15 / 60 / 15 s | Da | Da / Da |
+
+U trećem terminalu pokreni odgovarajuću komandu, uz stvarni kod sobe:
+
+```sh
+cd ~/Documents/MAFIJA/backend
+python3 scripts/simulate_role_testing.py --room 123456 --config scripts/manual_test_scenarios/custom-detective-short.json
+python3 scripts/simulate_role_testing.py --room 123456 --config scripts/manual_test_scenarios/custom-mafia-long.json
+python3 scripts/simulate_role_testing.py --room 123456 --config scripts/manual_test_scenarios/custom-two-runoffs.json
+python3 scripts/simulate_role_testing.py --room 123456 --config scripts/manual_test_scenarios/custom-rematch.json
+```
+
+Pokreni samo komandu za tekući scenario. Pre prelaska na novu sobu zaustavi
+prethodnu skriptu sa Ctrl+C.
+
+1. **Detektiv.** Istraži `Mafia A`. Mafija napada `Civil A`. Ujutru proveri privatni
+   pozitivan nalaz i javno prikazanog Civila. Diskusija traje svih 60 s i
+   nema skip dugmeta. U glasanju od 15 s izaberi `Mafia A`. Botovi glasaju
+   za istu metu. Rezultat prikazuje ulogu Mafijaša.
+2. **Mafijaš.** Napadni `Civil A`. Jutro prikazuje ime bez uloge. Botovi
+   namerno ne glasaju za kraj diskusije, pa možeš da proveriš dugme i rok
+   od 120 s. U dnevnom glasanju vidi se skip kontrola, a `Civil B` glasa
+   za preskakanje. Proveri rok od 45 s i glasaj pre isteka.
+3. **Dva dodatna kruga.** Izaberi `Civil A` u prvoj noći i u prvom dodatnom
+   krugu. `Mafia B` oba puta glasa za `Civil B`. Početni rok je 60 s, a svaki
+   dodatni krug daje po 30 s. Ako i u drugom dodatnom krugu izabereš
+   `Civil A`, treća nerešena odluka završava noć bez mafijaškog napada.
+4. **Revanš.** Kao Mafijaš napadni `Civil A`. Botovi preskaču diskusiju i
+   glasaju za `Tester`, pa glasaj za preskakanje eliminacije da svi završe
+   glasanje. Posle kraja vrati sobu u lobi. Proveri da su prethodne vrednosti
+   sačuvane. Promeni noć na 45 s i diskusiju na 120 s, sačuvaj i pokreni novu
+   partiju dok ista skripta radi. Botovi koriste iste sesije, a nova partija
+   počinje sa izmenjenim rokom. Automatizovani scenario dodatno proverava
+   novi `gameId`.
+
+Ponovljiva HTTP provera sva četiri preseta koristi isti razvojni backend:
+
+```sh
+cd ~/Documents/MAFIJA/backend
+python3 scripts/verify_role_testing.py --custom
+```
+
+### Rezultati CUSTOM provera u aktivnoj partiji na iPhone-u
+
+Na fizičkom iPhone-u prošla su sva četiri manuelna scenarija.
+
+| Scenario | Rezultat |
+| --- | --- |
+| `custom-detective-short` | Prošli su kratki rokovi, otkrivanje uloga i tok sa oba preskakanja isključena. |
+| `custom-mafia-long` | Prošli su duži rokovi, prikaz rezultata bez uloga i tok sa oba preskakanja uključena. |
+| `custom-two-runoffs` | Prošli su početni rok od 60 s i oba dodatna mafijaška kruga od po 30 s. |
+| `custom-rematch` | Prošli su povratak u lobi sa sačuvanim podešavanjima, njihova izmena i pokretanje nove partije. |
+
+Provere na fizičkom Androidu i sa stvarnom grupom igrača ostaju otvorene.

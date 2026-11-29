@@ -433,6 +433,163 @@ class ExpandedReleaseIntegrationTest {
     }
 
     @Test
+    void customPhaseDeadlinesStartFreshAndRunoffsKeepThirtySeconds() throws Exception {
+        var roles = List.of(MAFIOSO, MAFIOSO, DETECTIVE, MAYOR, CIVILIAN, CIVILIAN, CIVILIAN, CIVILIAN);
+        for (int index = 0; index < 4; index++) {
+            int night = List.of(15, 30, 45, 60).get(index);
+            int discussion = List.of(60, 120, 180, 300).get(index);
+            int voting = List.of(60, 45, 30, 15).get(index);
+            var f = new Game(roles, custom(roles.size(), discussion, night, voting, false, false, false));
+            f.start(null);
+            assertEquals(f.clock.instant().plusSeconds(night), f.night().getDeadline());
+            if (index == 3) {
+                for (int runoff = 1; runoff <= 2; runoff++) {
+                    f.choose(new Choice(0, "MAFIA_KILL", 4), new Choice(1, "MAFIA_KILL", 5));
+                    f.tick();
+                    assertEquals(runoff + 1, f.night().getMafiaVotingRound());
+                    assertEquals(f.clock.instant().plusSeconds(30), f.night().getDeadline());
+                }
+            }
+            f.tick();
+            assertEquals(DAY_RESULTS, f.game().getPhase());
+            assertEquals(f.clock.instant().plusSeconds(15), f.game().getDayState().getDeadline());
+            for (int player = 0; player < roles.size(); player++) f.write("/day/confirm", player, Map.of("round", 1, "gameId", f.game().getGameId()), 200);
+            assertEquals(f.clock.instant().plusSeconds(discussion), f.game().getDayState().getDeadline());
+            var discussionState = f.read("/day", 3);
+            assertFalse(discussionState.path("allowDiscussionSkip").asBoolean());
+            assertFalse(discussionState.path("canVoteToSkipDiscussion").asBoolean());
+            f.write("/day/discussion-skip", 3, f.request("skip", true), 403);
+            assertFalse(day.processDay(f.room));
+            f.tick();
+            assertEquals(f.clock.instant().plusSeconds(voting), f.game().getDayState().getDeadline());
+            assertFalse(f.read("/day", 3).path("allowEliminationSkip").asBoolean());
+            f.write("/day/vote", 3, f.request("skip", true), 403);
+            f.tick();
+            assertEquals("NO_VOTES", f.read("/day/vote-result", 0).path("outcome").asText());
+            assertEquals(f.clock.instant().plusSeconds(10), f.game().getDayState().getDeadline());
+            f.tick();
+            assertEquals(f.clock.instant().plusSeconds(night), f.night().getDeadline());
+        }
+    }
+
+    @Test
+    void customVotesRetainMajorityMayorWeightTieAndEarlyCompletion() throws Exception {
+        var roles = List.of(SILENCER, MAFIOSO, DETECTIVE, MAYOR, CIVILIAN, CIVILIAN, CIVILIAN, CIVILIAN);
+        var enabled = new Game(roles, custom(8, 300, 15, 45, false, true, true));
+        enabled.start(null);
+        enabled.choose(new Choice(0, "SILENCE", 3));
+        enabled.tick();
+        enabled.tick();
+        var deadline = enabled.game().getDayState().getDeadline();
+        for (int voter : List.of(3, 4, 5, 6)) {
+            enabled.write("/day/discussion-skip", voter, enabled.request("skip", true), 200);
+        }
+        var discussion = enabled.read("/day", 3);
+        assertTrue(discussion.path("silenced").asBoolean());
+        assertTrue(discussion.path("allowDiscussionSkip").asBoolean());
+        assertEquals(4, discussion.path("discussionSkipVoteCount").asInt());
+        assertEquals(5, discussion.path("requiredDiscussionSkipVotes").asInt());
+        enabled.write("/day/discussion-skip", 3, enabled.request("skip", false), 200);
+        assertEquals(3, enabled.read("/day", 3).path("discussionSkipVoteCount").asInt());
+        assertEquals(deadline, enabled.game().getDayState().getDeadline());
+        enabled.write("/day/discussion-skip", 3, enabled.request("skip", true), 200);
+        enabled.write("/day/discussion-skip", 7, enabled.request("skip", true), 200);
+        assertEquals(VOTING, enabled.game().getPhase());
+        assertEquals(enabled.clock.instant().plusSeconds(45), enabled.game().getDayState().getDeadline());
+        enabled.vote(3, null);
+        enabled.vote(4, 0);
+        enabled.vote(5, 0);
+        enabled.tick();
+        var tied = enabled.read("/day/vote-result", 0);
+        assertEquals(2, tied.path("skipVotes").asInt());
+        assertEquals("TIE", tied.path("outcome").asText());
+
+        var disabled = new Game(roles, custom(8, 60, 15, 60, false, false, false));
+        disabled.start(null);
+        disabled.tick();
+        disabled.tick();
+        disabled.tick();
+        disabled.vote(3, 0);
+        disabled.vote(4, 1);
+        disabled.vote(5, 1);
+        disabled.tick();
+        var noSkipTie = disabled.read("/day/vote-result", 2);
+        assertEquals("TIE", noSkipTie.path("outcome").asText());
+        assertTrue(noSkipTie.path("eliminatedPlayer").isNull());
+        disabled.tick();
+        disabled.tick();
+        disabled.tick();
+        disabled.tick();
+        for (int actor = 0; actor < roles.size(); actor++) {
+            disabled.vote(actor, actor == 0 ? 1 : 0);
+        }
+        assertEquals(VOTE_RESULTS, disabled.game().getPhase());
+        assertEquals(disabled.clock.instant().plusSeconds(10), disabled.game().getDayState().getDeadline());
+        assertEquals(8, disabled.read("/day/vote-result", 2).path("candidates").get(0).path("votes").asInt());
+    }
+
+    @Test
+    void customRevealUsesEachDeathEventAndKeepsRevivalAndPrivateReportsSeparate() throws Exception {
+        var f = new Game(MIMICS, custom(10, 60, 15, 15, true, true, true));
+        f.start(null);
+        f.choose(new Choice(0, "MIMIC_TARGET", 4), new Choice(4, "INVESTIGATE", 1),
+                new Choice(1, "MAFIA_KILL", 4), new Choice(7, "SHERIFF_ATTACK", 1));
+        f.tick();
+        var morning = f.read("/night/result", 2);
+        var byId = new HashMap<String, String>();
+        morning.path("eliminatedPlayers").forEach(player -> byId.put(player.path("id").asText(), player.path("role").asText()));
+        assertEquals(Map.of(f.id(1).toString(), "MAFIOSO", f.id(4).toString(), "DETECTIVE"), byId);
+        f.assertPublicRoom();
+        f.rejectRead("/night/detective-reports", 2, 403);
+        assertNull(morning.findValue("investigation"));
+        assertNull(morning.findValue("executionerTargetId"));
+        assertFalse(morning.has("revivedPlayers"));
+
+        f.next(null);
+        f.choose(new Choice(3, "REVIVE", 4));
+        f.tick();
+        var revival = f.read("/night/result", 2).path("revivedPlayers").get(0);
+        assertEquals(f.id(4).toString(), revival.path("id").asText());
+        assertFalse(revival.has("role"));
+        f.next(null);
+        f.choose(new Choice(2, "MAFIA_KILL", 4));
+        f.tick();
+        assertEquals("CIVILIAN", f.read("/night/result", 2).path("eliminatedPlayers").get(0).path("role").asText());
+        f.tick();
+        f.tick();
+        f.vote(2, 0);
+        f.tick();
+        var vote = f.read("/day/vote-result", 2);
+        assertEquals("DETECTIVE", vote.path("eliminatedPlayer").path("role").asText());
+        assertFalse(vote.path("candidates").get(0).has("role"));
+    }
+
+    @Test
+    void customRevealOffOmitsRoleAndLeavesExecutionerTargetPrivate() throws Exception {
+        var f = new Game(EXEC, custom(8, 60, 15, 15, false, true, true));
+        f.start(4);
+        f.choose(new Choice(1, "MAFIA_KILL", 6));
+        f.tick();
+        var morning = f.read("/night/result", 1);
+        assertFalse(morning.path("eliminatedPlayers").get(0).has("role"));
+        assertNull(morning.findValue("executionerTargetId"));
+        f.tick();
+        f.tick();
+        f.vote(2, 4);
+        f.tick();
+        var vote = f.read("/day/vote-result", 1);
+        assertFalse(vote.path("eliminatedPlayer").has("role"));
+        assertNull(vote.findValue("executionerTargetId"));
+        assertEquals(f.id(4).toString(), f.read("/my-role", 0).path("executionerTargetId").asText());
+    }
+
+    private RoomSettings custom(int players, int discussion, int night, int voting,
+                                boolean reveal, boolean discussionSkip, boolean eliminationSkip) {
+        return new RoomSettings(players, discussion, GameMode.CUSTOM, new CustomRules(2,
+                CustomRules.defaults().roleStatuses(), night, voting, reveal, discussionSkip, eliminationSkip));
+    }
+
+    @Test
     void standardGameRejectsThreePlayersAndAssignsFourThroughTheNormalStartEndpoint() throws Exception {
         var f = new Game(List.of(MAFIOSO, DETECTIVE, CIVILIAN, CIVILIAN));
         UUID last = f.id(3);
@@ -637,6 +794,14 @@ class ExpandedReleaseIntegrationTest {
         }
 
         Game(List<Role> roles, boolean reverse) {
+            this(roles, reverse, new RoomSettings(roles.size(), 60, GameMode.EXTENDED));
+        }
+
+        Game(List<Role> roles, RoomSettings settings) {
+            this(roles, false, settings);
+        }
+
+        private Game(List<Role> roles, boolean reverse, RoomSettings settings) {
             this.roles = List.copyOf(roles);
             this.reverse = reverse;
             assertTrue(roles.size() >= 4 && roles.size() <= 20);
@@ -647,7 +812,7 @@ class ExpandedReleaseIntegrationTest {
             var special = EnumSet.noneOf(Role.class);
             for (var role : roles) assertTrue(role == MAFIOSO || role == CIVILIAN || special.add(role));
             room = new Room(Integer.toString(CODES.incrementAndGet()),
-                    new RoomSettings(roles.size(), 60, GameMode.EXTENDED), new Player("P0", true), clock);
+                    settings, new Player("P0", true), clock);
             for (int i = 1; i < roles.size(); i++) room.addPlayer(new Player("P" + i, false));
             assertTrue(repository.save(room));
             rooms.add(room);
@@ -666,6 +831,7 @@ class ExpandedReleaseIntegrationTest {
 
         void start(Integer fixedTarget) throws Exception {
             room.startGame(roles, fixedTarget == null ? null : id(fixedTarget));
+            assertEquals(clock.instant().plusSeconds(30), game().getRoleRevealDeadline());
             for (int i = 0; i < roles.size(); i++) {
                 write("/ready", i, Map.of("gameId", game().getGameId()), 200);
                 assertEquals(roles.get(i).name(), read("/session", i).path("privateRole").path("role").asText());

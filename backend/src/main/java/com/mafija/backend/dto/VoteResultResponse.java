@@ -12,7 +12,7 @@ public record VoteResultResponse(
 
         VoteOutcome outcome,
 
-        NightPlayerResponse eliminatedPlayer,
+        EliminatedPlayerResponse eliminatedPlayer,
 
         List<CandidateResult> candidates,
 

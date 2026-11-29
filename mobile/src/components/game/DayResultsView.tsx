@@ -1,3 +1,5 @@
+import { eliminatedPlayerLabel } from '../../services/phasePresentation';
+import { gameTranslations } from '../../i18n/gameTranslations';
 import { useEffect, useState } from 'react';
 
 import {
@@ -258,7 +260,7 @@ export default function DayResultsView({
                     key={player.id}
                     style={styles.playerName}
                   >
-                    {player.nickname}
+                    {eliminatedPlayerLabel(player, role => gameTranslations[language].roles[role].name)}
                   </Text>
                 ))}
 

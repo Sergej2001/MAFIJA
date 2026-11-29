@@ -1,7 +1,14 @@
-import type { CustomRules, GameMode, Room, RoomSettings, RoleStatus, SpecialistRole } from '../types/room';
+import type { CustomPhaseOptions, CustomRules, GameMode, Room, RoomSettings, RoleStatus, SpecialistRole } from '../types/room';
 
 export const gameModes = ['CLASSIC', 'EXTENDED', 'CUSTOM'] as const satisfies readonly GameMode[];
 export const discussionTimes = [60, 120, 180] as const;
+export const customDiscussionTimes = [...discussionTimes, 300] as const;
+export const actionTimes = [15, 30, 45, 60] as const;
+export const phaseFlags = ['revealRoleOnElimination', 'allowDiscussionSkip', 'allowEliminationSkip'] as const;
+export const defaultPhaseOptions = {
+  nightSeconds: 30, votingSeconds: 30, revealRoleOnElimination: false,
+  allowDiscussionSkip: true, allowEliminationSkip: true,
+} as const satisfies CustomPhaseOptions;
 export const roleStatuses = ['OFF', 'RANDOM', 'REQUIRED'] as const satisfies readonly RoleStatus[];
 export const specialistGroups = {
   MAFIA: ['SILENCER', 'HYPNOTIST', 'CLEANER', 'FRAMER', 'INFORMANT'],
@@ -16,6 +23,7 @@ const neutralRoles: readonly SpecialistRole[] = specialistGroups.NEUTRAL;
 export const customErrorCodes = [
   'CUSTOM_RULES_NOT_ALLOWED',
   'CUSTOM_INVALID_RULES',
+  'CUSTOM_INVALID_PHASE_OPTION',
   'CUSTOM_INVALID_ROLE_STATUSES',
   'CUSTOM_TOO_FEW_PLAYERS',
   'CUSTOM_INVALID_MAFIA_COUNT',
@@ -34,14 +42,20 @@ export function isCustomErrorCode(code: unknown): code is CustomErrorCode {
 
 export function defaultCustomRules(): CustomRules {
   return {
+    ...defaultPhaseOptions,
     mafiaCount: 1,
     roleStatuses: Object.fromEntries(specialists.map(role => [role, 'OFF'])) as CustomRules['roleStatuses'],
   };
 }
 
+export function resetRoleConfiguration(rules: CustomRules): CustomRules {
+  const defaults = defaultCustomRules();
+  return { ...rules, mafiaCount: defaults.mafiaCount, roleStatuses: defaults.roleStatuses };
+}
+
 export function roomSettingsDraft(settings: RoomSettings): RoomSettings {
   const rules = settings.customRules ?? defaultCustomRules();
-  return { ...settings, customRules: { ...rules, roleStatuses: { ...rules.roleStatuses } } };
+  return { ...settings, customRules: { ...defaultPhaseOptions, ...rules, roleStatuses: { ...rules.roleStatuses } } };
 }
 
 export function maxMafia(players: number): number {
@@ -63,7 +77,7 @@ function normalizeNeutrals(rules: CustomRules, capacity: number): CustomRules {
   for (const role of neutralRoles) {
     if (capacity < 8 || (required && role !== required)) statuses[role] = 'OFF';
   }
-  return { ...rules, roleStatuses: statuses };
+  return { ...defaultPhaseOptions, ...rules, roleStatuses: statuses };
 }
 
 export function changeRoleStatus(rules: CustomRules, role: SpecialistRole, status: RoleStatus, capacity: number): CustomRules {
@@ -76,7 +90,10 @@ export function changeRoleStatus(rules: CustomRules, role: SpecialistRole, statu
 }
 
 export function editRoomSettings(settings: RoomSettings): RoomSettings {
-  if (settings.gameMode !== 'CUSTOM' || !settings.customRules) return settings;
+  if (settings.gameMode !== 'CUSTOM') {
+    return settings.discussionTime === 300 ? { ...settings, discussionTime: 120 } : settings;
+  }
+  if (!settings.customRules) return settings;
   return { ...settings, customRules: normalizeNeutrals(settings.customRules, settings.maxPlayers) };
 }
 
@@ -122,8 +139,13 @@ export function validateCustomRules(rules: CustomRules, players: number): Custom
 export function validateRoomSettings(settings: RoomSettings, currentPlayers: number): SettingsIssue | undefined {
   if (!Number.isInteger(settings.maxPlayers) || settings.maxPlayers < 4 || settings.maxPlayers > 20) return 'INVALID_CAPACITY';
   if (settings.maxPlayers < currentPlayers) return 'CAPACITY_BELOW_ROSTER';
-  if (!discussionTimes.some(time => time === settings.discussionTime)) return 'INVALID_DISCUSSION_TIME';
+  const times = settings.gameMode === 'CUSTOM' ? customDiscussionTimes : discussionTimes;
+  if (!times.some(time => time === settings.discussionTime)) return 'INVALID_DISCUSSION_TIME';
   if (settings.gameMode === 'CUSTOM') {
+    const rules = { ...defaultPhaseOptions, ...settings.customRules };
+    if (!actionTimes.some(time => time === rules.nightSeconds) ||
+        !actionTimes.some(time => time === rules.votingSeconds) ||
+        phaseFlags.some(flag => typeof rules[flag] !== 'boolean')) return 'CUSTOM_INVALID_PHASE_OPTION';
     return validateCustomRules(settings.customRules ?? defaultCustomRules(), settings.maxPlayers);
   }
 }
@@ -150,4 +172,43 @@ export async function submitRoomSettings(
     if (signal.aborted) return false;
     throw error;
   }
+}
+
+export type CustomSettingsSection = 'roles' | 'timing';
+
+export type CustomSettingsDraft = {
+  section: CustomSettingsSection;
+  settings: RoomSettings;
+};
+
+export function openCustomSettingsSection(settings: RoomSettings, section: CustomSettingsSection): CustomSettingsDraft | null {
+  return settings.gameMode === 'CUSTOM' ? { section, settings: roomSettingsDraft(settings) } : null;
+}
+
+export function confirmCustomSettingsSection(current: RoomSettings, draft: CustomSettingsDraft): RoomSettings {
+  if (current.gameMode !== 'CUSTOM') return current;
+  const saved = current.customRules ?? defaultCustomRules();
+  const edited = draft.settings.customRules ?? defaultCustomRules();
+  if (draft.section === 'roles') {
+    return editRoomSettings({
+      ...current,
+      customRules: { ...saved, mafiaCount: edited.mafiaCount, roleStatuses: { ...edited.roleStatuses } },
+    });
+  }
+  const { nightSeconds, votingSeconds, revealRoleOnElimination, allowDiscussionSkip, allowEliminationSkip } = edited;
+  return {
+    ...current,
+    discussionTime: draft.settings.discussionTime,
+    customRules: { ...saved, nightSeconds, votingSeconds, revealRoleOnElimination, allowDiscussionSkip, allowEliminationSkip },
+  };
+}
+
+export function customSettingsSummary(settings: RoomSettings, rules: CustomRules = settings.customRules ?? defaultCustomRules()) {
+  return {
+    mafia: rules.mafiaCount,
+    required: specialistTeams.reduce((total, team) => total + requiredCount(rules, team), 0),
+    night: rules.nightSeconds,
+    discussion: settings.discussionTime,
+    voting: rules.votingSeconds,
+  };
 }

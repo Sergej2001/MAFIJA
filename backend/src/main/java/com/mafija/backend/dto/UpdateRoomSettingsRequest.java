@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.IntNode;
 
 public record UpdateRoomSettingsRequest(
 
@@ -15,8 +16,7 @@ public record UpdateRoomSettingsRequest(
         @Max(20)
         Integer maxPlayers,
 
-        @NotNull
-        Integer discussionTime,
+        JsonNode discussionTime,
 
         @NotNull
         GameMode gameMode,
@@ -25,6 +25,6 @@ public record UpdateRoomSettingsRequest(
 
 ) {
     public UpdateRoomSettingsRequest(Integer maxPlayers, Integer discussionTime, GameMode gameMode) {
-        this(maxPlayers, discussionTime, gameMode, null);
+        this(maxPlayers, discussionTime == null ? null : IntNode.valueOf(discussionTime), gameMode, null);
     }
 }

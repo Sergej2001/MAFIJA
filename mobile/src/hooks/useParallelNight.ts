@@ -1,3 +1,4 @@
+import { secondsUntilDeadline } from '../services/phasePresentation';
 import {
   useEffect,
   useRef,
@@ -239,24 +240,7 @@ export function useParallelNight(
 
   }, []);
 
-  const remainingSeconds =
-    state?.deadline
-
-      ? Math.max(
-
-          0,
-
-          Math.ceil(
-
-            (
-              Date.parse(state.deadline) -
-
-              (now + clockOffset)
-            ) / 1000
-          )
-        )
-
-      : 0;
+  const remainingSeconds = secondsUntilDeadline(state?.deadline, now, clockOffset);
 
   async function submitChoices(
 

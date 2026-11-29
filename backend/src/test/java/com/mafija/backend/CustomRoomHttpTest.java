@@ -60,6 +60,52 @@ class CustomRoomHttpTest {
     }
 
     @Test
+    void phaseOptionsAcceptOnlySupportedDurationsAndBooleanValues() throws Exception {
+        var defaultResponse = mvc.perform(post("/api/rooms").contentType("application/json")
+                .content("{\"nickname\":\"Host\",\"maxPlayers\":8,\"gameMode\":\"CUSTOM\"}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.room.settings.discussionTime").value(120));
+        created.add(read(defaultResponse).path("room").path("code").asText());
+        var defaults = create("CUSTOM", 8, rules(1, Map.of())).path("room").path("settings").path("customRules");
+        assertEquals(30, defaults.path("nightSeconds").asInt());
+        assertEquals(30, defaults.path("votingSeconds").asInt());
+        assertFalse(defaults.path("revealRoleOnElimination").asBoolean());
+        assertTrue(defaults.path("allowDiscussionSkip").asBoolean());
+        assertTrue(defaults.path("allowEliminationSkip").asBoolean());
+        for (int seconds : List.of(15, 30, 45, 60)) {
+            var rules = new LinkedHashMap<>(rules(1, Map.of()));
+            rules.put("nightSeconds", seconds);
+            rules.put("votingSeconds", seconds);
+            var settings = create("CUSTOM", 8, rules).path("room").path("settings").path("customRules");
+            assertEquals(seconds, settings.path("nightSeconds").asInt());
+            assertEquals(seconds, settings.path("votingSeconds").asInt());
+        }
+        for (var invalid : Map.<String, Object>of("nightSeconds", 20, "votingSeconds", "30",
+                "revealRoleOnElimination", 1, "allowDiscussionSkip", "false", "allowEliminationSkip", 0).entrySet()) {
+            var rules = new LinkedHashMap<>(rules(1, Map.of()));
+            rules.put(invalid.getKey(), invalid.getValue());
+            badCreate("CUSTOM", 8, rules, "CUSTOM_INVALID_PHASE_OPTION");
+        }
+        for (Object invalid : List.of(120.5, "120", true)) {
+            createRequest("CUSTOM", 8, null, invalid).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("CUSTOM_INVALID_PHASE_OPTION"))
+                    .andExpect(jsonPath("$.field").value("discussionTime"));
+        }
+        for (String mode : List.of("CUSTOM", "CLASSIC", "EXTENDED")) {
+            for (int seconds : List.of(60, 120, 180, 300, 240)) {
+                int expected = seconds == 240 || (seconds == 300 && !mode.equals("CUSTOM")) ? 400 : 201;
+                var response = createRequest(mode, 8, null, seconds).andExpect(status().is(expected));
+                if (expected == 201) {
+                    var room = read(response).path("room");
+                    created.add(room.path("code").asText());
+                    assertEquals(seconds, room.path("settings").path("discussionTime").asInt());
+                } else if (mode.equals("CUSTOM")) {
+                    response.andExpect(jsonPath("$.code").value("CUSTOM_INVALID_PHASE_OPTION"));
+                }
+            }
+        }
+    }
+
+    @Test
     void invalidSaveReturnsStableCustomCodes() throws Exception {
         var withBasicRole = statuses(Map.of());
         withBasicRole.put("MAFIOSO", "OFF");
@@ -68,7 +114,7 @@ class CustomRoomHttpTest {
         badCreate("CUSTOM", 12, rules(2, Map.of("DOCTOR", "UNKNOWN")), "CUSTOM_INVALID_ROLE_STATUSES");
         badCreate("CUSTOM", 12, Map.of("mafiaCount", 1.5, "roleStatuses", statuses(Map.of())),
                 "CUSTOM_INVALID_MAFIA_COUNT");
-        badCreate("CUSTOM", 12, Map.of("mafiaCount", 1, "roleStatuses", statuses(Map.of()), "nightSeconds", 60),
+        badCreate("CUSTOM", 12, Map.of("mafiaCount", 1, "roleStatuses", statuses(Map.of()), "unknown", 60),
                 "CUSTOM_INVALID_RULES");
         badCreate("CUSTOM", 8, rules(4, Map.of()), "CUSTOM_INVALID_MAFIA_COUNT");
         badCreate("CUSTOM", 4, rules(1, Map.of("DOCTOR", "REQUIRED", "DETECTIVE", "REQUIRED",
@@ -122,8 +168,13 @@ class CustomRoomHttpTest {
 
     @Test
     void publicSettingsRemainVisibleAndRematchKeepsPrivateDrawAndSeparateGameIds() throws Exception {
-        var config = rules(2, Map.of("EXECUTIONER", "REQUIRED", "MAYOR", "RANDOM",
-                "DETECTIVE", "RANDOM", "DOCTOR", "RANDOM"));
+        var config = new LinkedHashMap<>(rules(2, Map.of("EXECUTIONER", "REQUIRED", "MAYOR", "RANDOM",
+                "DETECTIVE", "RANDOM", "DOCTOR", "RANDOM")));
+        config.put("nightSeconds", 60);
+        config.put("votingSeconds", 15);
+        config.put("revealRoleOnElimination", true);
+        config.put("allowDiscussionSkip", false);
+        config.put("allowEliminationSkip", false);
         var host = create("CUSTOM", 10, config);
         String url = url(host);
         String token = host.path("sessionToken").asText();
@@ -179,6 +230,10 @@ class CustomRoomHttpTest {
         assertNotEquals(oldGame.getGameId(), newGame.getGameId());
         assertEquals(2, oldGame.getSettings().customRules().mafiaCount());
         assertEquals(1, newGame.getSettings().customRules().mafiaCount());
+        assertEquals(60, oldGame.getCustomRules().nightSeconds());
+        assertTrue(oldGame.isEliminationSkipDisabled());
+        assertEquals(30, newGame.getCustomRules().nightSeconds());
+        assertFalse(newGame.isEliminationSkipDisabled());
         mvc.perform(post(url + "/game/ready").header("X-Session-Token", token).contentType("application/json")
                         .content(json.writeValueAsString(Map.of("gameId", oldGame.getGameId()))))
                 .andExpect(status().isConflict());
@@ -196,8 +251,13 @@ class CustomRoomHttpTest {
     }
 
     private ResultActions createRequest(String mode, int capacity, Map<String, Object> rules) throws Exception {
+        return createRequest(mode, capacity, rules, 60);
+    }
+
+    private ResultActions createRequest(String mode, int capacity, Map<String, Object> rules, Object discussion)
+            throws Exception {
         var request = new LinkedHashMap<String, Object>(Map.of("gameMode", mode, "maxPlayers", capacity,
-                "discussionTime", 60, "nickname", "Host"));
+                "discussionTime", discussion, "nickname", "Host"));
         if (rules != null) request.put("customRules", rules);
         return mvc.perform(post("/api/rooms").contentType("application/json").content(json.writeValueAsString(request)));
     }

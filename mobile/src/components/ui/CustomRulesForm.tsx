@@ -5,7 +5,7 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import { customRoomTranslations } from '../../i18n/customRoomTranslations';
 import { gameTranslations } from '../../i18n/gameTranslations';
 import {
-  changeRoleStatus, defaultCustomRules, maxMafia, neutralControlDisabled, requiredCount, roleStatuses,
+  changeRoleStatus, resetRoleConfiguration, maxMafia, neutralControlDisabled, requiredCount, roleStatuses,
   specialistGroups, specialistTeams, teamCapacity,
 } from '../../services/roomSettings';
 import type { SpecialistTeam } from '../../services/roomSettings';
@@ -106,7 +106,7 @@ export function CustomRulesForm({ rules, capacity, disabled = false, onChange }:
         );
       })}
       {onChange && (
-        <AppButton title={t.defaults} variant="text" disabled={disabled} onPress={() => onChange(defaultCustomRules())} />
+        <AppButton title={t.defaults} variant="text" disabled={disabled} onPress={() => onChange(resetRoleConfiguration(rules))} />
       )}
     </View>
   );

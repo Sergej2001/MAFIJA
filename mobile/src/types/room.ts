@@ -4,7 +4,15 @@ export type GameMode = 'CLASSIC' | 'EXTENDED' | 'CUSTOM';
 export type SpecialistRole = Exclude<Role, 'MAFIOSO' | 'CIVILIAN'>;
 export type RoleStatus = 'OFF' | 'RANDOM' | 'REQUIRED';
 
-export interface CustomRules {
+export interface CustomPhaseOptions {
+  nightSeconds: number;
+  votingSeconds: number;
+  revealRoleOnElimination: boolean;
+  allowDiscussionSkip: boolean;
+  allowEliminationSkip: boolean;
+}
+
+export interface CustomRules extends CustomPhaseOptions {
   mafiaCount: number;
   roleStatuses: Record<SpecialistRole, RoleStatus>;
 }

@@ -191,12 +191,7 @@ public class Room {
             );
         }
 
-        int discussionTime =
-                newSettings.discussionTime();
-
-        if (discussionTime != 60
-                && discussionTime != 120
-                && discussionTime != 180) {
+        if (!RoomSettings.validDiscussionTime(newSettings.gameMode(), newSettings.discussionTime())) {
 
             throw new IllegalArgumentException(
                     "Invalid discussion time"

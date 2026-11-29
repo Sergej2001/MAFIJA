@@ -103,7 +103,49 @@ def validate_plan(plan):
         for bot, target in votes.items()
     ):
         raise ValueError("First-day votes must name a bot and a different player, or null to skip.")
+    if type(plan.get("autoDiscussionSkip", True)) is not bool:
+        raise ValueError("autoDiscussionSkip must be a boolean.")
+    preset = plan.get("customSettings")
+    if preset is not None:
+        custom_room_settings(roles, preset)
+    runoffs = plan.get("firstNightRunoff", {})
+    non_mafia = {name for name, role in zip(names, roles) if role not in MAFIA}
+    if not isinstance(runoffs, dict) or any(
+        voting_round not in {"2", "3"} or not isinstance(ballots, dict) or any(
+            bot_roles.get(bot) not in MAFIA or not isinstance(target, str) or target not in non_mafia
+            for bot, target in ballots.items())
+        for voting_round, ballots in runoffs.items()
+    ):
+        raise ValueError("First-night runoffs must map round 2 or 3 to bot mafia ballots.")
     return {**plan, "firstNight": overrides, "firstDayVotes": votes, "seed": seed}
+
+
+def custom_room_settings(roles, preset):
+    timers = {"discussionTime": {60, 120, 180, 300}, "nightSeconds": {15, 30, 45, 60},
+              "votingSeconds": {15, 30, 45, 60}}
+    flags = {"revealRoleOnElimination", "allowDiscussionSkip", "allowEliminationSkip"}
+    if (not isinstance(preset, dict) or set(preset) != set(timers) | flags
+            or any(type(preset[field]) is not int or preset[field] not in allowed for field, allowed in timers.items())
+            or any(type(preset[field]) is not bool for field in flags)):
+        raise ValueError("Specify valid CUSTOM timers and all three rule flags.")
+    return {
+        "gameMode": "CUSTOM", "discussionTime": preset["discussionTime"],
+        "customRules": {
+            **{field: preset[field] for field in (set(timers) | flags) - {"discussionTime"}},
+            "mafiaCount": sum(role in MAFIA for role in roles),
+            "roleStatuses": {role: "REQUIRED" if role in roles else "OFF"
+                             for role in ACTIONS if role not in {"MAFIOSO", "CIVILIAN"}},
+        },
+    }
+
+
+def scenario_room_settings(plan):
+    preset = plan.get("customSettings")
+    if preset is None:
+        return {"gameMode": "EXTENDED", "discussionTime": 60}
+    roles = [player["role"] for player in [plan["human"], *plan["bots"]]]
+    return custom_room_settings(roles, preset)
+
 
 
 def ranked_targets(targets, seed, *scope):
@@ -118,6 +160,10 @@ def night_targets(action, nickname, plan, round_number, voting_round):
     available = action["availableTargets"]
     schedule = plan["firstNight"] if round_number == 1 else plan.get("laterNight", {}).get(str(round_number), {})
     explicit = schedule.get(nickname, {})
+    if round_number == 1 and action_type == "MAFIA_KILL" and voting_round > 1:
+        runoff = plan.get("firstNightRunoff", {}).get(str(voting_round), {})
+        if nickname in runoff:
+            return [target["id"] for target in available if target["nickname"] == runoff[nickname]]
     if voting_round == 1 and action_type in explicit:
         by_name = {target["nickname"]: target["id"] for target in available}
         names = explicit[action_type]
@@ -143,6 +189,10 @@ def prepare_room(room, plan, store):
     if state is None:
         if room["status"] != "WAITING" or len(current) != 1:
             raise RuntimeError("Use a new WAITING room with only the host, or the original saved bot sessions.")
+        if "customSettings" in plan and any(
+            room["settings"].get(key) != value for key, value in scenario_room_settings(plan).items()
+        ):
+            raise RuntimeError("Set the CUSTOM timers, options and required roles from the scenario before joining bots.")
         state = {"roomId": room["id"], "count": len(expected), "bots": [], "pending": None, "plan": plan}
     if state["roomId"] != room["id"] or validate_plan(state.get("plan", {})) != plan:
         raise RuntimeError("Use the same scenario for this room, or create a new room.")
@@ -215,6 +265,8 @@ def play_day(game, living_bots, plan):
         "VOTING": ("vote", "canVote"),
     }
     command, permission = commands[game["phase"]]
+    if command == "discussion-skip" and not plan.get("autoDiscussionSkip", True):
+        return
     for bot in living_bots:
         state = api.get_day(bot)
         if (state["gameId"], state["round"], state["phase"]) != (game["gameId"], game["round"], game["phase"]):
@@ -233,6 +285,8 @@ def play_day(game, living_bots, plan):
             if (game["round"] == 1 or plan.get("repeatDayVotes", False)) and bot["nickname"] in plan["firstDayVotes"]:
                 target = plan["firstDayVotes"][bot["nickname"]]
                 choices = [player for player in choices if player["nickname"] == target]
+            if not choices and state.get("allowEliminationSkip") is False:
+                continue
             data.update(skip=not choices, targetId=choices[0]["id"] if choices else None)
         status, _ = api.request(f"/{api.code}/game/day/{command}", method="POST",
                                 token=bot["token"], data=data, expected=(200, 409))

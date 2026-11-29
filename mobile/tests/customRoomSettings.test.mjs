@@ -161,7 +161,7 @@ test('checks mafia limits, required partner and team capacities without requirin
   settings.customRules.roleStatuses.INFORMANT = 'REQUIRED';
   assert.equal(validateRoomSettings(settings, 0), 'CUSTOM_REQUIRED_ROLES_EXCEED_CAPACITY');
   assert.equal(validateRoomSettings({ ...settings, maxPlayers: 21 }, 0), 'INVALID_CAPACITY');
-  assert.equal(validateRoomSettings({ ...settings, discussionTime: 300 }, 0), 'INVALID_DISCUSSION_TIME');
+  assert.equal(validateRoomSettings({ ...settings, gameMode: 'EXTENDED', discussionTime: 300 }, 0), 'INVALID_DISCUSSION_TIME');
 });
 
 test('reports projected town seats with required, optional and infeasible neutral branches', () => {

@@ -5,10 +5,14 @@ export interface NightPlayer {
   nickname: string;
 }
 
+export interface EliminatedPlayer extends NightPlayer {
+  role?: Role;
+}
+
 export interface NightResult {
   gameId: string;
   round: number;
-  eliminatedPlayers: NightPlayer[];
+  eliminatedPlayers: EliminatedPlayer[];
   revivedPlayers?: NightPlayer[];
   silencedPlayer: NightPlayer | null;
 }

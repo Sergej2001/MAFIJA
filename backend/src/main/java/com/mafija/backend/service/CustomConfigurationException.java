@@ -7,6 +7,7 @@ public final class CustomConfigurationException extends RuntimeException {
     public enum Code {
         CUSTOM_RULES_NOT_ALLOWED,
         CUSTOM_INVALID_RULES,
+        CUSTOM_INVALID_PHASE_OPTION,
         CUSTOM_INVALID_ROLE_STATUSES,
         CUSTOM_TOO_FEW_PLAYERS,
         CUSTOM_INVALID_MAFIA_COUNT,

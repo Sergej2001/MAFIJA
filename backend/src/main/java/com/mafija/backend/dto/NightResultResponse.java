@@ -10,7 +10,7 @@ public record NightResultResponse(
         UUID gameId,
         int round,
 
-        List<NightPlayerResponse> eliminatedPlayers,
+        List<EliminatedPlayerResponse> eliminatedPlayers,
 
         NightPlayerResponse silencedPlayer,
 

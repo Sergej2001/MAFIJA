@@ -120,7 +120,6 @@ public class GameRematchService {
 
             if (request == null
                     || request.maxPlayers() == null
-                    || request.discussionTime() == null
                     || request.gameMode() == null) {
 
                 throw new ResponseStatusException(
@@ -131,10 +130,11 @@ public class GameRematchService {
                 );
             }
 
+            int discussionTime = RoomCustomSettings.discussionTime(request.gameMode(), request.discussionTime());
             try {
                 RoomSettings settings = new RoomSettings(
                         request.maxPlayers(),
-                        request.discussionTime(),
+                        discussionTime,
                         request.gameMode(),
                         RoomCustomSettings.validate(request.gameMode(), request.maxPlayers(), request.customRules())
                 );

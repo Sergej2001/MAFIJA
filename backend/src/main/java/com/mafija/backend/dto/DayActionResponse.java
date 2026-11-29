@@ -60,7 +60,13 @@ public record DayActionResponse(
         Boolean shieldSpentTonight,
 
         @JsonInclude(JsonInclude.Include.NON_NULL)
-        Boolean executionerBecameJester
+        Boolean executionerBecameJester,
+
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        Boolean allowDiscussionSkip,
+
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        Boolean allowEliminationSkip
 
 ) {
 }

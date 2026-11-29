@@ -1,3 +1,4 @@
+import { canShowSkip, phaseSeconds } from '../../services/phasePresentation';
 import { useState } from 'react';
 
 import {
@@ -54,8 +55,10 @@ export default function VotingView({
   const [selection, setSelection] =
     useState<Selection>(null);
 
+  const showSkip = canShowSkip(state, 'elimination');
+
   const isValidSelection =
-    selection?.type === 'SKIP' ||
+    (showSkip && selection?.type === 'SKIP') ||
     (
       selection?.type === 'PLAYER' &&
       state?.availableTargets.some(
@@ -140,7 +143,7 @@ export default function VotingView({
                 ? remainingSeconds
                 : 0
             }
-            totalSeconds={30}
+            totalSeconds={phaseSeconds(session?.room, gameId, 'VOTING')}
           />
 
           {!state.alive ? (
@@ -232,37 +235,39 @@ export default function VotingView({
                 );
               })}
 
-              <Pressable
-                disabled={submitting}
-                onPress={() => {
-                  setSelection({ type: 'SKIP' });
-                }}
-                style={[
-                  styles.playerCard,
-                  selection?.type === 'SKIP' &&
-                    styles.selected,
-                ]}
-              >
-                <Text style={styles.skipIcon}>
-                  ⏭️
-                </Text>
-
-                <Text style={styles.playerName}>
-                  {d.skip}
-                </Text>
-
-                <Text
+              {showSkip && (
+                <Pressable
+                  disabled={submitting}
+                  onPress={() => {
+                    setSelection({ type: 'SKIP' });
+                  }}
                   style={[
-                    styles.check,
+                    styles.playerCard,
                     selection?.type === 'SKIP' &&
-                      styles.selectedCheck,
+                      styles.selected,
                   ]}
                 >
-                  {selection?.type === 'SKIP'
-                    ? '✓'
-                    : '○'}
-                </Text>
-              </Pressable>
+                  <Text style={styles.skipIcon}>
+                    ⏭️
+                  </Text>
+
+                  <Text style={styles.playerName}>
+                    {d.skip}
+                  </Text>
+
+                  <Text
+                    style={[
+                      styles.check,
+                      selection?.type === 'SKIP' &&
+                        styles.selectedCheck,
+                    ]}
+                  >
+                    {selection?.type === 'SKIP'
+                      ? '✓'
+                      : '○'}
+                  </Text>
+                </Pressable>
+              )}
 
               <AppButton
                 title={

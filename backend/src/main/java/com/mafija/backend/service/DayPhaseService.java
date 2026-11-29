@@ -87,6 +87,9 @@ public class DayPhaseService {
             requireRound(game, round);
             requirePhase(game, GamePhase.DISCUSSION);
             requireAlivePlayer(room, actor);
+            if (game.isDiscussionSkipDisabled()) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Discussion skip is disabled");
+            }
 
             DayState day = game.getDayState();
 
@@ -143,6 +146,10 @@ public class DayPhaseService {
                         HttpStatus.BAD_REQUEST,
                         "Vote is required"
                 );
+            }
+
+            if (vote.skip() && game.isEliminationSkipDisabled()) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Elimination skip is disabled");
             }
 
             if (!vote.skip()) {
@@ -277,7 +284,7 @@ public class DayPhaseService {
         }
 
         game.startDiscussion(
-                room.getSettings().discussionTime()
+                (game.getSettings() == null ? room.getSettings() : game.getSettings()).discussionTime()
         );
     }
 

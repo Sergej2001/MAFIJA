@@ -1,3 +1,4 @@
+import { phaseSeconds } from '../../services/phasePresentation';
 import { useState } from 'react';
 
 import {
@@ -528,6 +529,7 @@ export default function NightActionView({
   round,
 }: Props) {
 
+  const { session } = useRoom();
   const { language, t } = useLanguage();
 
   const n =
@@ -622,7 +624,7 @@ export default function NightActionView({
                 : remainingSeconds
             }
 
-            totalSeconds={30}
+            totalSeconds={phaseSeconds(session?.room, gameId, 'NIGHT', state.mafiaVotingRound > 1)}
           />
 
           {state.mafiaVotingRound > 1 && (

@@ -6,7 +6,9 @@ import com.mafija.backend.dto.DetectiveReportsResponse;
 import com.mafija.backend.dto.JournalistReportsResponse;
 import com.mafija.backend.dto.NightPlayerResponse;
 import com.mafija.backend.dto.NightResultResponse;
+import com.mafija.backend.dto.EliminatedPlayerResponse;
 import com.mafija.backend.model.GameState;
+import com.mafija.backend.model.GamePhase;
 import com.mafija.backend.model.InvestigationResult;
 import com.mafija.backend.model.NightResult;
 import com.mafija.backend.model.Player;
@@ -58,7 +60,7 @@ public class NightGameService {
                 );
             }
 
-            List<NightPlayerResponse> eliminated =
+            List<EliminatedPlayerResponse> eliminated =
                     room.getPlayers()
                             .stream()
                             .filter(player ->
@@ -67,7 +69,7 @@ public class NightGameService {
                                                 player.getId()
                                             )
                             )
-                            .map(this::toPlayerResponse)
+                            .map(player -> EliminatedPlayerResponse.from(player, game, result.round(), GamePhase.NIGHT))
                             .toList();
 
             Player silenced = findPlayer(

@@ -178,7 +178,7 @@ class Simulation:
             require(state["phase"] != "GAME_OVER", f"unexpected game over while waiting for {phases}")
             time.sleep(min(0.25, self.remaining()))
 
-    def create_room(self):
+    def create_room(self, custom_rules=None, discussion_time=60):
         def accept(reply, nickname):
             self.players.append(Player(reply["playerId"], nickname, reply["sessionToken"]))
 
@@ -186,8 +186,9 @@ class Simulation:
         created = self.request("/rooms", data={
             "nickname": nickname,
             "maxPlayers": self.scenario.players,
-            "discussionTime": 60,
+            "discussionTime": discussion_time,
             "gameMode": self.scenario.mode,
+            **({"customRules": custom_rules} if custom_rules is not None else {}),
         }, expected=201)
         self.code = created["room"]["code"]
         accept(created, nickname)
@@ -197,7 +198,7 @@ class Simulation:
         self.request(f"/rooms/{self.code}/game/session", expected=401)
         public_room = self.request(f"/rooms/{self.code}")
         require("gameId" in public_room and public_room["gameId"] is None, "new room has a game")
-        check_public_room(public_room)
+        check_public_room(public_room, custom_rules)
 
     def alive(self, observer=None):
         entries = self.snapshot(observer or self.players[0])["room"]["players"]
@@ -606,6 +607,8 @@ def verify_custom(url, seed, timeout):
     statuses = dict.fromkeys(ROLE_ACTIONS.keys() - BASIC_ROLES, "OFF")
     statuses.update(FRAMER="REQUIRED", INFORMANT="REQUIRED")
     rules = {"mafiaCount": 2, "roleStatuses": statuses}
+    expected_rules = {**rules, "nightSeconds": 30, "votingSeconds": 30,
+                      "revealRoleOnElimination": False, "allowDiscussionSkip": True, "allowEliminationSkip": True}
     created = simulation.request("/rooms", data={
         "nickname": "Host",
         "maxPlayers": 12,
@@ -613,7 +616,7 @@ def verify_custom(url, seed, timeout):
         "gameMode": "CUSTOM",
         "customRules": rules,
     }, expected=201)
-    check_public_room(created["room"], rules)
+    check_public_room(created["room"], expected_rules)
     simulation.code = created["room"]["code"]
     path = f"/rooms/{simulation.code}"
     host = Player(created["playerId"], "Host", created["sessionToken"])
@@ -628,14 +631,14 @@ def verify_custom(url, seed, timeout):
         join(index)
     simulation.game_call("/start", data={}, expected=409)
     waiting = simulation.request(path)
-    check_public_room(waiting, rules)
+    check_public_room(waiting, expected_rules)
     require(waiting["status"] == "WAITING" and waiting["gameId"] is None, "rejected start changed room")
     join(4)
 
     def start(previous_id=None):
         room = simulation.game_call("/start", data={})
-        check_public_room(room, rules)
-        check_public_room(simulation.request(path), rules)
+        check_public_room(room, expected_rules)
+        check_public_room(simulation.request(path), expected_rules)
         game_id = room["gameId"]
         require(game_id and game_id != previous_id, "start returned an old or missing game ID")
         public_game = simulation.game_call(player=simulation.players[1])
@@ -674,12 +677,81 @@ def verify_custom(url, seed, timeout):
         time.sleep(min(0.25, simulation.remaining()))
 
     reset = simulation.game_call("/reset", data={"gameId": simulation.game_id})
-    check_public_room(reset, rules)
+    check_public_room(reset, expected_rules)
     require(reset["status"] == "WAITING" and reset["gameId"] is None
             and all(player["alive"] for player in reset["players"]), "rematch left stale state")
     start(simulation.game_id)
     simulation.game_call("/ready", host, {"gameId": simulation.game_id}, expected=409)
     simulation.log("PASS create, rejected start, roster correction, private roles and rematch")
+
+
+
+def verify_custom_phases(url, seed, timeout, enabled):
+    simulation = Simulation(url, Scenario(6, "CUSTOM"), seed, timeout)
+    statuses = dict.fromkeys(ROLE_ACTIONS.keys() - BASIC_ROLES, "OFF")
+    statuses["FRAMER"] = "REQUIRED"
+    rules = {"mafiaCount": 1, "roleStatuses": statuses, "nightSeconds": 15, "votingSeconds": 15,
+             "revealRoleOnElimination": enabled, "allowDiscussionSkip": enabled, "allowEliminationSkip": enabled}
+    simulation.create_room(rules)
+    room = simulation.game_call("/start", data={})
+    check_public_room(room, rules)
+    simulation.game_id = room["gameId"]
+    simulation.round = 1
+    cards = {player: simulation.game_call("/my-role", player) for player in simulation.players}
+    mafia = next(player for player, card in cards.items() if card["role"] == "FRAMER")
+    victim = next(player for player in cards if player != mafia)
+
+    for player in simulation.players:
+        simulation.game_call("/ready", player, {"gameId": simulation.game_id})
+    night = simulation.game_call("/night", mafia)
+    require(13 <= seconds_left(night) <= 15, "incorrect CUSTOM night window")
+    simulation.action("/night/action", mafia, actionType="MAFIA_KILL", targetId=victim.id, mafiaVotingRound=1)
+    simulation.wait({"DAY_RESULTS"})
+    morning = simulation.game_call("/night/result")
+    require(len(morning["eliminatedPlayers"]) == 1, "expected one night elimination")
+    eliminated = morning["eliminatedPlayers"][0]
+    require(eliminated["id"] == victim.id, "unexpected night elimination")
+    require((eliminated.get("role") == "CIVILIAN") if enabled else "role" not in eliminated,
+            "night reveal did not respect the option")
+    check_public_room(simulation.request(f"/rooms/{simulation.code}"), rules)
+
+    alive = [player for player in simulation.players if player != victim]
+    for player in alive:
+        simulation.action("/day/confirm", player)
+    discussion = simulation.game_call("/day", mafia)
+    require(58 <= seconds_left(discussion) <= 60 and discussion["allowDiscussionSkip"] == enabled,
+            "incorrect CUSTOM discussion window or option")
+    if enabled:
+        for player in alive[:len(alive) // 2 + 1]:
+            simulation.action("/day/discussion-skip", player, skip=True)
+    else:
+        simulation.action("/day/discussion-skip", mafia, expected=403, skip=True)
+        voting_phase = simulation.wait({"VOTING"})
+        require(instant(voting_phase["serverTime"]) >= instant(discussion["deadline"]),
+                "disabled discussion skip shortened the phase")
+
+    voting = simulation.game_call("/day", mafia)
+    require(13 <= seconds_left(voting) <= 15 and voting["allowEliminationSkip"] == enabled,
+            "incorrect CUSTOM voting window or option")
+    if enabled:
+        simulation.action("/day/vote", mafia, skip=True, targetId=None)
+    else:
+        simulation.action("/day/vote", mafia, expected=403, skip=True, targetId=None)
+        target = next(player for player in alive if player != mafia)
+        simulation.action("/day/vote", mafia, skip=False, targetId=target.id)
+    for player in alive:
+        if player != mafia:
+            simulation.action("/day/vote", player, skip=False, targetId=mafia.id)
+    results = simulation.game_call("/day", mafia)
+    require(results["phase"] == "VOTE_RESULTS" and 8 <= seconds_left(results) <= 10,
+            "all ballots should trigger the full results window")
+    result = simulation.game_call("/day/vote-result")
+    eliminated = result["eliminatedPlayer"]
+    require(eliminated["id"] == mafia.id and result["outcome"] == "ELIMINATED", "unexpected day elimination")
+    require((eliminated.get("role") == "FRAMER") if enabled else "role" not in eliminated,
+            "day reveal did not respect the option")
+    require(all("role" not in candidate for candidate in result["candidates"]), "candidate role leaked")
+    simulation.log(f"PASS phase options {'on' if enabled else 'off'}")
 
 
 
@@ -689,6 +761,7 @@ def main():
     run_mode = parser.add_mutually_exclusive_group()
     run_mode.add_argument("--suite", action="store_true", help="Run the 8-scenario integration matrix")
     run_mode.add_argument("--custom", action="store_true", help="Run the CUSTOM start and rematch scenario")
+    run_mode.add_argument("--custom-phases", action="store_true", help="Verify CUSTOM phase durations and options")
     parser.add_argument("--players", type=int, choices=range(4, 21), default=8)
     parser.add_argument("--mode", choices=("CLASSIC", "EXTENDED"), default="EXTENDED")
     parser.add_argument("--games", type=int, help="Games per room, including rematches")
@@ -703,6 +776,17 @@ def main():
             verify_custom(args.base_url, args.seed, args.timeout)
         except (AssertionError, KeyError, ValueError) as error:
             print(f"FAIL CUSTOM: {error}", flush=True)
+            return 1
+        return 0
+    if args.custom_phases:
+        try:
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                jobs = [executor.submit(verify_custom_phases, args.base_url, args.seed, args.timeout, enabled)
+                        for enabled in (True, False)]
+                for job in jobs:
+                    job.result()
+        except (AssertionError, KeyError, ValueError) as error:
+            print(f"FAIL CUSTOM phases: {error}", flush=True)
             return 1
         return 0
     if args.suite:

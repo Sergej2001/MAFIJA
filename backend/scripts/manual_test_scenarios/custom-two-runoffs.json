@@ -1,0 +1,55 @@
+{
+  "human": {
+    "nickname": "Tester",
+    "role": "MAFIOSO"
+  },
+  "bots": [
+    {
+      "nickname": "Mafia B",
+      "role": "MAFIOSO"
+    },
+    {
+      "nickname": "Civil A",
+      "role": "CIVILIAN"
+    },
+    {
+      "nickname": "Civil B",
+      "role": "CIVILIAN"
+    },
+    {
+      "nickname": "Civil C",
+      "role": "CIVILIAN"
+    },
+    {
+      "nickname": "Civil D",
+      "role": "CIVILIAN"
+    },
+    {
+      "nickname": "Civil E",
+      "role": "CIVILIAN"
+    }
+  ],
+  "customSettings": {
+    "discussionTime": 120,
+    "nightSeconds": 60,
+    "votingSeconds": 30,
+    "revealRoleOnElimination": false,
+    "allowDiscussionSkip": true,
+    "allowEliminationSkip": true
+  },
+  "firstNight": {
+    "Mafia B": {
+      "MAFIA_KILL": [
+        "Civil B"
+      ]
+    }
+  },
+  "firstNightRunoff": {
+    "2": {
+      "Mafia B": "Civil B"
+    },
+    "3": {
+      "Mafia B": "Civil B"
+    }
+  }
+}

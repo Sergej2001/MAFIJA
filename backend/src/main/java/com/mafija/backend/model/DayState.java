@@ -34,6 +34,8 @@ public class DayState {
     private final Map<UUID, DayVote> votes =
             new HashMap<>();
 
+    private final int votingSeconds;
+
     private VoteResult voteResult;
 
     public DayState(int round) {
@@ -42,6 +44,11 @@ public class DayState {
     }
 
     public DayState(int round, Clock clock) {
+        this(round, clock, VOTING_DURATION_SECONDS);
+    }
+
+    DayState(int round, Clock clock, int votingSeconds) {
+        this.votingSeconds = votingSeconds;
 
         if (round < 1) {
 
@@ -222,10 +229,7 @@ public class DayState {
 
         votes.clear();
 
-        deadline = clock.instant()
-                .plusSeconds(
-                        VOTING_DURATION_SECONDS
-                );
+        deadline = clock.instant().plusSeconds(votingSeconds);
     }
 
     public synchronized void submitVote(

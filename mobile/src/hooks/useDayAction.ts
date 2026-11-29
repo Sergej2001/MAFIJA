@@ -1,3 +1,4 @@
+import { secondsUntilDeadline } from '../services/phasePresentation';
 import {
   useEffect,
   useRef,
@@ -183,20 +184,7 @@ export function useDayAction(
 
   }, []);
 
-  const remainingSeconds =
-    state?.deadline
-
-      ? Math.max(
-          0,
-          Math.ceil(
-            (
-              Date.parse(state.deadline) -
-              (now + clockOffset)
-            ) / 1000
-          )
-        )
-
-      : 0;
+  const remainingSeconds = secondsUntilDeadline(state?.deadline, now, clockOffset);
 
   async function performAction(
     action: () => Promise<DayActionState>
@@ -348,6 +336,8 @@ export function useDayAction(
 
     const skip =
       targetId === null;
+
+    if (skip && state.allowEliminationSkip === false) return;
 
     if (!skip) {
 

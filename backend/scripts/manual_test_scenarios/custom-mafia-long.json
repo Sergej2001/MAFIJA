@@ -1,0 +1,40 @@
+{
+  "human": {
+    "nickname": "Tester",
+    "role": "MAFIOSO"
+  },
+  "bots": [
+    {
+      "nickname": "Civil A",
+      "role": "CIVILIAN"
+    },
+    {
+      "nickname": "Civil B",
+      "role": "CIVILIAN"
+    },
+    {
+      "nickname": "Civil C",
+      "role": "CIVILIAN"
+    },
+    {
+      "nickname": "Civil D",
+      "role": "CIVILIAN"
+    },
+    {
+      "nickname": "Civil E",
+      "role": "CIVILIAN"
+    }
+  ],
+  "customSettings": {
+    "discussionTime": 120,
+    "nightSeconds": 60,
+    "votingSeconds": 45,
+    "revealRoleOnElimination": false,
+    "allowDiscussionSkip": true,
+    "allowEliminationSkip": true
+  },
+  "firstDayVotes": {
+    "Civil B": null
+  },
+  "autoDiscussionSkip": false
+}

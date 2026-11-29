@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Colors } from '../constants/colors';
 import { AppButton } from '../components/ui/AppButton';
+import { CustomPhaseForm } from '../components/ui/CustomPhaseForm';
 import { CustomRulesForm } from '../components/ui/CustomRulesForm';
 import { LobbySettingsEditor } from '../components/ui/LobbySettingsEditor';
 import { useRoom } from '../stores/RoomContext';
@@ -338,13 +339,16 @@ function WaitingLobby({ session }: { session: RoomSession }) {
             {t.createRoom[modeLabelKeys[room.settings.gameMode]]}
           </Text>
 
-          <Text style={styles.description}>
-            {t.lobby.discussion}:{' '}
-            {room.settings.discussionTime}{' '}
-            {t.createRoom.seconds}
-          </Text>
-
-          {customRules && !editing && <CustomRulesForm rules={customRules} capacity={room.settings.maxPlayers} />}
+          {customRules ? (!editing && (
+            <>
+              <CustomPhaseForm options={customRules} discussionTime={room.settings.discussionTime} />
+              <CustomRulesForm rules={customRules} capacity={room.settings.maxPlayers} />
+            </>
+          )) : (
+            <Text style={styles.description}>
+              {t.lobby.discussion}{' '}{room.settings.discussionTime}{' '}{t.createRoom.seconds}
+            </Text>
+          )}
           {startIssue && (
             <Text style={styles.error} accessibilityLiveRegion="polite">{custom.errors[startIssue]}</Text>
           )}

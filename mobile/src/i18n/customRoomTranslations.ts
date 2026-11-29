@@ -7,6 +7,12 @@ type CustomRoomTranslations = {
   statusLabels: Record<RoleStatus, string>;
   statusDescriptions: Record<RoleStatus, string>;
   errors: Record<SettingsIssue, string>;
+  roleSettings: string;
+  timingAndRules: string;
+  requiredSpecialists: string;
+  confirmSection: string;
+  nightSummary: string;
+  votingSummary: string;
   mafiaCount: string;
   range: string;
   automatic: string;
@@ -42,6 +48,7 @@ export const customRoomTranslations = {
     errors: {
       CUSTOM_RULES_NOT_ALLOWED: 'Podešavanje uloga dostupno je samo u prilagođenom režimu.',
       CUSTOM_INVALID_RULES: 'Podešavanja prilagođenog režima nisu ispravna.',
+      CUSTOM_INVALID_PHASE_OPTION: 'Proveri trajanja i opcije faza.',
       CUSTOM_INVALID_ROLE_STATUSES: 'Proveri statuse svih 17 specijalnih uloga.',
       CUSTOM_TOO_FEW_PLAYERS: 'Potrebno je najmanje 4 igrača.',
       CUSTOM_INVALID_MAFIA_COUNT: 'Broj mafijaša je izvan dozvoljenog raspona za dati broj igrača.',
@@ -52,8 +59,14 @@ export const customRoomTranslations = {
       CUSTOM_NO_VALID_COMPOSITION: 'Za ova podešavanja nema validne raspodele.',
       INVALID_CAPACITY: 'Kapacitet mora biti između 4 i 20 igrača.',
       CAPACITY_BELOW_ROSTER: 'Kapacitet ne može biti manji od broja prisutnih igrača.',
-      INVALID_DISCUSSION_TIME: 'Diskusija može trajati 60, 120 ili 180 sekundi.',
+      INVALID_DISCUSSION_TIME: 'Izaberi dozvoljeno trajanje diskusije za ovaj režim.',
     },
+    roleSettings: 'Podešavanje uloga',
+    timingAndRules: 'Vreme i pravila',
+    requiredSpecialists: 'Obaveznih specijalista',
+    confirmSection: 'Potvrdi',
+    nightSummary: 'Noć',
+    votingSummary: 'Glasanje',
     mafiaCount: 'Broj mafijaša',
     range: 'Dozvoljeni raspon',
     automatic: 'Automatska dopuna',
@@ -83,6 +96,7 @@ export const customRoomTranslations = {
     errors: {
       CUSTOM_RULES_NOT_ALLOWED: 'Role settings are available only in Custom mode.',
       CUSTOM_INVALID_RULES: 'The Custom settings are invalid.',
+      CUSTOM_INVALID_PHASE_OPTION: 'Check the phase durations and options.',
       CUSTOM_INVALID_ROLE_STATUSES: 'Check the statuses of all 17 specialist roles.',
       CUSTOM_TOO_FEW_PLAYERS: 'At least 4 players are required.',
       CUSTOM_INVALID_MAFIA_COUNT: 'The mafia count is outside the allowed range for this player count.',
@@ -93,8 +107,14 @@ export const customRoomTranslations = {
       CUSTOM_NO_VALID_COMPOSITION: 'No valid composition fits these settings.',
       INVALID_CAPACITY: 'Room capacity must be between 4 and 20 players.',
       CAPACITY_BELOW_ROSTER: 'Capacity cannot be lower than the current player count.',
-      INVALID_DISCUSSION_TIME: 'Discussion can last 60, 120 or 180 seconds.',
+      INVALID_DISCUSSION_TIME: 'Choose a discussion duration allowed in this mode.',
     },
+    roleSettings: 'Role settings',
+    timingAndRules: 'Timing and rules',
+    requiredSpecialists: 'Required specialists',
+    confirmSection: 'Confirm',
+    nightSummary: 'Night',
+    votingSummary: 'Voting',
     mafiaCount: 'Mafia count',
     range: 'Allowed range',
     automatic: 'Automatic filler',

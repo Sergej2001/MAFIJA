@@ -23,17 +23,11 @@ import type {
   InvestigationResult,
 } from '../types/night';
 
-export class ApiError extends Error {
-  constructor(
-    public readonly status: number,
-    message: string
-  ) {
-    super(message);
-    this.name = 'ApiError';
-  }
-}
+import { ApiError } from './roomApiError';
+import { roomSettingsPayload } from './roomSettings';
+export { ApiError } from './roomApiError';
 
-async function request<T>(
+export async function request<T>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
@@ -65,16 +59,7 @@ async function request<T>(
 
     if (!response.ok) {
 
-      const error = await response
-        .json()
-        .catch(() => null);
-
-      throw new ApiError(
-        response.status,
-        error?.detail ||
-          error?.message ||
-          `HTTP ${response.status}`
-      );
+      throw await ApiError.fromResponse(response);
     }
 
     if (response.status === 204) {
@@ -96,7 +81,7 @@ export const roomService = {
 
     return request<RoomSession>('/rooms', {
       method: 'POST',
-      body: JSON.stringify(data),
+      body: JSON.stringify({ nickname: data.nickname, ...roomSettingsPayload(data) }),
     });
   },
 

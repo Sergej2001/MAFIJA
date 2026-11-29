@@ -1,4 +1,4 @@
-# Praktična provera MAFIJA v0.2.0-alpha
+# Praktične provere MAFIJA
 
 Za razvojno LAN izdanje v0.2.0-alpha potvrđeni su pojedinačni prolaz i obe
 regresione provere na iPhone-u. Provera na fizičkom Android uređaju i
@@ -207,3 +207,18 @@ praktične regresione provere prošle su na iPhone-u.
 
 - Na jutarnjem ekranu proveri tekst za nula, jednog i više eliminisanih na srpskom i engleskom. Za nula eliminisanih prikazuje se samo poruka da niko nije eliminisan.
 - Kao Kurva proveri privatnu poruku nakon noćne i nakon dnevne eliminacije mafijaškog partnera. Ponovo otvori aplikaciju dok traje ista faza rezultata. Poruka treba da bude dostupna na istoj sesiji i da nestane u sledećoj fazi. U narednoj rundi i revanšu ne treba ponovo da se pojavi. U odvojenoj sesiji proveri da drugi igrač ne vidi poruku.
+
+## v0.3.0-alpha — CUSTOM mobilni klijent na fizičkom iPhone-u
+
+Prema prijavljenom rezultatu, svih **31/31** manuelnih provera je prošlo.
+
+| Oblast | Prošlo |
+| --- | ---: |
+| Kreiranje sobe i izbor režima | 6/6 |
+| Neutralne uloge i zaključavanje kontrola | 9/9 |
+| Validacija konfiguracije | 4/4 |
+| Izmena podešavanja u lobiju | 7/7 |
+| Lokalizacija, izgled i navigacija | 5/5 |
+
+Otvorene praktične provere obuhvataju fizički Android, grupnu partiju,
+osvežavanje između više fizičkih uređaja i manuelnu proveru revanša.

@@ -1,6 +1,13 @@
-import type { GameState, PrivateRole } from './game';
+import type { GameState, PrivateRole, Role } from './game';
 
-export type GameMode = 'CLASSIC' | 'EXTENDED';
+export type GameMode = 'CLASSIC' | 'EXTENDED' | 'CUSTOM';
+export type SpecialistRole = Exclude<Role, 'MAFIOSO' | 'CIVILIAN'>;
+export type RoleStatus = 'OFF' | 'RANDOM' | 'REQUIRED';
+
+export interface CustomRules {
+  mafiaCount: number;
+  roleStatuses: Record<SpecialistRole, RoleStatus>;
+}
 
 export type RoomStatus =
   | 'WAITING'
@@ -18,6 +25,7 @@ export interface RoomSettings {
   maxPlayers: number;
   discussionTime: number;
   gameMode: GameMode;
+  customRules?: CustomRules;
 }
 
 export interface Room {
@@ -42,11 +50,8 @@ export interface SessionSnapshot {
   privateRole: PrivateRole | null;
 }
 
-export interface CreateRoomRequest {
+export interface CreateRoomRequest extends RoomSettings {
   nickname: string;
-  maxPlayers: number;
-  discussionTime: number;
-  gameMode: GameMode;
 }
 
 export interface JoinRoomRequest {

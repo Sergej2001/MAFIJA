@@ -141,6 +141,15 @@ Testirati postojeće slučajeve u kojima Mimic preuzme specijalnu ulogu, a Sveš
 - Dodati potvrđeni izlazak na `game.tsx`, uključujući posmatrača, uz koordinaciju sa `RoomContext`, `SessionResume` i SecureStore redom operacija. Prekinuti osvežavanje stare sesije i uskladiti tekstove na srpskom i engleskom.
 - Tekuća podešavanja sobe ostaju pri resetu kao početne vrednosti. Novi start pravi novi gameId iz trenutnog spiska i podešavanja. Očistiti sve akcije, rezultate, ciljeve, tajmere, privatnu istoriju i statuse odlaska prethodne partije. Ukloniti otišle iz članstva pri resetu, uz mogućnost da uđu u novi lobi novom sesijom. Lokalni zaostali zahtev za izlazak i stari fazni odgovori ne smeju menjati novu sesiju.
 
+### Neutralne kontrole u CUSTOM obrascu
+
+Ovo su ograničenja mobilnog obrasca. Server zadržava pravila raspodele iz odeljka 3 i proverava stvarni broj igrača pri startu.
+
+- Bez obavezne neutralne uloge aktivne su sve četiri kontrole. Domaćin može označiti više uloga kao `RANDOM`, a server može dodeliti najviše jednu.
+- Kada domaćin izabere `REQUIRED`, druge tri uloge prelaze na `OFF`, njihove kontrole su onemogućene i prikaz je zatamnjen. Kontrole obavezne uloge ostaju aktivne. Uklanjanje obaveznog statusa ponovo omogućava ostale kontrole uz zadržavanje njihovog `OFF` statusa.
+- Kapacitet sobe manji od osam igrača isključuje sve neutralne uloge i njihove kontrole. Povećanje kapaciteta na osam ili više omogućava kontrole i zadržava `OFF`. Trenutni broj prisutnih igrača utiče na spremnost za start. Konfiguracija za buduće učesnike može se sačuvati i u nepotpunom lobiju.
+- Učitavanje serverskih podešavanja čuva sve primljene statuse, uključujući kombinaciju `REQUIRED` i `RANDOM` neutralnih uloga. Izmena nacrta ili čuvanje normalizuje onemogućene statuse na `OFF`. Otkazivanje odbacuje nacrt, a revanš ponovo učitava sačuvana serverska podešavanja.
+
 ## 10. Bezbednosni i regresioni rizici
 
 - Race starta, izmene, ulaska, izlaska i rokova. Koristiti istu bravu sobe, proveru identiteta sobe i gameId, finalizaciju intervala jednom i atomsku validaciju spiska pre starta.

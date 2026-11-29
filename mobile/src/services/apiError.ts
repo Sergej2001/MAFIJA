@@ -1,4 +1,6 @@
-import { ApiError } from './roomService';
+import { ApiError } from './roomApiError';
+import { customErrorMessageForCode } from '../i18n/customRoomTranslations';
+import { isCustomErrorCode } from './roomSettings';
 
 import type {
   Language,
@@ -32,4 +34,8 @@ export function getApiErrorMessage(
   }
 
   return t.connection;
+}
+export function getCustomApiErrorMessage(error: unknown, language: Language): string | undefined {
+  if (!(error instanceof ApiError) || !isCustomErrorCode(error.code)) return;
+  return customErrorMessageForCode(error.code, language, error.playerCount);
 }

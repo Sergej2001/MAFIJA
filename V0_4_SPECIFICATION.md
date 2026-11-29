@@ -128,3 +128,38 @@ za etapu E. Sintetički zvukovi pripadaju pilotu i nisu odobreni za
 finalnu igru. Biće zamenjeni kvalitetnim audio materijalima. Izvan
 pilota očekuje se tišina do povezivanja zvuka sa događajima igre.
 Fizički Android i browser praktične provere ostaju otvoreni.
+
+### Implementirani ugovor etape C
+
+- `GET /api/rooms/{code}/audio` je autentifikovani audio snimak sa
+  kontekstom, revizijom izbora, zahtevom, članovima sa saglasnošću i
+  spremnošću, aktivnim članom, kandidatom i stanjem prenosa.
+- `POST /api/rooms/{code}/audio` prima `action`, `contextId` i
+  `gameId`. `SELECT` traži `playerId` i očekivanu `revision`.
+  `ACCEPT` i `DECLINE` koriste `requestId`, uz poseban pristanak
+  domaćina bez zahteva. `WITHDRAW` važi samo za pošiljaoca.
+- `READY` i `UNAVAILABLE` koriste jedinstveni `instanceId`.
+  Spremnost je zasebna od autentifikovanog prisustva i ističe nakon
+  5 s. Dodela i obnova koriste `ACQUIRE`, uz `epoch` i rastući
+  `sequence` za obnovu. Ponovljena sekvenca vraća isti istek.
+- `RELEASE` potvrđuje zaustavljanje za istu instancu, kontekst i epohu.
+  Tačna potvrda stare dozvole može ukloniti ogradu čak i posle promene
+  partije. U suprotnom server čeka originalni istek. Promena
+  `gameId` i povratak u lobi rotiraju `contextId`. Audio i dalje
+  koristi postojeće WS signale i rezervno proveravanje na oko 2 s.
+- Mobilni klijent koristi monotono vreme slanja sa rezervom od 350 ms.
+  Izolovani razvojni iOS pilot svira kratke, nepetljajuće klipove samo
+  dok važi odobreno pravo. Podobnost ostalih platformi i bezbednost
+  fizičkog prekida ostaju za proveru. Javni jezik naratora i mapiranje
+  događaja partije ostaju za etapu D.
+
+Uputstvo i kriterijumi fizičkog prenosa su u [pilotu prenosa](docs/AUDIO_HANDOFF_PILOT.md).
+
+### Potvrđeni rezultati etape C
+
+Korisnik je potvrdio **13/13** funkcionalnih provera iOS pilota, od
+izbora uređaja i saglasnosti do prekida veze, povratka, tihog režima
+i rada bez dostupnog uređaja. U testiranim scenarijima nije bilo
+čujnog preklapanja. Precizno trajanje prenosa nije mereno. Fizički
+Android i reprodukcija u browseru ostaju otvoreni.
+[Spisak potvrđenih scenarija](docs/AUDIO_HANDOFF_PILOT.md)

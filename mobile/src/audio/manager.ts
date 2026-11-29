@@ -38,6 +38,7 @@ export class AudioManager {
   private narrating = false;
   private scope: string | null = null;
   private active = true;
+  private outputAllowed = true;
   private playsInSilentMode = false;
   private lastError: string | null = null;
 
@@ -69,6 +70,11 @@ export class AudioManager {
     if (!active) this.stopAll();
   }
 
+  setOutputAllowed(allowed: boolean) {
+    this.outputAllowed = allowed;
+    if (!allowed) this.stopAll();
+  }
+
   setPlaysInSilentMode(enabled: boolean) {
     if (this.playsInSilentMode === enabled) return;
     this.stopAll();
@@ -98,7 +104,7 @@ export class AudioManager {
   }
 
   enqueueNarration(key: string) {
-    if (!this.active || !this.scope || !this.preferences.NARRATOR.enabled || this.narration.length >= 12) return;
+    if (!this.active || !this.outputAllowed || !this.scope || !this.preferences.NARRATOR.enabled || this.narration.length >= 12) return;
     this.narration.push(key);
     this.nextNarration();
   }
@@ -111,12 +117,12 @@ export class AudioManager {
     void this.start('NARRATOR', key);
   }
 
-  async play(category: Exclude<Category, 'NARRATOR'>, key: string, options: { loop?: boolean; fadeMs?: number; crossfade?: boolean } = {}) {
+  async play(category: Exclude<Category, 'NARRATOR'>, key: string, options: { loop?: boolean; fadeMs?: number; crossfade?: boolean; canStart?: () => boolean } = {}) {
     return this.start(category, key, options);
   }
 
-  private async start(category: Category, key: string, { loop = false, fadeMs = 0, crossfade = false } = {}) {
-    if (!this.active || !this.scope || !this.preferences[category].enabled) return false;
+  private async start(category: Category, key: string, { loop = false, fadeMs = 0, crossfade = false, canStart = () => true }: { loop?: boolean; fadeMs?: number; crossfade?: boolean; canStart?: () => boolean } = {}) {
+    if (!this.active || !this.outputAllowed || !this.scope || !this.preferences[category].enabled) return false;
     const source = Object.hasOwn(this.catalog, key) ? this.catalog[key] : undefined;
     if (source === undefined) {
       this.lastError = `Missing audio: ${key}`;
@@ -149,7 +155,7 @@ export class AudioManager {
           }
         },
       });
-      if (request.signal.aborted || this.loading.get(category) !== request) {
+      if (request.signal.aborted || this.loading.get(category) !== request || !canStart()) {
         player.release();
         return false;
       }
@@ -193,7 +199,7 @@ export class AudioManager {
 
   resume(category: Exclude<Category, 'NARRATOR'>) {
     const voice = this.current.get(category);
-    if (voice && this.active && this.scope && this.preferences[category].enabled) {
+    if (voice && this.active && this.outputAllowed && this.scope && this.preferences[category].enabled) {
       voice.player.play();
       voice.playback = 'Playing';
     }

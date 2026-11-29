@@ -1,3 +1,4 @@
+import { RoomAudioPanel } from '../audio/RoomAudioPanel';
 import { useEffect, useRef, useState } from 'react';
 
 import {
@@ -525,6 +526,7 @@ export default function GameScreen() {
       >
 
         {departureControl}
+        <RoomAudioPanel />
 
         {host && initialHost?.gameId === game.gameId && host.id !== initialHost.playerId && (
           <Text accessibilityLiveRegion="polite" style={styles.description}>{departure.newHost(host.nickname)}</Text>

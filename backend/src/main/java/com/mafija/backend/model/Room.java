@@ -23,6 +23,16 @@ public class Room {
     private RoomStatus status;
 
     private final Clock clock;
+    private final RoomAudio audio = new RoomAudio(this);
+
+    public RoomAudio audio() { return audio; }
+
+    Instant audioTime() { return clock.instant(); }
+
+    boolean hasFreshPresence(UUID playerId, Instant now) {
+        var expiry = presence.get(playerId);
+        return expiry != null && expiry.isAfter(now);
+    }
 
     public Room(
             String code,
@@ -106,6 +116,7 @@ public class Room {
 
     public synchronized boolean requestDeparture(Player player, Set<UUID> connectedPlayers) {
         if (!gameState.requestDeparture(player.getId())) return false;
+        audio.remove(player.getId());
         if (player.isHost()) {
             player.setHost(false);
             var remaining = players.stream()
@@ -167,6 +178,7 @@ public class Room {
         }
 
         this.gameState = newGame;
+        audio.changeGame(newGame.getGameId());
 
         this.status = RoomStatus.IN_PROGRESS;
     }
@@ -212,6 +224,7 @@ public class Room {
         }
 
         this.gameState = null;
+        audio.changeGame(null);
 
         this.status = RoomStatus.WAITING;
     }
@@ -285,6 +298,7 @@ public class Room {
                         player.getId().equals(playerId)
         );
 
+        if (removed) audio.remove(playerId);
         if (!removed || players.isEmpty()) {
 
             return;

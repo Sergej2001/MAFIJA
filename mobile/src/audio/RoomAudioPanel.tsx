@@ -1,0 +1,73 @@
+import { useState } from 'react';
+import { StyleSheet, Switch, Text, View } from 'react-native';
+import { AppButton } from '../components/ui/AppButton';
+import { Colors } from '../constants/colors';
+import { useLanguage } from '../i18n/LanguageContext';
+import { useRoom } from '../stores/RoomContext';
+import { useAudio } from './AudioProvider';
+
+const labels = {
+  sr: {
+    title: 'Glavni audio uređaj', none: 'Nema aktivnog uređaja', transfer: 'Prenos reprodukcije',
+    waiting: 'Čeka odgovor', available: 'Spreman', consent: 'Ima saglasnost', unavailable: 'Bez saglasnosti',
+    optIn: 'Daj saglasnost za javni zvuk', accept: 'Prihvati', decline: 'Odbij', withdraw: 'Povuci saglasnost',
+    pilot: 'Eksperimentalni prenos · dozvoli javni zvuk i u tihom režimu', active: 'Pilot reprodukcija aktivna',
+    failed: 'Zahtev nije prihvaćen. Proveri najnovije stanje sobe.',
+  },
+  en: {
+    title: 'Main audio device', none: 'No active device', transfer: 'Transferring playback',
+    waiting: 'Awaiting response', available: 'Ready', consent: 'Consented', unavailable: 'No consent',
+    optIn: 'Consent to public audio', accept: 'Accept', decline: 'Decline', withdraw: 'Withdraw consent',
+    pilot: 'Experimental transfer · allow public audio in Silent Mode', active: 'Pilot playback active',
+    failed: 'Request rejected. Check the latest room state.',
+  },
+};
+
+export function RoomAudioPanel() {
+  const { session } = useRoom();
+  const { roomAudio, transferPilotSupported, ready } = useAudio();
+  const { language } = useLanguage();
+  const [expanded, setExpanded] = useState(false);
+  const t = labels[language];
+  const { status, send } = roomAudio;
+  if (!session || !status) return null;
+  const self = session.playerId;
+  const players = session.room.players;
+  const host = players.some(player => player.id === self && player.host);
+  const granted = status.members.find(member => member.playerId === self)?.consent;
+  const request = status.proposal;
+  const name = (id: string | null) => players.find(player => player.id === id)?.nickname;
+  return (
+    <View style={styles.panel}>
+      <AppButton variant="text" title={t.title} onPress={() => setExpanded(value => !value)} />
+      <Text style={styles.info}>{status.transferring ? t.transfer : name(status.activePlayerId) ?? t.none}</Text>
+      {(expanded || request?.playerId === self) && <>
+        {request && <Text style={styles.info}>{t.waiting} · {name(request.playerId)}</Text>}
+        {host && !granted && <AppButton variant="secondary" title={t.optIn} onPress={() => send({ action: 'ACCEPT' })} />}
+        {request?.playerId === self && <View style={styles.buttons}>
+          <AppButton title={t.accept} onPress={() => send({ action: 'ACCEPT', requestId: request.requestId })} />
+          <AppButton variant="secondary" title={t.decline} onPress={() => send({ action: 'DECLINE', requestId: request.requestId })} />
+        </View>}
+        {granted && <AppButton variant="secondary" title={t.withdraw} onPress={() => send({ action: 'WITHDRAW' })} />}
+        {transferPilotSupported && <View style={styles.buttons}>
+          <Text style={[styles.info, { flex: 1 }]}>{t.pilot}</Text>
+          <Switch accessibilityLabel={t.pilot} value={roomAudio.pilotReady} disabled={!ready} onValueChange={roomAudio.setPilotReady} />
+        </View>}
+        {roomAudio.playing && <Text style={styles.info}>{t.active}</Text>}
+        {host && status.members.filter(member => member.playerId !== self || granted).map(member => (
+          <AppButton key={member.playerId} variant="text"
+            title={`${name(member.playerId) ?? '…'} · ${member.available ? t.available : member.consent ? t.consent : t.unavailable}`}
+            onPress={() => send({ action: 'SELECT', playerId: member.playerId, revision: status.revision })} />
+        ))}
+        {roomAudio.error && <Text style={styles.error}>{t.failed}</Text>}
+      </>}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  panel: { borderRadius: 10, padding: 8, gap: 4, backgroundColor: Colors.surface },
+  info: { color: Colors.textSecondary, textAlign: 'center' },
+  buttons: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 6 },
+  error: { color: Colors.error, textAlign: 'center' },
+});

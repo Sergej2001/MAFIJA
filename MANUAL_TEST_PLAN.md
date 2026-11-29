@@ -389,3 +389,14 @@ politiku tihog režima. Sintetički zvukovi služe za pilot i biće zamenjeni
 materijalima za finalnu igru. Tišina izvan pilota je očekivana dok se
 zvuk ne poveže sa događajima igre. Fizički Android i browser ostaju
 otvoreni. [Koraci pilota](docs/AUDIO_PILOT.md)
+
+## v0.4.0-alpha — etapa C, prenos javnog zvuka
+
+Korisnik je potvrdio svih **13/13** funkcionalnih scenarija iOS pilota.
+Prošli su podrazumevani izbor, izbor drugog uređaja, odbijanje i
+prihvatanje zahteva, odsustvo čujnog preklapanja, povlačenje saglasnosti,
+isključivanje Wi-Fi-ja, zaključavanje, pozadina, ponovno povezivanje,
+Silent Mode, napuštanje sobe i rad bez dostupnog audio uređaja.
+
+Precizno trajanje prenosa nije mereno. Fizički Android i reprodukcija
+u browseru ostaju otvoreni. [Detaljna evidencija](docs/AUDIO_HANDOFF_PILOT.md)

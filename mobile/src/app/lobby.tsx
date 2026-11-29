@@ -1,3 +1,4 @@
+import { RoomAudioPanel } from '../audio/RoomAudioPanel';
 import { useState } from 'react';
 
 import {
@@ -214,6 +215,8 @@ function WaitingLobby({ session }: { session: RoomSession }) {
         <Text style={styles.title}>
           {t.lobby.title}
         </Text>
+
+        <RoomAudioPanel />
 
         {connectionError && (
           <Text accessibilityLiveRegion="polite" style={styles.error}>

@@ -1,0 +1,34 @@
+import { request } from '../services/roomService';
+import type { AudioGrant } from './lease';
+
+export type AudioStatus = {
+  contextId: string;
+  gameId: string | null;
+  revision: number;
+  activePlayerId: string | null;
+  candidateId: string | null;
+  transferring: boolean;
+  members: { playerId: string; consent: boolean; available: boolean }[];
+  proposal: { requestId: string; playerId: string } | null;
+};
+export type AudioCommand = {
+  action: 'SELECT' | 'ACCEPT' | 'DECLINE' | 'WITHDRAW' | 'READY' | 'UNAVAILABLE' | 'ACQUIRE' | 'RELEASE';
+  playerId?: string;
+  requestId?: string;
+  instanceId?: string;
+  epoch?: number;
+  sequence?: number;
+  revision?: number;
+};
+
+export function roomAudioApi(code: string, token: string) {
+  const path = `/rooms/${code}/audio`;
+  const headers = { 'X-Session-Token': token };
+  return {
+    read: (signal: AbortSignal) => request<AudioStatus>(path, { headers, signal }),
+    command: (scope: Pick<AudioStatus, 'contextId' | 'gameId'>, action: AudioCommand, signal?: AbortSignal) =>
+      request<{ status: AudioStatus; grant: AudioGrant | null }>(path, {
+        method: 'POST', headers, signal, body: JSON.stringify({ contextId: scope.contextId, gameId: scope.gameId, ...action }),
+      }),
+  };
+}

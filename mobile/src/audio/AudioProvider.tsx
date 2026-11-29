@@ -2,19 +2,24 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { createContext, useContext, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { useRoom } from '../stores/RoomContext';
 import { expoAudioAdapter } from './expoAdapter';
 import { AudioManager } from './manager';
 import { createPreferenceStore, preferenceStorage } from './preferences';
+import { useRoomAudio } from './useRoomAudio';
 import type { Preferences } from './preferences';
 
 export const AUDIO_PILOT_ENABLED = __DEV__ && process.env.EXPO_PUBLIC_AUDIO_PILOT === '1';
 
+const transferPilotSupported = AUDIO_PILOT_ENABLED && Platform.OS === 'ios';
+
 const preferenceStore = createPreferenceStore(preferenceStorage(AsyncStorage));
 const AudioContext = createContext<{
   manager: AudioManager;
+  roomAudio: ReturnType<typeof useRoomAudio>;
+  transferPilotSupported: boolean;
   preferences: Preferences;
   ready: boolean;
   storageError: boolean;
@@ -35,6 +40,13 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     AUDIO_PILOT_ENABLED ? require('./pilotCatalog').pilotCatalog : {},
     preferenceStore.getSnapshot().preferences,
   ));
+  const [publicManager] = useState(() => new AudioManager(
+    expoAudioAdapter,
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    transferPilotSupported ? require('./pilotCatalog').pilotCatalog : {},
+    preferenceStore.getSnapshot().preferences,
+  ));
+  const roomAudio = useRoomAudio(session, publicManager, manager, ready && transferPilotSupported);
   const identity = session?.sessionToken;
   const room = session?.room.id;
   const game = session?.room.gameId;
@@ -47,7 +59,8 @@ export function AudioProvider({ children }: { children: ReactNode }) {
 
   useLayoutEffect(() => {
     manager.setPreferences(preferences);
-  }, [manager, preferences]);
+    publicManager.setPreferences(preferences);
+  }, [manager, publicManager, preferences]);
 
   useEffect(() => {
     void preferenceStore.load();
@@ -67,7 +80,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
 
   return (
     <AudioContext.Provider value={{
-      manager, preferences, ready, storageError,
+      manager, roomAudio, transferPilotSupported, preferences, ready, storageError,
       update: preferenceStore.update, loadPreferences: preferenceStore.load,
       vibrate: () => {
         if (preferences.vibration) void Haptics.selectionAsync().catch(() => {});

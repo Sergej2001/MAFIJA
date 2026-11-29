@@ -313,9 +313,15 @@ Fizički Android, grupna partija sa stvarnim igračima i sinhronizacija
 CUSTOM izmena na više fizičkih uređaja ostaju otvoreni. Evidencija i
 ponovljivi koraci su u [planu manuelnih provera](MANUAL_TEST_PLAN.md).
 
-### Plan za v0.4.0-alpha
+### Redosled narednih izdanja
 
-Primedbe sa praktičnog testiranja su u [UI/UX backlogu](UI_UX_BACKLOG.md).
+| Verzija | Obim |
+| --- | --- |
+| v0.4.0-alpha | Audio, muzika, atmosfera, zvučni efekti i narator. [Tehnička specifikacija](V0_4_SPECIFICATION.md) |
+| v0.4.1-alpha | Eksperimentalni Cinema Party |
+| v0.5.0-alpha | Kompletan UI/UX redizajn, tutorijal i QR kodovi. [UI/UX backlog](UI_UX_BACKLOG.md) |
+| v0.6.0-alpha | Ilustracije, animacije i vizuelni efekti |
+| v0.7.0-alpha i kasnije | Javna infrastruktura i dalji razvoj prema postojećem planu |
 
 ### Plan pripreme javne infrastrukture
 

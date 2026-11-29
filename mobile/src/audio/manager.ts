@@ -1,0 +1,267 @@
+import type { Category, Preferences } from './preferences';
+
+export type AudioSource = number | string;
+export type Player = {
+  play(): void;
+  pause(): void;
+  volume(value: number): void;
+  release(): void;
+  status?(): string;
+};
+export type AudioAdapter = {
+  load(source: AudioSource, options: {
+    loop: boolean;
+    playsInSilentMode: boolean;
+    signal: AbortSignal;
+    ended(): void;
+    failed(): void;
+    interrupted(): void;
+  }): Promise<Player>;
+};
+
+type Voice = {
+  id: number;
+  category: Category;
+  key: string;
+  playback: string;
+  player: Player;
+  gain: number;
+  timer?: ReturnType<typeof setTimeout>;
+};
+
+export class AudioManager {
+  private nextVoiceId = 0;
+  private voices = new Set<Voice>();
+  private loading = new Map<Category, AbortController>();
+  private current = new Map<Category, Voice>();
+  private narration: string[] = [];
+  private narrating = false;
+  private scope: string | null = null;
+  private active = true;
+  private playsInSilentMode = false;
+  private lastError: string | null = null;
+
+  private adapter: AudioAdapter;
+  private catalog: Readonly<Record<string, AudioSource>>;
+  private preferences: Preferences;
+  private now: () => number;
+
+  constructor(
+    adapter: AudioAdapter,
+    catalog: Readonly<Record<string, AudioSource>>,
+    preferences: Preferences,
+    now = () => performance.now(),
+  ) {
+    this.adapter = adapter;
+    this.catalog = catalog;
+    this.preferences = preferences;
+    this.now = now;
+  }
+
+  setScope(scope: string | null) {
+    if (scope === this.scope) return;
+    this.scope = scope;
+    this.stopAll();
+  }
+
+  setActive(active: boolean) {
+    this.active = active;
+    if (!active) this.stopAll();
+  }
+
+  setPlaysInSilentMode(enabled: boolean) {
+    if (this.playsInSilentMode === enabled) return;
+    this.stopAll();
+    this.playsInSilentMode = enabled;
+  }
+
+  diagnostics() {
+    return {
+      playsInSilentMode: this.playsInSilentMode,
+      status: !this.active ? 'Suspended' : !this.scope ? 'Idle' : 'Ready',
+      players: [...this.voices].map(voice => ({
+        id: voice.id, category: voice.category, key: voice.key, playback: voice.player.status?.() ?? voice.playback,
+      })),
+      loading: [...this.loading.keys()],
+      narration: [...this.narration],
+      lastError: this.lastError,
+    };
+  }
+
+  setPreferences(preferences: Preferences) {
+    this.preferences = preferences;
+    const activeCategories = new Set([...this.loading.keys(), ...Array.from(this.voices, voice => voice.category)]);
+    for (const category of activeCategories) {
+      if (!preferences[category].enabled) this.stop(category);
+    }
+    this.mix();
+  }
+
+  enqueueNarration(key: string) {
+    if (!this.active || !this.scope || !this.preferences.NARRATOR.enabled || this.narration.length >= 12) return;
+    this.narration.push(key);
+    this.nextNarration();
+  }
+
+  private nextNarration() {
+    if (this.narrating) return;
+    const key = this.narration.shift();
+    if (key === undefined) return;
+    this.narrating = true;
+    void this.start('NARRATOR', key);
+  }
+
+  async play(category: Exclude<Category, 'NARRATOR'>, key: string, options: { loop?: boolean; fadeMs?: number; crossfade?: boolean } = {}) {
+    return this.start(category, key, options);
+  }
+
+  private async start(category: Category, key: string, { loop = false, fadeMs = 0, crossfade = false } = {}) {
+    if (!this.active || !this.scope || !this.preferences[category].enabled) return false;
+    const source = Object.hasOwn(this.catalog, key) ? this.catalog[key] : undefined;
+    if (source === undefined) {
+      this.lastError = `Missing audio: ${key}`;
+      if (category === 'NARRATOR') this.finishNarration();
+      return false;
+    }
+    this.loading.get(category)?.abort();
+    const request = new AbortController();
+    this.loading.set(category, request);
+    let voice: Voice | undefined;
+    const ended = () => {
+      if (!voice || !this.voices.has(voice)) return;
+      const wasCurrent = this.current.get(category) === voice;
+      this.release(voice);
+      if (category === 'NARRATOR' && wasCurrent) this.finishNarration();
+    };
+
+    try {
+      const player = await this.adapter.load(source, {
+        loop, playsInSilentMode: this.playsInSilentMode, signal: request.signal, ended,
+        failed: () => {
+          if (!voice || !this.voices.has(voice)) return;
+          this.lastError = `Playback failed: ${key}`;
+          ended();
+        },
+        interrupted: () => {
+          if ((voice && this.voices.has(voice)) || this.loading.get(category) === request) {
+            this.lastError = 'Audio session interrupted';
+            this.stopAll();
+          }
+        },
+      });
+      if (request.signal.aborted || this.loading.get(category) !== request) {
+        player.release();
+        return false;
+      }
+      const previous = this.current.get(category);
+      voice = { id: ++this.nextVoiceId, category, key, playback: 'Playing', player, gain: fadeMs > 0 ? 0 : 1 };
+      this.voices.add(voice);
+      // Keep the old track alive if the replacement cannot start.
+      this.applyVolume(voice);
+      player.play();
+      for (const old of this.voices) {
+        if (old.category === category && old !== voice && old !== previous) this.release(old);
+      }
+      this.current.set(category, voice);
+      if (category === 'NARRATOR') this.mix();
+      if (previous) {
+        if (crossfade && fadeMs > 0) this.fade(previous, 0, fadeMs, () => this.release(previous));
+        else this.release(previous);
+      }
+      this.fade(voice, 1, fadeMs);
+      return true;
+    } catch {
+      if (!request.signal.aborted) this.lastError = `Could not start audio: ${key}`;
+      if (voice) this.release(voice);
+      if (category === 'NARRATOR' && !request.signal.aborted) this.finishNarration();
+      return false;
+    } finally {
+      if (this.loading.get(category) === request) this.loading.delete(category);
+    }
+  }
+
+  pause(category: Exclude<Category, 'NARRATOR'>) {
+    for (const voice of this.voices) {
+      if (voice.category !== category) continue;
+      if (this.current.get(category) === voice) {
+        voice.player.pause();
+        voice.playback = 'Paused';
+      }
+      else this.release(voice);
+    }
+  }
+
+  resume(category: Exclude<Category, 'NARRATOR'>) {
+    const voice = this.current.get(category);
+    if (voice && this.active && this.scope && this.preferences[category].enabled) {
+      voice.player.play();
+      voice.playback = 'Playing';
+    }
+  }
+
+  stop(category: Category, fadeMs = 0) {
+    const pending = this.loading.get(category);
+    this.loading.delete(category);
+    pending?.abort();
+    if (category === 'NARRATOR') {
+      this.narration = [];
+      this.narrating = false;
+    }
+    this.current.delete(category);
+    for (const voice of this.voices) {
+      if (voice.category !== category) continue;
+      if (fadeMs > 0 && category !== 'NARRATOR' && this.preferences[category].enabled) {
+        this.fade(voice, 0, fadeMs, () => this.release(voice));
+      } else {
+        this.release(voice);
+      }
+    }
+    this.mix();
+  }
+
+  stopAll() {
+    for (const request of this.loading.values()) request.abort();
+    this.loading.clear();
+    this.narration = [];
+    this.narrating = false;
+    for (const voice of this.voices) this.release(voice);
+  }
+
+  private finishNarration() {
+    this.narrating = false;
+    this.mix();
+    this.nextNarration();
+  }
+
+  private applyVolume(voice: Voice) {
+    const preference = this.preferences[voice.category];
+    const duck = this.current.has('NARRATOR') && (voice.category === 'MUSIC' || voice.category === 'AMBIENCE');
+    voice.player.volume(preference.enabled ? preference.volume * voice.gain * (duck ? 0.3 : 1) : 0);
+  }
+
+  private mix() {
+    for (const voice of this.voices) this.applyVolume(voice);
+  }
+
+  private fade(voice: Voice, target: number, duration: number, done?: () => void) {
+    clearTimeout(voice.timer);
+    const start = this.now();
+    const initial = voice.gain;
+    const tick = () => {
+      if (!this.voices.has(voice)) return;
+      const progress = duration > 0 ? Math.min(1, (this.now() - start) / duration) : 1;
+      voice.gain = initial + (target - initial) * progress;
+      this.applyVolume(voice);
+      if (progress < 1) voice.timer = setTimeout(tick, 30);
+      else done?.();
+    };
+    tick();
+  }
+
+  private release(voice: Voice) {
+    clearTimeout(voice.timer);
+    this.voices.delete(voice);
+    if (this.current.get(voice.category) === voice) this.current.delete(voice.category);
+    voice.player.release();
+  }
+}

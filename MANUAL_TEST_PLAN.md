@@ -375,3 +375,17 @@ Provera na standardnom backendu koji sluša na zasebnom portu 18080
 cd ~/Documents/MAFIJA
 python3 backend/scripts/simulate_full_game.py --departures
 ```
+
+## v0.4.0-alpha — Audio pilot na fizičkom iPhone-u
+
+Korisnik je potvrdio uspešan manuelni prolaz pilota, uključujući
+reprodukciju i Silent Mode, kao i svih **6/6** dodatnih provera trajnog
+čuvanja posle ispravke. Promene klizača i prekidača sada se spajaju sa
+najnovijim centralnim zapisom pre upisa u AsyncStorage.
+
+Slabije vibracije su evidentirane za unapređenje u etapi E. iOS koristi
+zajedničku audio sesiju, pa aktivni javni i privatni plejeri dele
+politiku tihog režima. Sintetički zvukovi služe za pilot i biće zamenjeni
+materijalima za finalnu igru. Tišina izvan pilota je očekivana dok se
+zvuk ne poveže sa događajima igre. Fizički Android i browser ostaju
+otvoreni. [Koraci pilota](docs/AUDIO_PILOT.md)

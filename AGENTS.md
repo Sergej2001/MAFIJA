@@ -797,19 +797,11 @@ Address these incrementally.
 
 ## Future roadmap
 
-1. Improve gameplay based on player feedback.
-2. Improve stability and reconnection.
-3. Custom role selection and room settings.
-4. Professional UI and UX.
-5. Cartoon-style character illustrations.
-6. Animations and transitions.
-7. Sound effects and background atmosphere.
-8. Optional voice narrator.
-9. Online backend deployment.
-10. Persistent storage and production security.
-11. Larger beta testing.
-12. App Store and Google Play publication.
-13. Monetization options.
+- v0.4.0-alpha introduces audio, music, ambience, sound effects and a narrator. See [V0_4_SPECIFICATION.md](V0_4_SPECIFICATION.md).
+- v0.4.1-alpha explores Cinema Party.
+- v0.5.0-alpha covers the UI/UX redesign, tutorial and QR codes.
+- v0.6.0-alpha covers illustrations, animations and visual effects.
+- v0.7.0-alpha and later retain the plan for online backend deployment, persistent storage, production security, larger beta testing, store publication and monetization.
 
 Do not prioritize monetization or major visual
 redesign before the core gameplay is stable.

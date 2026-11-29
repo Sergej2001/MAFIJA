@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
-import { API_CONFIGURED } from '../constants/api';
+import { AudioProvider, AUDIO_PILOT_ENABLED } from '../audio/AudioProvider';
 import { Stack } from 'expo-router';
+import { API_CONFIGURED } from '../constants/api';
 
 import { StatusBar } from 'expo-status-bar';
 
@@ -31,35 +32,27 @@ function ConfigurationError() {
 }
 
 export default function RootLayout() {
-
   return (
-
     <LanguageProvider>
-
-      {API_CONFIGURED ? <RoomProvider>
-
-        <StatusBar style="light" />
-
-        <Stack
-
-          screenOptions={{
-
-            headerShown: false,
-
-            contentStyle: {
-
-              backgroundColor:
-                Colors.background,
-            },
-
-            animation: 'fade',
-          }}
-        />
-
-        <SessionResume />
-
-      </RoomProvider> : <ConfigurationError />}
-
+      {API_CONFIGURED ? (
+        <RoomProvider>
+          <AudioProvider>
+            <StatusBar style="light" />
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: Colors.background },
+                animation: 'fade',
+              }}
+            >
+              <Stack.Protected guard={AUDIO_PILOT_ENABLED}>
+                <Stack.Screen name="audio-pilot" />
+              </Stack.Protected>
+            </Stack>
+            <SessionResume />
+          </AudioProvider>
+        </RoomProvider>
+      ) : <ConfigurationError />}
     </LanguageProvider>
   );
 }

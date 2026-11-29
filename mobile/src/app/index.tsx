@@ -6,6 +6,8 @@ import {
 } from 'react-native';
 
 import { useRouter } from 'expo-router';
+import type { Href } from 'expo-router';
+import { AUDIO_PILOT_ENABLED } from '../audio/AudioProvider';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Colors } from '../constants/colors';
@@ -112,6 +114,9 @@ export default function HomeScreen() {
           variant="text"
           onPress={() => router.push('/rules')}
         />
+        {AUDIO_PILOT_ENABLED && (
+          <AppButton title="Audio pilot" variant="text" onPress={() => router.push('/audio-pilot' as Href)} />
+        )}
       </View>
 
       <Text style={styles.version}>

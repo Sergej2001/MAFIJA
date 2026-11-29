@@ -1,4 +1,4 @@
-# UI/UX backlog za v0.4.0-alpha
+# UI/UX backlog za v0.5.0-alpha
 
 Primedbe sa pojedinačnog praktičnog testiranja v0.2.0-alpha na iPhone-u.
 

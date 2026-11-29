@@ -1,0 +1,85 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Haptics from 'expo-haptics';
+import { createContext, useContext, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import type { ReactNode } from 'react';
+import { AppState } from 'react-native';
+
+import { useRoom } from '../stores/RoomContext';
+import { expoAudioAdapter } from './expoAdapter';
+import { AudioManager } from './manager';
+import { createPreferenceStore, preferenceStorage } from './preferences';
+import type { Preferences } from './preferences';
+
+export const AUDIO_PILOT_ENABLED = __DEV__ && process.env.EXPO_PUBLIC_AUDIO_PILOT === '1';
+
+const preferenceStore = createPreferenceStore(preferenceStorage(AsyncStorage));
+const AudioContext = createContext<{
+  manager: AudioManager;
+  preferences: Preferences;
+  ready: boolean;
+  storageError: boolean;
+  update(change: (current: Preferences) => Preferences): void;
+  loadPreferences(): Promise<void>;
+  vibrate(): void;
+} | null>(null);
+
+export function AudioProvider({ children }: { children: ReactNode }) {
+  const { session } = useRoom();
+  const { preferences, ready, storageError } = useSyncExternalStore(
+    preferenceStore.subscribe, preferenceStore.getSnapshot, preferenceStore.getSnapshot,
+  );
+  const [manager] = useState(() => new AudioManager(
+    expoAudioAdapter,
+    // Metro can discard the pilot catalog when compiling production bundles.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    AUDIO_PILOT_ENABLED ? require('./pilotCatalog').pilotCatalog : {},
+    preferenceStore.getSnapshot().preferences,
+  ));
+  const identity = session?.sessionToken;
+  const room = session?.room.id;
+  const game = session?.room.gameId;
+
+  useLayoutEffect(() => {
+    // Identity is used in memory only. It is never persisted by the audio system.
+    manager.setScope(identity ? JSON.stringify([identity, room, game]) : 'menu');
+    return () => manager.setScope(null);
+  }, [manager, identity, room, game]);
+
+  useLayoutEffect(() => {
+    manager.setPreferences(preferences);
+  }, [manager, preferences]);
+
+  useEffect(() => {
+    void preferenceStore.load();
+    const sync = (state: string | null | undefined) => manager.setActive(
+      (state == null || state === 'active') && (typeof document === 'undefined' || !document.hidden),
+    );
+    sync(AppState.currentState);
+    const subscription = AppState.addEventListener('change', sync);
+    const handleVisibility = () => sync(document.hidden ? 'background' : AppState.currentState);
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      subscription.remove();
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', handleVisibility);
+      manager.stopAll();
+    };
+  }, [manager]);
+
+  return (
+    <AudioContext.Provider value={{
+      manager, preferences, ready, storageError,
+      update: preferenceStore.update, loadPreferences: preferenceStore.load,
+      vibrate: () => {
+        if (preferences.vibration) void Haptics.selectionAsync().catch(() => {});
+      },
+    }}>
+      {children}
+    </AudioContext.Provider>
+  );
+}
+
+export function useAudio() {
+  const audio = useContext(AudioContext);
+  if (!audio) throw new Error('AudioProvider is required');
+  return audio;
+}

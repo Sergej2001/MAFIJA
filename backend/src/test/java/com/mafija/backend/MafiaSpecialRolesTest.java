@@ -298,14 +298,11 @@ class MafiaSpecialRolesTest {
     }
 
     @Test
-    void automaticClassicAndExtendedDistributionsDoNotIncludeTheNewRoles() {
+    void automaticClassicDistributionDoesNotIncludeSpecialistMafia() {
         var assignment = new RoleAssignmentService();
-        var allowedMafia = List.of(Role.MAFIOSO, Role.SILENCER);
-        for (GameMode mode : GameMode.values()) {
-            for (int playerCount = 4; playerCount <= 20; playerCount++) {
-                List<Role> roles = assignment.generateRoles(playerCount, mode);
-                assertTrue(roles.stream().filter(Role::isMafia).allMatch(allowedMafia::contains));
-            }
+        for (int playerCount = 4; playerCount <= 20; playerCount++) {
+            List<Role> roles = assignment.generateRoles(playerCount, GameMode.CLASSIC);
+            assertTrue(roles.stream().filter(Role::isMafia).allMatch(role -> role == Role.MAFIOSO));
         }
     }
 

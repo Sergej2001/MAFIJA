@@ -38,10 +38,8 @@ class ExecutionerRoleTest {
             assertEquals(Team.TOWN, game.getPlayerRole(target).getTeam());
             assertNotEquals(f.owner().getId(), target);
         }
-        for (GameMode mode : GameMode.values()) {
-            for (int count = 4; count <= 20; count++) {
-                assertFalse(new RoleAssignmentService().generateRoles(count, mode).contains(EXECUTIONER));
-            }
+        for (int count = 4; count <= 20; count++) {
+            assertFalse(new RoleAssignmentService().generateRoles(count, GameMode.CLASSIC).contains(EXECUTIONER));
         }
     }
 

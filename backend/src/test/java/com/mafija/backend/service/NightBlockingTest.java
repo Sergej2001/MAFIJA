@@ -39,19 +39,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class NightBlockingTest {
 
     @Test
-    void newRolesHaveTheExpectedTeamsAndAreNotAutomaticallyAssigned() {
+    void newRolesHaveTheExpectedTeamsAndAreExcludedFromClassic() {
         var f = new Fixture();
         assertEquals(Team.MAFIA, HYPNOTIST.getTeam());
         assertEquals(Team.TOWN, JAILOR.getTeam());
         assertEquals(List.of(MAFIA_KILL, HYPNOTIZE), f.rules.getAvailableActions(HYPNOTIST));
         assertEquals(List.of(JAIL), f.rules.getAvailableActions(JAILOR));
         var assignment = new RoleAssignmentService();
-        for (GameMode mode : GameMode.values()) {
-            for (int count = 4; count <= 20; count++) {
-                var roles = assignment.generateRoles(count, mode);
-                assertFalse(roles.contains(HYPNOTIST));
-                assertFalse(roles.contains(JAILOR));
-            }
+        for (int count = 4; count <= 20; count++) {
+            var roles = assignment.generateRoles(count, GameMode.CLASSIC);
+            assertFalse(roles.contains(HYPNOTIST));
+            assertFalse(roles.contains(JAILOR));
         }
     }
 

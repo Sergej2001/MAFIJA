@@ -13,16 +13,29 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 
-MAFIA_ROLES = {"MAFIOSO", "SILENCER"}
+MAFIA_ROLES = {"MAFIOSO", "SILENCER", "CLEANER", "FRAMER", "INFORMANT", "HYPNOTIST"}
+NEUTRAL_ROLES = {"JESTER", "SERIAL_KILLER", "EXECUTIONER", "MIMIC"}
+BASIC_ROLES = {"MAFIOSO", "CIVILIAN"}
 ROLE_ACTIONS = {
     "MAFIOSO": {"MAFIA_KILL"},
     "SILENCER": {"MAFIA_KILL", "SILENCE"},
+    "CLEANER": {"MAFIA_KILL", "CLEAN"},
+    "FRAMER": {"MAFIA_KILL", "FRAME"},
+    "INFORMANT": {"MAFIA_KILL", "INFORM"},
+    "HYPNOTIST": {"MAFIA_KILL", "HYPNOTIZE"},
     "DOCTOR": {"HEAL"},
     "DETECTIVE": {"INVESTIGATE"},
     "BODYGUARD": {"PROTECT"},
     "CIVILIAN": {"SUSPICION"},
     "MAYOR": {"SUSPICION"},
     "JESTER": {"SUSPICION"},
+    "JOURNALIST": {"COMPARE_TEAMS"},
+    "JAILOR": {"JAIL"},
+    "SHERIFF": {"SHERIFF_ATTACK"},
+    "PRIEST": {"REVIVE"},
+    "SERIAL_KILLER": {"SERIAL_ATTACK"},
+    "EXECUTIONER": set(),
+    "MIMIC": {"MIMIC_TARGET"},
 }
 
 
@@ -62,6 +75,15 @@ SUITE = (
 def require(condition, message):
     if not condition:
         raise AssertionError(message)
+
+
+def check_public_room(room):
+    require(set(room) == {"id", "code", "status", "gameId", "settings", "players"},
+            "public room contains unexpected fields")
+    require(set(room["settings"]) == {"maxPlayers", "discussionTime", "gameMode"},
+            "room settings contain unexpected fields")
+    require(all(set(player) == {"id", "nickname", "host", "alive"} for player in room["players"]),
+            "public roster exposed private data")
 
 
 def instant(value):
@@ -137,8 +159,7 @@ class Simulation:
         require(snapshot["playerId"] == player.id, "session identity changed")
         require("sessionToken" not in snapshot, "session endpoint exposed a token")
         public = snapshot["room"]
-        require(all(set(entry) == {"id", "nickname", "host", "alive"} for entry in public["players"]),
-                "public roster exposed private data")
+        check_public_room(public)
         require(public["gameId"] == (snapshot["game"] or {}).get("gameId"),
                 "room and game IDs differ in session response")
         entry = next(entry for entry in public["players"] if entry["id"] == player.id)
@@ -173,8 +194,7 @@ class Simulation:
         self.request(f"/rooms/{self.code}/game/session", expected=401)
         public_room = self.request(f"/rooms/{self.code}")
         require("gameId" in public_room and public_room["gameId"] is None, "new room has a game")
-        require(all(set(entry) == {"id", "nickname", "host", "alive"} for entry in public_room["players"]),
-                "public room exposed private data")
+        check_public_room(public_room)
 
     def alive(self, observer=None):
         entries = self.snapshot(observer or self.players[0])["room"]["players"]
@@ -188,6 +208,9 @@ class Simulation:
         for player, snap in snapshots:
             private = snap["privateRole"]
             require(private["gameId"] == self.game_id, "private role from another game")
+            role = roles[player.id]
+            team = "MAFIA" if role in MAFIA_ROLES else "NEUTRAL" if role in NEUTRAL_ROLES else "TOWN"
+            require(private["team"] == team, "role has incorrect team")
             expected = mafia_ids - {player.id} if player.id in mafia_ids else set()
             require(set(private["mafiaTeammateIds"]) == expected, "invalid private mafia roster")
             require((private["partnerId"] in expected) if roles[player.id] == "SILENCER"
@@ -199,29 +222,57 @@ class Simulation:
     def check_distribution(self):
         count = self.scenario.players
         mafia = 1 + sum(count >= limit for limit in (7, 11, 15, 19))
-        expected = Counter({"MAFIOSO": mafia, "DETECTIVE": 1})
-        if count >= 5:
-            expected["DOCTOR"] = 1
-        if self.scenario.mode == "EXTENDED":
-            for role, minimum in (("SILENCER", 8), ("BODYGUARD", 8), ("JESTER", 10), ("MAYOR", 11)):
-                if count >= minimum:
-                    expected[role] = 1
-            expected["MAFIOSO"] -= expected["SILENCER"]
-        expected["CIVILIAN"] = count - sum(expected.values())
-        require(Counter(self.roles.values()) == expected, "unexpected role distribution")
+        roles = Counter(self.roles.values())
+        require(len(self.roles) == count and self.roles.keys() == {player.id for player in self.players},
+                "wrong number of players or assigned roles")
+        require(roles.keys() <= ROLE_ACTIONS.keys(), "unknown assigned role")
+        if self.scenario.mode == "CLASSIC":
+            expected = Counter({"MAFIOSO": mafia, "DETECTIVE": 1})
+            if count >= 5:
+                expected["DOCTOR"] = 1
+            expected["CIVILIAN"] = count - sum(expected.values())
+            require(roles == expected, "unexpected CLASSIC distribution")
+        else:
+            neutral = sum(roles[role] for role in NEUTRAL_ROLES)
+            require(sum(roles[role] for role in MAFIA_ROLES) == mafia, "wrong mafia count")
+            require(roles["CIVILIAN"] >= 1, "EXTENDED is missing a civilian")
+            require(all(amount == 1 for role, amount in roles.items() if role not in BASIC_ROLES),
+                    "duplicate specialist")
+            require(neutral <= int(count >= 8), "invalid neutral count or threshold")
+            require(mafia >= 2 or not (roles["CLEANER"] or roles["SILENCER"]),
+                    "partner-dependent mafia specialist has no teammate")
+            slots = count - neutral - 1
+            max_specialists = min(mafia, 3 if mafia == 1 else 5) + min(8, slots - mafia)
+            specialists = count - neutral - roles["MAFIOSO"] - roles["CIVILIAN"]
+            require(min((slots + 1) // 2, max_specialists) <= specialists <= max_specialists,
+                    "specialist count is outside the global range")
         self.coverage.add("role distribution")
 
     def reveal(self, previous_id, test_timeout):
         host, observer = self.players[:2]
-        self.game_call("/start", data={})
+        check_public_room(self.game_call("/start", data={}))
+        public_room = self.request(f"/rooms/{self.code}")
+        check_public_room(public_room)
+        self.request(f"/rooms/{self.code}/game/debug/roles", expected=404)
         start = self.game_call(player=observer)
+        require(set(start) == {"gameId", "phase", "round", "readyPlayerCount", "totalPlayerCount",
+                               "roleRevealDeadline", "serverTime"}, "public game state exposed private data")
+        require(start["totalPlayerCount"] == len(public_room["players"]) == self.scenario.players,
+                "wrong public player count")
         self.game_id = start["gameId"]
         self.round = 1
         require(start["phase"] == "ROLE_REVEAL" and 28 <= seconds_left(start, "roleRevealDeadline") <= 30,
                 "role reveal did not begin with a 30s window")
         require(self.game_id != previous_id, "rematch reused game ID")
-        self.update_roles()
+        snapshots = self.update_roles()
         self.check_distribution()
+        for player, snapshot in snapshots:
+            target = snapshot["privateRole"].get("executionerTargetId")
+            if self.roles[player.id] == "EXECUTIONER":
+                require(target in self.roles and self.roles[target] not in MAFIA_ROLES | NEUTRAL_ROLES,
+                        "executioner did not receive a town target")
+            else:
+                require(target is None, "executioner target leaked")
         if previous_id:
             self.game_call("/ready", host, {"gameId": previous_id}, 409)
             self.game_call("/reset", host, {"gameId": previous_id}, 409)
@@ -253,16 +304,14 @@ class Simulation:
         mafia = [player for player in alive if self.roles[player.id] in MAFIA_ROLES]
         civilians = [player for player in alive if self.roles[player.id] == "CIVILIAN"]
         town_targets = civilians or [player for player in alive if player not in mafia]
-        victim = self.rng.choice(town_targets)
+        victim = self.rng.choice([p for p in town_targets if self.roles[p.id] != "SERIAL_KILLER"] or town_targets)
         detective = next((p for p in alive if self.roles[p.id] == "DETECTIVE"), None)
         silencer = next((p for p in mafia if self.roles[p.id] == "SILENCER"), None)
         reading = self.snapshot(silencer)["privateRole"] if silencer else {}
         partner_id = reading.get("partnerId")
         if silencer:
-            silence_id = {
-                "self": silencer.id, "partner": partner_id,
-                "other": next(p.id for p in alive if p not in mafia and p != victim),
-            }[self.scenario.silence]
+            other = next((p.id for p in alive if p not in mafia and p != victim), silencer.id)
+            silence_id = {"self": silencer.id, "partner": partner_id, "other": other}[self.scenario.silence]
         else:
             silence_id = None
         investigation = silencer or next((p for p in mafia if p.id == self.former_silencer), mafia[0])
@@ -280,10 +329,14 @@ class Simulation:
         for player in alive:
             state = self.game_call("/night", player)
             actions = {row["actionType"]: row for row in state["actions"]}
-            require(set(actions) == ROLE_ACTIONS[self.roles[player.id]], "night actions differ from assigned role")
+            role = self.roles[player.id]
+            expected_actions = set() if role == "MIMIC" and self.round > 1 else ROLE_ACTIONS[role]
+            require(set(actions) == expected_actions, "night actions differ from assigned role")
             for name, action in actions.items():
                 ids = [entry["id"] for entry in action["availableTargets"]]
-                require(set(ids) <= {p.id for p in alive}, "eliminated player is an available target")
+                eligible = self.players if name == "REVIVE" else alive
+                expected_ids = {p.id for p in eligible if name != "REVIVE" or p not in alive}
+                require(set(ids) <= expected_ids, "invalid living status of a night target")
                 if name == "MAFIA_KILL":
                     require(set(ids) == {p.id for p in alive if p not in mafia}, "incorrect mafia targets")
                     if force_runoff and player not in mafia[:2]:
@@ -300,8 +353,14 @@ class Simulation:
                     target = victim.id if name.lower() == relevant_defense else self.rng.choice(
                         [pid for pid in ids if pid != victim.id]
                     )
-                else:
+                elif name == "MIMIC_TARGET":
+                    # Choose the civilian under attack so the full-game path stays predictable.
+                    target = victim.id
+                elif name == "SUSPICION":
                     target = self.rng.choice(ids)
+                else:
+                    # The controlled development matrix exercises these specialist effects.
+                    continue
                 require(target in ids, f"{name} target missing")
                 reply = self.action("/night/action", player, actionType=name,
                                     targetId=target, mafiaVotingRound=1)
@@ -348,10 +407,12 @@ class Simulation:
         require(result["gameId"] == self.game_id and result["round"] == self.round, "wrong night result")
         eliminated = {p["id"] for p in result["eliminatedPlayers"]}
         defense = self.scenario.defense if self.round == 1 else ""
-        if defense == "heal":
+        protected = any(name.upper() == defense.upper() and target == victim.id
+                        for (_, name), target in non_mafia_actions.items())
+        if defense == "heal" and protected:
             require(not eliminated, "doctor did not save the target")
             self.coverage.add("doctor protection")
-        elif defense == "protect":
+        elif defense == "protect" and protected:
             bodyguard = next(p for p in alive if self.roles[p.id] == "BODYGUARD")
             require(eliminated == {bodyguard.id}, "bodyguard did not take the victim's place")
             self.coverage.add("bodyguard sacrifice")
@@ -364,7 +425,7 @@ class Simulation:
         if detective:
             check = self.game_call("/night/investigation", detective)
             require(check["targetId"] == investigation.id
-                    and check["mafia"] == (self.roles[investigation.id] == "MAFIOSO")
+                    and check["mafia"] == (self.roles[investigation.id] in MAFIA_ROLES - {"SILENCER"})
                     and "role" not in check, "detective received incorrect or private role information")
             self.coverage.add("detective negative on silencer" if silencer else "detective positive")
             if investigation.id == self.former_silencer:
@@ -372,6 +433,7 @@ class Simulation:
             someone_else = next(p for p in self.players if p != detective)
             self.game_call("/night/investigation", someone_else, expected=403)
         self.coverage.add("mafia vote privacy")
+        self.update_roles()
         return partner_id, silence_id
 
     def morning(self, previous_id, test_timeout):
@@ -449,10 +511,11 @@ class Simulation:
         roles = self.roles
         jester = next((p for p in alive if roles[p.id] == "JESTER"), None)
         partner = next((p for p in alive if p.id == partner_id), None)
+        serial = next((p for p in alive if roles[p.id] == "SERIAL_KILLER"), None)
         if mafia_win:
             target = next(p for p in alive if roles[p.id] not in MAFIA_ROLES)
         else:
-            target = jester or partner or next(p for p in alive if roles[p.id] in MAFIA_ROLES)
+            target = jester or serial or partner or next(p for p in alive if roles[p.id] in MAFIA_ROLES)
         voters = [p for p in alive if p != target]
         if previous_id and self.round == 1:
             self.action("/day/vote", voters[0], expected=409, gameId=previous_id, targetId=target.id, skip=False)
@@ -486,6 +549,10 @@ class Simulation:
         return wanted
 
     def expected_winner(self, alive):
+        if not alive:
+            return "DRAW"
+        if any(self.roles[p.id] == "SERIAL_KILLER" for p in alive):
+            return "SERIAL_KILLER" if len(alive) == 1 else None
         mafia = sum(self.roles[p.id] in MAFIA_ROLES for p in alive)
         return "TOWN" if mafia == 0 else "MAFIA" if mafia >= len(alive) - mafia else None
 

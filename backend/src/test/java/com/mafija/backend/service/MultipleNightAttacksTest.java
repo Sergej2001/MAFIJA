@@ -31,12 +31,10 @@ class MultipleNightAttacksTest {
         assertEquals(Team.NEUTRAL, SERIAL_KILLER.getTeam());
         assertEquals(List.of(SHERIFF_ATTACK), rules.getAvailableActions(SHERIFF));
         assertEquals(List.of(SERIAL_ATTACK), rules.getAvailableActions(SERIAL_KILLER));
-        for (GameMode mode : GameMode.values()) {
-            for (int count = 4; count <= 20; count++) {
-                var roles = new RoleAssignmentService().generateRoles(count, mode);
-                assertFalse(roles.contains(SHERIFF));
-                assertFalse(roles.contains(SERIAL_KILLER));
-            }
+        for (int count = 4; count <= 20; count++) {
+            var roles = new RoleAssignmentService().generateRoles(count, GameMode.CLASSIC);
+            assertFalse(roles.contains(SHERIFF));
+            assertFalse(roles.contains(SERIAL_KILLER));
         }
     }
 

@@ -27,12 +27,10 @@ class ResurrectionAndMimicTest {
         assertEquals(Team.TOWN, PRIEST.getTeam());
         assertEquals(Team.NEUTRAL, MIMIC.getTeam());
         var assignment = new RoleAssignmentService();
-        for (GameMode mode : GameMode.values()) {
-            for (int count = 4; count <= 20; count++) {
-                var roles = assignment.generateRoles(count, mode);
-                assertFalse(roles.contains(PRIEST));
-                assertFalse(roles.contains(MIMIC));
-            }
+        for (int count = 4; count <= 20; count++) {
+            var roles = assignment.generateRoles(count, GameMode.CLASSIC);
+            assertFalse(roles.contains(PRIEST));
+            assertFalse(roles.contains(MIMIC));
         }
     }
 

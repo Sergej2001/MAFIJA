@@ -1,11 +1,17 @@
 package com.mafija.backend.service;
 
 import com.mafija.backend.model.GameMode;
+import com.mafija.backend.model.GameState;
+import com.mafija.backend.model.Player;
 import com.mafija.backend.model.Role;
+import com.mafija.backend.model.Team;
 
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
 import java.util.List;
+import java.util.Random;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -13,6 +19,19 @@ class RoleAssignmentServiceTest {
 
     private final RoleAssignmentService service =
             new RoleAssignmentService();
+
+    private List<Role> extended(int players, int... choices) {
+        return new RoleAssignmentService(new Random() {
+            private int draw;
+
+            @Override
+            public int nextInt(int bound) {
+                int index = draw < choices.length ? choices[draw++] : 0;
+                assertTrue(index >= 0 && index < bound);
+                return index;
+            }
+        }).generateRoles(players, GameMode.EXTENDED);
+    }
 
     private long countRole(List<Role> roles, Role role) {
         return roles.stream()
@@ -36,79 +55,65 @@ class RoleAssignmentServiceTest {
     @Test
     void shouldGenerateCorrectRolesForFourPlayers() {
 
-        for (GameMode mode : GameMode.values()) {
 
-            var roles = service.generateRoles(4, mode);
+        var roles = service.generateRoles(4, GameMode.CLASSIC);
 
-            assertEquals(1, countRole(roles, Role.MAFIOSO));
-            assertEquals(1, countRole(roles, Role.DETECTIVE));
-            assertEquals(2, countRole(roles, Role.CIVILIAN));
-            assertEquals(0, countRole(roles, Role.DOCTOR));
-            assertEquals(0, countRole(roles, Role.SILENCER));
-        }
+        assertEquals(1, countRole(roles, Role.MAFIOSO));
+        assertEquals(1, countRole(roles, Role.DETECTIVE));
+        assertEquals(2, countRole(roles, Role.CIVILIAN));
+        assertEquals(0, countRole(roles, Role.DOCTOR));
+        assertEquals(0, countRole(roles, Role.SILENCER));
     }
 
     @Test
     void shouldIntroduceDoctorFromFivePlayers() {
 
-        for (GameMode mode : GameMode.values()) {
 
-            var roles = service.generateRoles(5, mode);
+        var roles = service.generateRoles(5, GameMode.CLASSIC);
 
-            assertEquals(1, countRole(roles, Role.MAFIOSO));
-            assertEquals(1, countRole(roles, Role.DOCTOR));
-            assertEquals(1, countRole(roles, Role.DETECTIVE));
-            assertEquals(2, countRole(roles, Role.CIVILIAN));
-        }
+        assertEquals(1, countRole(roles, Role.MAFIOSO));
+        assertEquals(1, countRole(roles, Role.DOCTOR));
+        assertEquals(1, countRole(roles, Role.DETECTIVE));
+        assertEquals(2, countRole(roles, Role.CIVILIAN));
     }
 
     @Test
     void shouldGenerateCorrectRolesForSixPlayers() {
 
-        for (GameMode mode : GameMode.values()) {
 
-            var roles = service.generateRoles(6, mode);
+        var roles = service.generateRoles(6, GameMode.CLASSIC);
 
-            assertEquals(1, countRole(roles, Role.MAFIOSO));
-            assertEquals(0, countRole(roles, Role.SILENCER));
-            assertEquals(1, countRole(roles, Role.DOCTOR));
-            assertEquals(1, countRole(roles, Role.DETECTIVE));
-            assertEquals(3, countRole(roles, Role.CIVILIAN));
-        }
+        assertEquals(1, countRole(roles, Role.MAFIOSO));
+        assertEquals(0, countRole(roles, Role.SILENCER));
+        assertEquals(1, countRole(roles, Role.DOCTOR));
+        assertEquals(1, countRole(roles, Role.DETECTIVE));
+        assertEquals(3, countRole(roles, Role.CIVILIAN));
     }
 
     @Test
     void shouldAssignTwoRegularMafiaForSevenPlayers() {
 
-        for (GameMode mode : GameMode.values()) {
 
-            var roles = service.generateRoles(7, mode);
+        var roles = service.generateRoles(7, GameMode.CLASSIC);
 
-            assertEquals(2, countRole(roles, Role.MAFIOSO));
-            assertEquals(0, countRole(roles, Role.SILENCER));
-            assertEquals(1, countRole(roles, Role.DOCTOR));
-            assertEquals(1, countRole(roles, Role.DETECTIVE));
-            assertEquals(3, countRole(roles, Role.CIVILIAN));
-            assertEquals(0, countRole(roles, Role.BODYGUARD));
-        }
+        assertEquals(2, countRole(roles, Role.MAFIOSO));
+        assertEquals(0, countRole(roles, Role.SILENCER));
+        assertEquals(1, countRole(roles, Role.DOCTOR));
+        assertEquals(1, countRole(roles, Role.DETECTIVE));
+        assertEquals(3, countRole(roles, Role.CIVILIAN));
+        assertEquals(0, countRole(roles, Role.BODYGUARD));
     }
 
     @Test
-    void shouldIntroduceSilencerAndBodyguardAtEightPlayers() {
-
-        var roles = service.generateRoles(
-                8,
-                GameMode.EXTENDED
-        );
-
-        assertEquals(1, countRole(roles, Role.MAFIOSO));
+    void eightPlayersCanReceiveBothPartnerDependentSpecialists() {
+        var roles = extended(8, 1, 0, 3, 0);
         assertEquals(1, countRole(roles, Role.SILENCER));
-        assertEquals(1, countRole(roles, Role.DOCTOR));
-        assertEquals(1, countRole(roles, Role.DETECTIVE));
-        assertEquals(1, countRole(roles, Role.BODYGUARD));
-        assertEquals(3, countRole(roles, Role.CIVILIAN));
-        assertEquals(0, countRole(roles, Role.JESTER));
-        assertEquals(0, countRole(roles, Role.MAYOR));
+        assertEquals(1, countRole(roles, Role.CLEANER));
+        assertEquals(0, countRole(roles, Role.MAFIOSO));
+
+        var roster = IntStream.range(0, 8).mapToObj(index -> new Player("Player " + index, index == 0)).toList();
+        var game = new GameState(roster, roles, Clock.systemUTC(), null);
+        assertEquals(roster.get(roles.indexOf(Role.CLEANER)).getId(), game.getSilencerPartnerId());
     }
 
     @Test
@@ -131,54 +136,22 @@ class RoleAssignmentServiceTest {
     }
 
     @Test
-    void shouldGenerateCorrectRolesForNinePlayers() {
-
-        var roles = service.generateRoles(
-                9,
-                GameMode.EXTENDED
-        );
-
-        assertEquals(1, countRole(roles, Role.MAFIOSO));
-        assertEquals(1, countRole(roles, Role.SILENCER));
-        assertEquals(1, countRole(roles, Role.DOCTOR));
-        assertEquals(1, countRole(roles, Role.DETECTIVE));
-        assertEquals(1, countRole(roles, Role.BODYGUARD));
-        assertEquals(4, countRole(roles, Role.CIVILIAN));
-
-        assertFalse(roles.contains(Role.JESTER));
-        assertFalse(roles.contains(Role.MAYOR));
+    void ninePlayersCanPlayWithoutNeutralRole() {
+        var roles = extended(9, 0, 0, 0);
+        assertEquals(9, roles.size());
+        assertEquals(0, roles.stream().filter(role -> role.getTeam() == Team.NEUTRAL).count());
     }
 
     @Test
-    void shouldIntroduceJesterAtTenPlayers() {
-
-        var roles = service.generateRoles(
-                10,
-                GameMode.EXTENDED
-        );
-
-        assertEquals(1, countRole(roles, Role.JESTER));
-        assertEquals(4, countRole(roles, Role.CIVILIAN));
-
-        assertFalse(roles.contains(Role.MAYOR));
+    void tenPlayersCanReceiveJester() {
+        assertTrue(extended(10, 1, 0, 0, 0).contains(Role.JESTER));
     }
 
     @Test
-    void shouldIntroduceMayorAndThirdMafiaAtElevenPlayers() {
-
-        var roles = service.generateRoles(
-                11,
-                GameMode.EXTENDED
-        );
-
-        assertEquals(2, countRole(roles, Role.MAFIOSO));
-        assertEquals(1, countRole(roles, Role.SILENCER));
-        assertEquals(1, countRole(roles, Role.DOCTOR));
-        assertEquals(1, countRole(roles, Role.DETECTIVE));
-        assertEquals(1, countRole(roles, Role.BODYGUARD));
-        assertEquals(1, countRole(roles, Role.JESTER));
-        assertEquals(1, countRole(roles, Role.MAYOR));
-        assertEquals(3, countRole(roles, Role.CIVILIAN));
+    void elevenPlayersCanReceiveMayorWithThreeMafia() {
+        var roles = extended(11, 0, 5, 1);
+        assertEquals(3, roles.stream().filter(Role::isMafia).count());
+        assertTrue(roles.contains(Role.MAYOR));
     }
 
     @Test
@@ -227,34 +200,14 @@ class RoleAssignmentServiceTest {
     }
 
     @Test
-    void shouldIntroduceExtendedRolesAtCorrectThresholds() {
-
+    void shouldApplyNeutralAndPartnerThresholds() {
         for (int count = 4; count <= 20; count++) {
-
-            var roles = service.generateRoles(
-                    count,
-                    GameMode.EXTENDED
-            );
-
-            assertEquals(
-                    count >= 8 ? 1 : 0,
-                    countRole(roles, Role.SILENCER)
-            );
-
-            assertEquals(
-                    count >= 8 ? 1 : 0,
-                    countRole(roles, Role.BODYGUARD)
-            );
-
-            assertEquals(
-                    count >= 10 ? 1 : 0,
-                    countRole(roles, Role.JESTER)
-            );
-
-            assertEquals(
-                    count >= 11 ? 1 : 0,
-                    countRole(roles, Role.MAYOR)
-            );
+            var roles = count < 8 ? extended(count, 0, 0) : extended(count, 1, 0, 0, 0);
+            assertEquals(count >= 8 ? 1 : 0, countRole(roles, Role.JESTER));
+            if (count < 7) {
+                assertFalse(roles.contains(Role.SILENCER));
+                assertFalse(roles.contains(Role.CLEANER));
+            }
         }
     }
 
@@ -274,7 +227,7 @@ class RoleAssignmentServiceTest {
             assertTrue(silencerCount <= 1);
 
             if (silencerCount == 1) {
-                assertTrue(roles.contains(Role.MAFIOSO));
+                assertTrue(roles.stream().filter(Role::isMafia).count() >= 2);
             }
         }
     }
@@ -282,27 +235,25 @@ class RoleAssignmentServiceTest {
     @Test
     void shouldAlwaysIncludeBasicRoles() {
 
-        for (GameMode mode : GameMode.values()) {
-            for (int count = 4; count <= 20; count++) {
+        for (int count = 4; count <= 20; count++) {
 
-                var roles = service.generateRoles(count, mode);
+            var roles = service.generateRoles(count, GameMode.CLASSIC);
 
-                assertTrue(
-                        roles.stream().anyMatch(Role::isMafia)
-                );
+            assertTrue(
+                    roles.stream().anyMatch(Role::isMafia)
+            );
 
-                assertTrue(roles.contains(Role.CIVILIAN));
+            assertTrue(roles.contains(Role.CIVILIAN));
 
-                assertEquals(
-                        1,
-                        countRole(roles, Role.DETECTIVE)
-                );
+            assertEquals(
+                    1,
+                    countRole(roles, Role.DETECTIVE)
+            );
 
-                assertEquals(
-                        count >= 5 ? 1 : 0,
-                        countRole(roles, Role.DOCTOR)
-                );
-            }
+            assertEquals(
+                    count >= 5 ? 1 : 0,
+                    countRole(roles, Role.DOCTOR)
+            );
         }
     }
 
@@ -347,63 +298,24 @@ class RoleAssignmentServiceTest {
     }
 
     @Test
-    void shouldGenerateExactExtendedRoleDistribution() {
-
-        // Columns:
-        // Mafia, Silencer, Doctor, Detective,
-        // Bodyguard, Jester, Mayor, Civilian.
-
-        int[][] expected = {
-                {1, 0, 0, 1, 0, 0, 0, 2},
-                {1, 0, 1, 1, 0, 0, 0, 2},
-                {1, 0, 1, 1, 0, 0, 0, 3},
-                {2, 0, 1, 1, 0, 0, 0, 3},
-                {1, 1, 1, 1, 1, 0, 0, 3},
-                {1, 1, 1, 1, 1, 0, 0, 4},
-                {1, 1, 1, 1, 1, 1, 0, 4},
-                {2, 1, 1, 1, 1, 1, 1, 3},
-                {2, 1, 1, 1, 1, 1, 1, 4},
-                {2, 1, 1, 1, 1, 1, 1, 5},
-                {2, 1, 1, 1, 1, 1, 1, 6},
-                {3, 1, 1, 1, 1, 1, 1, 6},
-                {3, 1, 1, 1, 1, 1, 1, 7},
-                {3, 1, 1, 1, 1, 1, 1, 8},
-                {3, 1, 1, 1, 1, 1, 1, 9},
-                {4, 1, 1, 1, 1, 1, 1, 9},
-                {4, 1, 1, 1, 1, 1, 1, 10}
-        };
-
-        Role[] roleOrder = {
-                Role.MAFIOSO,
-                Role.SILENCER,
-                Role.DOCTOR,
-                Role.DETECTIVE,
-                Role.BODYGUARD,
-                Role.JESTER,
-                Role.MAYOR,
-                Role.CIVILIAN
-        };
-
+    void shouldGenerateValidExtendedRoleDistributionAtBothBounds() {
         for (int count = 4; count <= 20; count++) {
-
-            var roles = service.generateRoles(
-                    count,
-                    GameMode.EXTENDED
-            );
-
-            int[] row = expected[count - 4];
-
-            for (int i = 0; i < roleOrder.length; i++) {
-
-                assertEquals(
-                        row[i],
-                        countRole(roles, roleOrder[i]),
-                        "Incorrect count for "
-                                + roleOrder[i]
-                                + " with "
-                                + count
-                                + " players"
-                );
+            for (boolean last : List.of(false, true)) {
+                var endpointRandom = new Random() {
+                    @Override
+                    public int nextInt(int bound) {
+                        return last ? bound - 1 : 0;
+                    }
+                };
+                var roles = new RoleAssignmentService(endpointRandom).generateRoles(count, GameMode.EXTENDED);
+                int mafia = count < 7 ? 1 : count < 11 ? 2 : count < 15 ? 3 : count < 19 ? 4 : 5;
+                int neutral = last && count >= 8 ? 1 : 0;
+                int capacity = count - neutral - 1;
+                int max = mafia + Math.min(8, capacity - mafia);
+                int expected = last ? max : Math.min((capacity + 1) / 2, max);
+                assertEquals(expected, roles.stream().filter(role -> role != Role.MAFIOSO
+                        && role != Role.CIVILIAN && role.getTeam() != Team.NEUTRAL).count());
+                assertTrue(RoleCompositionValidator.isValid(roles, count, mafia, neutral, true));
             }
         }
     }

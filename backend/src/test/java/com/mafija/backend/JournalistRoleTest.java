@@ -72,13 +72,11 @@ class JournalistRoleTest {
     }
 
     @Test
-    void journalistIsTownAndAbsentFromExistingAutomaticDistributions() {
+    void journalistIsTownAndAbsentFromClassic() {
         assertEquals(Team.TOWN, Role.JOURNALIST.getTeam());
         var assignment = new RoleAssignmentService();
-        for (GameMode mode : GameMode.values()) {
-            for (int count = 4; count <= 20; count++) {
-                assertFalse(assignment.generateRoles(count, mode).contains(Role.JOURNALIST));
-            }
+        for (int count = 4; count <= 20; count++) {
+            assertFalse(assignment.generateRoles(count, GameMode.CLASSIC).contains(Role.JOURNALIST));
         }
     }
 

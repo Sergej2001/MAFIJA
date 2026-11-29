@@ -254,6 +254,37 @@ class ExpandedReleaseIntegrationTest {
     }
 
     @Test
+    void controlledRosterPreservesSilenceBodyguardSacrificeAndDetectiveResults() throws Exception {
+        for (int silenced : List.of(0, 1, 6)) {
+            var f = new Game(List.of(SILENCER, MAFIOSO, DETECTIVE, BODYGUARD,
+                    CIVILIAN, CIVILIAN, CIVILIAN, CIVILIAN));
+            f.start(null);
+            f.choose(new Choice(0, "MAFIA_KILL", 4), new Choice(1, "MAFIA_KILL", 4),
+                    new Choice(0, "SILENCE", silenced), new Choice(2, "INVESTIGATE", 0),
+                    new Choice(3, "PROTECT", 4));
+            f.tick();
+            f.morning(List.of(3), List.of());
+            assertEquals(f.id(silenced).toString(),
+                    f.read("/night/result", 4).path("silencedPlayer").path("id").asText());
+            assertFalse(f.read("/night/investigation", 2).path("mafia").asBoolean());
+            f.rejectRead("/night/investigation", 4, 403);
+
+            f.tick();
+            var discussion = f.read("/day", silenced);
+            assertTrue(discussion.path("silenced").asBoolean());
+            assertTrue(discussion.path("canVoteToSkipDiscussion").asBoolean());
+            f.tick();
+            f.vote(2, 1);
+            f.tick();
+            assertEquals(MAFIOSO, f.role(0));
+            f.tick();
+            f.choose(new Choice(2, "INVESTIGATE", 0));
+            f.tick();
+            assertTrue(f.read("/night/investigation", 2).path("mafia").asBoolean());
+        }
+    }
+
+    @Test
     void silencerReceivesPrivateTransformationNoticeAfterNightElimination() throws Exception {
         var f = new Game(List.of(SILENCER, MAFIOSO, SHERIFF, CIVILIAN, CIVILIAN, CIVILIAN));
         f.start(null);
@@ -411,9 +442,16 @@ class ExpandedReleaseIntegrationTest {
                 .contentType("application/json").content("{\"nickname\":\"Fourth\"}"))
                 .andExpect(status().isOk());
         f.write("/start", 0, Map.of(), 200);
-        assertEquals(Map.of(MAFIOSO, 1L, DETECTIVE, 1L, CIVILIAN, 2L),
-                f.room.getPlayers().stream().collect(java.util.stream.Collectors.groupingBy(
-                        player -> f.game().getPlayerRole(player.getId()), java.util.stream.Collectors.counting())));
+        var assigned = f.room.getPlayers().stream()
+                .map(player -> f.game().getInitialRole(player.getId())).toList();
+        assertEquals(4, assigned.size());
+        assertEquals(1, assigned.stream().filter(Role::isMafia).count());
+        assertTrue(assigned.contains(CIVILIAN));
+        assertTrue(assigned.stream().noneMatch(role -> role.getTeam() == Team.NEUTRAL));
+        assertFalse(assigned.contains(SILENCER));
+        assertFalse(assigned.contains(CLEANER));
+        long specialists = assigned.stream().filter(role -> role != MAFIOSO && role != CIVILIAN).count();
+        assertTrue(specialists >= 2 && specialists <= 3);
     }
 
     @Test

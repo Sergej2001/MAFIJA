@@ -5,6 +5,7 @@ import com.mafija.backend.dto.PrivateRoleResponse;
 import com.mafija.backend.dto.RoomResponse;
 import com.mafija.backend.dto.SessionSnapshotResponse;
 
+import com.mafija.backend.model.GameMode;
 import com.mafija.backend.model.GamePhase;
 import com.mafija.backend.model.GameState;
 import com.mafija.backend.model.Player;
@@ -75,6 +76,10 @@ public class GameService {
             int playerCount = room.getPlayers().size();
 
             if (playerCount < 4) {
+                if (room.getSettings().gameMode() == GameMode.CUSTOM) {
+                    throw new CustomConfigurationException(CustomConfigurationException.Code.CUSTOM_TOO_FEW_PLAYERS,
+                            "playerCount", playerCount, "At least four players are required");
+                }
                 throw new ResponseStatusException(
                         HttpStatus.CONFLICT,
                         "At least four players are required"

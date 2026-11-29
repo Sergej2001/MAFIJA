@@ -157,7 +157,7 @@ class RoleAssignmentServiceTest {
     @Test
     void shouldGenerateCorrectMafiaCount() {
 
-        for (GameMode mode : GameMode.values()) {
+        for (GameMode mode : List.of(GameMode.CLASSIC, GameMode.EXTENDED)) {
             for (int count = 4; count <= 20; count++) {
 
                 var roles = service.generateRoles(count, mode);

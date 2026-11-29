@@ -1,5 +1,6 @@
 package com.mafija.backend.service;
 
+import com.mafija.backend.model.CustomRules;
 import com.mafija.backend.model.GameMode;
 import com.mafija.backend.model.Role;
 import com.mafija.backend.model.Room;
@@ -33,7 +34,11 @@ public class RoleAssignmentService {
     }
 
     public List<Role> generateRoles(Room room) {
-        return generateRoles(room.getPlayers().size(), room.getSettings().gameMode());
+        var settings = room.getSettings();
+        int players = room.getPlayers().size();
+        return settings.gameMode() == GameMode.CUSTOM
+                ? CustomRoleAssignment.generate(settings.customRules(), players, random)
+                : generateRoles(players, settings.gameMode());
     }
 
     public List<Role> generateRoles(
@@ -51,6 +56,10 @@ public class RoleAssignmentService {
             throw new IllegalArgumentException(
                     "Game mode is required"
             );
+        }
+
+        if (gameMode == GameMode.CUSTOM) {
+            return CustomRoleAssignment.generate(CustomRules.defaults(), playerCount, random);
         }
 
         int mafiaCount = calculateMafiaCount(playerCount);

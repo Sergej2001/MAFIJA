@@ -7,6 +7,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+import tools.jackson.databind.JsonNode;
+
 public record CreateRoomRequest(
 
         @NotBlank
@@ -22,7 +24,12 @@ public record CreateRoomRequest(
         int discussionTime,
 
         @NotNull
-        GameMode gameMode
+        GameMode gameMode,
+
+        JsonNode customRules
 
 ) {
+    public CreateRoomRequest(String nickname, int maxPlayers, int discussionTime, GameMode gameMode) {
+        this(nickname, maxPlayers, discussionTime, gameMode, null);
+    }
 }

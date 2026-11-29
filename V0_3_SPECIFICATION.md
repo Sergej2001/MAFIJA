@@ -1,6 +1,6 @@
 # MAFIJA v0.3.0-alpha — tehnička specifikacija
 
-Osnova je tag `v0.2.0-alpha`, commit `680f0cf456e1b4f1519ff24caab62aeddd01f0f7`. **Zahtev** označava pravilo iz zadatka ili već usvojeno pravilo iz [GAME_RULES.md](GAME_RULES.md). **Predlog** označava tehnički pristup za naredne etape. Trenutna implementaciona etapa obuhvata EXTENDED raspodelu i validator kompozicije. UI/UX redizajn, animacije, audio, Cinema Party i javna mrežna infrastruktura pripadaju kasnijim etapama.
+Osnova je tag `v0.2.0-alpha`, commit `680f0cf456e1b4f1519ff24caab62aeddd01f0f7`. **Zahtev** označava pravilo iz zadatka ili već usvojeno pravilo iz [GAME_RULES.md](GAME_RULES.md). **Predlog** označava tehnički pristup za naredne etape. Implementirani su nova EXTENDED raspodela, validator kompozicije i CUSTOM backend. UI/UX redizajn, animacije, audio, Cinema Party i javna mrežna infrastruktura pripadaju kasnijim etapama.
 
 ## 1. Analiza trenutnog stanja
 
@@ -48,15 +48,21 @@ Najpre uvrstiti obavezne specijaliste. Kurva i Čistač zahtevaju najmanje još 
 
 ## 4. Backend i API
 
-**Predlog.** Zadržati postojeću putanju CLASSIC u `RoleAssignmentService`. Dodati odvojeni proračun izvodljivosti i izvlačenje kompozicije za nova dva režima. Kontrolisana dodela ostaje u test izvorima. Ujediniti validaciju zahteva za kreiranje i izmenu. Na snimanju proveriti tipove, dozvoljene vrednosti, kapacitet i konflikte nezavisne od broja prisutnih. Lobi može sačuvati podešavanja koja će postati izvodljiva kada pristigne još igrača. Pri startu proveriti stvarni spisak pod bravom sobe. Čuvati nepromenljiv snimak pravila u `GameState`. `RoomSettings` ostaje predložak za sledeći start.
+CLASSIC i EXTENDED zadržavaju prethodne API ugovore. CUSTOM validacija pri čuvanju proverava tipove, kapacitet i konflikte nezavisne od trenutnog spiska. Start pod bravom sobe proverava stvarni spisak, zatim upisuje partiju i registruje tajmer. `GameState` čuva nepromenljiv snimak podešavanja, a `RoomSettings` je predložak za sledeći start.
 
-| Površina | Predložena promena |
+| Površina | Ugovor |
 | --- | --- |
-| `POST /api/rooms`, `PUT /api/rooms/{code}/game/settings` | Zadržati osnovna polja. Za `CUSTOM` dodati `customRules` sa `mafiaCount`, `roleStatuses`, `nightSeconds`, `votingSeconds`, `revealRoleOnElimination`, `allowDiscussionSkip`, `allowEliminationSkip`. `discussionTime` ostaje jedno polje. Zahtevati status svih 17 specijalnih uloga u CUSTOM i odbiti nepoznata imena, vrednosti i režimski nedozvoljena polja. |
-| Start i lobi | `RoomResponse.settings` prikazuje izabrana pravila i statuse, uključujući REQUIRED. Server vraća stabilan kod razloga za neizvodljiv start sa stvarnim brojem igrača i relevantnim poljem. Predlog je 400 za neispravan zahtev, 403 za operaciju dostupnu samo domaćinu, 409 za konflikt sa stanjem ili trenutnim spiskom. |
+| `POST /api/rooms`, `PUT /api/rooms/{code}/game/settings` | Prihvataju `gameMode: "CUSTOM"` i opciono `customRules` sa isključivo `mafiaCount` i `roleStatuses`. Ako je objekat izostavljen ili `null`, koriste se jedan mafijaš i svih 17 specijalista na `OFF`. Ako je objekat poslat, potreban je ceo broj mafijaša i svih 17 statusa. Osnovne uloge nemaju status. `discussionTime` za sada ostaje 60, 120 ili 180 sekundi. |
+| Lobi i start | Kreiranje vraća `201` i `room.settings.customRules`. Izmena i start vraćaju `200` i `settings.customRules`; javno čitanje sobe takođe prikazuje konfiguraciju. Izvučena kompozicija ne ulazi u ove odgovore. Izmena je dozvoljena domaćinu u `WAITING`. |
+| CUSTOM validacija | Odgovor sadrži `code`, `message` i `field`. Nepodržana ili neizvodljiva konfiguracija pri čuvanju vraća `400`. Neizvodljiv start prema stvarnom spisku vraća `409` i `playerCount`. Operacije izvan ovlašćenja domaćina i dalje vraćaju `403`. |
+| `POST /api/rooms/{code}/game/reset` | Domaćin šalje završeni `gameId`. Odgovor `200` vraća sobu u `WAITING` sa sačuvanim podešavanjima i praznim `gameId`. Sledeći uspešan start izdaje novi identifikator. |
 | Aktivni izlazak | `POST /api/rooms/{code}/game/leave` sa autentifikovanom sesijom i `gameId`. Predloženi odgovor 202 znači da je namera zapisana, a ponavljanje istog zahteva vraća isti ishod dok potvrda može da se proveri. Stari `gameId` ne deluje na revanš. Postojeći izlaz iz lobija ostaje. |
 | Faza i rezultati | Koristiti postojeće rokove u odgovorima faza. Dostaviti merodavne opcije potrebne klijentu. Dodati poseban javni prikaz eliminacije sa opcionom ulogom iz događaja smrti i odvojen događaj dobrovoljnog odlaska. Zajednički `NightPlayerResponse` koriste i drugi tokovi, pa ga zadržati bez polja za ulogu. |
 | Privatni podaci | Autentifikovani snimak i postojeći privatni endpointi čuvaju uloge, izveštaje, ciljeve i mafijaške podatke po postojećim dozvolama. WebSocket šalje signal za osvežavanje. Javni prikaz odlaska prenosi identitet i fazu, bez razloga dobijenog iz privatnog stanja. |
+
+Kodovi validacije su `CUSTOM_RULES_NOT_ALLOWED`, `CUSTOM_INVALID_RULES`, `CUSTOM_INVALID_ROLE_STATUSES`, `CUSTOM_TOO_FEW_PLAYERS`, `CUSTOM_INVALID_MAFIA_COUNT`, `CUSTOM_MULTIPLE_REQUIRED_NEUTRALS`, `CUSTOM_NEUTRAL_REQUIRES_EIGHT`, `CUSTOM_ROLE_REQUIRES_MAFIA_PARTNER`, `CUSTOM_REQUIRED_ROLES_EXCEED_CAPACITY` i `CUSTOM_NO_VALID_COMPOSITION`. Dodatna polja za trajanja i opcije faza iz sledećeg odeljka pripadaju kasnijoj etapi.
+
+Ponovljiva provera živog CUSTOM API-ja pokreće se komandom `python3 backend/scripts/simulate_full_game.py --custom` nad standardnim backendom na `127.0.0.1:18080`, ili uz `--base-url` za drugu adresu. Scenario pokriva odbijeni start, dopunu spiska, javnu i privatnu vidljivost i revanš sa novim `gameId`.
 
 ## 5. Tajmeri, opcije i faze
 

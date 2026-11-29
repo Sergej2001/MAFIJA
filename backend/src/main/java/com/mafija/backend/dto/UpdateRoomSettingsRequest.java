@@ -6,6 +6,8 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
+import tools.jackson.databind.JsonNode;
+
 public record UpdateRoomSettingsRequest(
 
         @NotNull
@@ -17,7 +19,12 @@ public record UpdateRoomSettingsRequest(
         Integer discussionTime,
 
         @NotNull
-        GameMode gameMode
+        GameMode gameMode,
+
+        JsonNode customRules
 
 ) {
+    public UpdateRoomSettingsRequest(Integer maxPlayers, Integer discussionTime, GameMode gameMode) {
+        this(maxPlayers, discussionTime, gameMode, null);
+    }
 }

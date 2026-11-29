@@ -77,11 +77,14 @@ def require(condition, message):
         raise AssertionError(message)
 
 
-def check_public_room(room):
+def check_public_room(room, custom_rules=None):
     require(set(room) == {"id", "code", "status", "gameId", "settings", "players"},
             "public room contains unexpected fields")
-    require(set(room["settings"]) == {"maxPlayers", "discussionTime", "gameMode"},
-            "room settings contain unexpected fields")
+    settings_fields = {"maxPlayers", "discussionTime", "gameMode"}
+    if custom_rules is not None:
+        settings_fields.add("customRules")
+        require(room["settings"]["customRules"] == custom_rules, "public custom settings changed")
+    require(set(room["settings"]) == settings_fields, "room settings contain unexpected fields")
     require(all(set(player) == {"id", "nickname", "host", "alive"} for player in room["players"]),
             "public roster exposed private data")
 
@@ -598,10 +601,94 @@ class Simulation:
         self.log("coverage: " + ", ".join(sorted(self.coverage)))
 
 
+def verify_custom(url, seed, timeout):
+    simulation = Simulation(url, Scenario(5, "CUSTOM"), seed, timeout)
+    statuses = dict.fromkeys(ROLE_ACTIONS.keys() - BASIC_ROLES, "OFF")
+    statuses.update(FRAMER="REQUIRED", INFORMANT="REQUIRED")
+    rules = {"mafiaCount": 2, "roleStatuses": statuses}
+    created = simulation.request("/rooms", data={
+        "nickname": "Host",
+        "maxPlayers": 12,
+        "discussionTime": 60,
+        "gameMode": "CUSTOM",
+        "customRules": rules,
+    }, expected=201)
+    check_public_room(created["room"], rules)
+    simulation.code = created["room"]["code"]
+    path = f"/rooms/{simulation.code}"
+    host = Player(created["playerId"], "Host", created["sessionToken"])
+    simulation.players.append(host)
+
+    def join(index):
+        nickname = f"Guest {index}"
+        reply = simulation.request(f"{path}/join", data={"nickname": nickname})
+        simulation.players.append(Player(reply["playerId"], nickname, reply["sessionToken"]))
+
+    for index in range(1, 4):
+        join(index)
+    simulation.game_call("/start", data={}, expected=409)
+    waiting = simulation.request(path)
+    check_public_room(waiting, rules)
+    require(waiting["status"] == "WAITING" and waiting["gameId"] is None, "rejected start changed room")
+    join(4)
+
+    def start(previous_id=None):
+        room = simulation.game_call("/start", data={})
+        check_public_room(room, rules)
+        check_public_room(simulation.request(path), rules)
+        game_id = room["gameId"]
+        require(game_id and game_id != previous_id, "start returned an old or missing game ID")
+        public_game = simulation.game_call(player=simulation.players[1])
+        require(set(public_game) == {"gameId", "phase", "round", "readyPlayerCount",
+                                    "totalPlayerCount", "roleRevealDeadline", "serverTime"},
+                "public game exposed private state")
+        require(public_game["gameId"] == game_id and public_game["totalPlayerCount"] == 5
+                and public_game["phase"] == "ROLE_REVEAL", "start did not use the actual roster")
+        simulation.request(f"{path}/game/my-role", expected=401)
+        roles = {player.id: simulation.game_call("/my-role", player) for player in simulation.players}
+        require(Counter(card["role"] for card in roles.values()) == Counter(FRAMER=1, INFORMANT=1, CIVILIAN=3),
+                "invalid CUSTOM composition")
+        mafia = {player_id for player_id, card in roles.items() if card["role"] in MAFIA_ROLES}
+        for player_id, card in roles.items():
+            expected = mafia - {player_id} if player_id in mafia else set()
+            require(card["gameId"] == game_id and set(card["mafiaTeammateIds"]) == expected,
+                    "private role response exposed another role or the wrong team")
+        return game_id, mafia
+
+    simulation.game_id, mafia = start()
+    for player in simulation.players:
+        simulation.game_call("/ready", player, {"gameId": simulation.game_id})
+    victim = next(player for player in simulation.players if player.id not in mafia)
+    simulation.round = 1
+    for player in simulation.players:
+        if player.id in mafia:
+            simulation.action("/night/action", player, actionType="MAFIA_KILL",
+                              targetId=victim.id, mafiaVotingRound=1)
+    simulation.wait({"DAY_RESULTS"})
+    for player in simulation.players:
+        if player != victim:
+            simulation.action("/day/confirm", player)
+    simulation.wait({"GAME_OVER"})
+    require(simulation.game_call("/result")["winner"] == "MAFIA", "expected mafia parity")
+    while simulation.request(path)["status"] != "FINISHED":
+        time.sleep(min(0.25, simulation.remaining()))
+
+    reset = simulation.game_call("/reset", data={"gameId": simulation.game_id})
+    check_public_room(reset, rules)
+    require(reset["status"] == "WAITING" and reset["gameId"] is None
+            and all(player["alive"] for player in reset["players"]), "rematch left stale state")
+    start(simulation.game_id)
+    simulation.game_call("/ready", host, {"gameId": simulation.game_id}, expected=409)
+    simulation.log("PASS create, rejected start, roster correction, private roles and rematch")
+
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", default="http://127.0.0.1:18080/api")
-    parser.add_argument("--suite", action="store_true", help="Run the 8-scenario integration matrix")
+    run_mode = parser.add_mutually_exclusive_group()
+    run_mode.add_argument("--suite", action="store_true", help="Run the 8-scenario integration matrix")
+    run_mode.add_argument("--custom", action="store_true", help="Run the CUSTOM start and rematch scenario")
     parser.add_argument("--players", type=int, choices=range(4, 21), default=8)
     parser.add_argument("--mode", choices=("CLASSIC", "EXTENDED"), default="EXTENDED")
     parser.add_argument("--games", type=int, help="Games per room, including rematches")
@@ -611,6 +698,13 @@ def main():
     args = parser.parse_args()
     if not math.isfinite(args.timeout) or args.timeout <= 0 or args.workers < 1 or (args.games is not None and args.games < 1):
         parser.error("timeout, workers and games must be positive")
+    if args.custom:
+        try:
+            verify_custom(args.base_url, args.seed, args.timeout)
+        except (AssertionError, KeyError, ValueError) as error:
+            print(f"FAIL CUSTOM: {error}", flush=True)
+            return 1
+        return 0
     if args.suite:
         scenarios = SUITE
     else:

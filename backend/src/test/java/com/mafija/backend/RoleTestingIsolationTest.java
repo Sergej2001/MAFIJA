@@ -38,7 +38,7 @@ class RoleTestingIsolationTest {
             for (int index = 1; index < 8; index++) room.addPlayer(new Player("Bot " + index, false));
             var assigned = standard.generateRoles(room);
             assertEquals(8, assigned.size());
-            assertEquals(2, assigned.stream().filter(Role::isMafia).count());
+            assertEquals(mode == GameMode.CUSTOM ? 1 : 2, assigned.stream().filter(Role::isMafia).count());
             assertTrue(assigned.contains(Role.CIVILIAN));
             if (mode == GameMode.CLASSIC) {
                 assertTrue(assigned.contains(Role.DETECTIVE));

@@ -52,7 +52,8 @@ public class RoomService {
         RoomSettings settings = new RoomSettings(
                 request.maxPlayers(),
                 request.discussionTime(),
-                request.gameMode()
+                request.gameMode(),
+                RoomCustomSettings.validate(request.gameMode(), request.maxPlayers(), request.customRules())
         );
 
         for (int attempt = 0; attempt < 100; attempt++) {

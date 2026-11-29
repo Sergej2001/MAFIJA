@@ -35,8 +35,8 @@ final class ExtendedRoleAssignment {
         var eligibleMafia = MAFIA_SPECIALISTS.stream()
                 .filter(role -> RoleCompositionValidator.canAssign(role, mafiaSeats, townSeats))
                 .toList();
-        var mafiaOptions = subsets(eligibleMafia, mafiaSeats);
-        var townOptions = subsets(TOWN_SPECIALISTS, townSeats - 1);
+        var mafiaOptions = RoleSubsets.subsets(eligibleMafia, mafiaSeats);
+        var townOptions = RoleSubsets.subsets(TOWN_SPECIALISTS, townSeats - 1);
 
         // Each pair represents a unique composition. Group by global count before drawing.
         var byCount = new TreeMap<Integer, List<Specialists>>();
@@ -88,23 +88,5 @@ final class ExtendedRoleAssignment {
             return null;
         }
         return eligible.get(random.nextInt(eligible.size()));
-    }
-
-    private static List<List<Role>> subsets(List<Role> catalogue, int capacity) {
-        var options = new ArrayList<List<Role>>();
-        for (int mask = 0; mask < (1 << catalogue.size()); mask++) {
-            int size = Integer.bitCount(mask);
-            if (size > capacity) {
-                continue;
-            }
-            var subset = new ArrayList<Role>(size);
-            for (int index = 0; index < catalogue.size(); index++) {
-                if ((mask & (1 << index)) != 0) {
-                    subset.add(catalogue.get(index));
-                }
-            }
-            options.add(subset);
-        }
-        return options;
     }
 }

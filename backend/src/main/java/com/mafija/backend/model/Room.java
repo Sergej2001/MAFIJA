@@ -110,7 +110,8 @@ public class Room {
                 List.copyOf(players),
                 roles,
                 clock,
-                fixedExecutionerTarget
+                fixedExecutionerTarget,
+                settings
         );
 
         for (Player player : players) {

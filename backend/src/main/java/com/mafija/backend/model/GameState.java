@@ -17,6 +17,7 @@ public class GameState {
     public static final int ROLE_REVEAL_DURATION_SECONDS = 30;
 
     private final Clock clock;
+    private final RoomSettings settings;
 
     private final Instant roleRevealDeadline;
 
@@ -89,6 +90,11 @@ public class GameState {
     }
 
     public GameState(List<Player> players, List<Role> roles, Clock clock, UUID fixedExecutionerTarget) {
+        this(players, roles, clock, fixedExecutionerTarget, null);
+    }
+
+    GameState(List<Player> players, List<Role> roles, Clock clock, UUID fixedExecutionerTarget, RoomSettings settings) {
+        this.settings = settings;
         this.clock = Objects.requireNonNull(clock);
         this.roleRevealDeadline = clock.instant().plusSeconds(ROLE_REVEAL_DURATION_SECONDS);
 
@@ -131,6 +137,10 @@ public class GameState {
 
         this.silencerPartnerId =
                 assignSilencerPartner();
+    }
+
+    public RoomSettings getSettings() {
+        return settings;
     }
 
     private UUID assignExecutionerTarget(UUID fixedTarget) {

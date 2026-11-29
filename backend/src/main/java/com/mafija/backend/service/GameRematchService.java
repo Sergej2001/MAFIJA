@@ -131,17 +131,13 @@ public class GameRematchService {
                 );
             }
 
-            RoomSettings settings = new RoomSettings(
-
-                    request.maxPlayers(),
-
-                    request.discussionTime(),
-
-                    request.gameMode()
-            );
-
             try {
-
+                RoomSettings settings = new RoomSettings(
+                        request.maxPlayers(),
+                        request.discussionTime(),
+                        request.gameMode(),
+                        RoomCustomSettings.validate(request.gameMode(), request.maxPlayers(), request.customRules())
+                );
                 room.updateSettings(settings);
 
             } catch (IllegalArgumentException exception) {

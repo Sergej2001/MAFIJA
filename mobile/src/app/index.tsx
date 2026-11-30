@@ -6,9 +6,6 @@ import {
 } from 'react-native';
 
 import { useRouter } from 'expo-router';
-import type { Href } from 'expo-router';
-import { useHomeMusic } from '../audio/useHomeMusic';
-import { AUDIO_PILOT_ENABLED } from '../audio/AudioProvider';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Colors } from '../constants/colors';
@@ -18,42 +15,18 @@ import { useRoom } from '../stores/RoomContext';
 
 export default function HomeScreen() {
   const router = useRouter();
-  useHomeMusic();
 
-  const { language, setLanguage, t } = useLanguage();
+  const { t } = useLanguage();
 
   const { restoring, storageError, sessionLoss, connectionError, retryRestore, dismissSessionLoss } = useRoom();
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <View style={styles.languageSelector}>
-          {(['sr', 'en'] as const).map((item) => (
-            <Pressable
-              key={item}
-              onPress={() => setLanguage(item)}
-              style={[
-                styles.languageButton,
-                language === item &&
-                  styles.activeLanguage,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.languageText,
-                  language === item &&
-                    styles.activeLanguageText,
-                ]}
-              >
-                {item.toUpperCase()}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-
         <Pressable
           accessibilityLabel={t.home.settings}
           accessibilityRole="button"
+          hitSlop={8}
           onPress={() => router.push('/settings')}
         >
           <Text style={styles.settings}>⚙</Text>
@@ -116,9 +89,6 @@ export default function HomeScreen() {
           variant="text"
           onPress={() => router.push('/rules')}
         />
-        {AUDIO_PILOT_ENABLED && (
-          <AppButton title="Audio pilot" variant="text" onPress={() => router.push('/audio-pilot' as Href)} />
-        )}
       </View>
 
       <Text style={styles.version}>
@@ -137,36 +107,9 @@ const styles = StyleSheet.create({
 
   header: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
     alignItems: 'center',
     paddingTop: 12,
-  },
-
-  languageSelector: {
-    flexDirection: 'row',
-    backgroundColor: Colors.surface,
-    borderRadius: 12,
-    padding: 4,
-  },
-
-  languageButton: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 8,
-  },
-
-  activeLanguage: {
-    backgroundColor: Colors.gold,
-  },
-
-  languageText: {
-    color: Colors.textSecondary,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-
-  activeLanguageText: {
-    color: Colors.background,
   },
 
   settings: {

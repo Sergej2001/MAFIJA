@@ -1,4 +1,3 @@
-import { Slider } from '@expo/ui/community/slider';
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -6,12 +5,8 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-nat
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AUDIO_PILOT_ENABLED, useAudio } from '../audio/AudioProvider';
-import { AUDIO_CATEGORIES, defaults } from '../audio/preferences';
+import { AudioPreferenceControls } from '../components/ui/AudioPreferenceControls';
 import { Colors } from '../constants/colors';
-
-const categoryLabels = {
-  MUSIC: 'Music', AMBIENCE: 'Ambience', SOUND_EFFECTS: 'Sound Effects', NARRATOR: 'Narrator',
-};
 
 function Control({ title, onPress, disabled }: { title: string; onPress(): void; disabled?: boolean }) {
   return (
@@ -32,7 +27,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function Pilot() {
-  const { manager, preferences, update, ready, storageError, loadPreferences, vibrate } = useAudio();
+  const { manager, preferences, vibrate } = useAudio();
   const [diagnostics, setDiagnostics] = useState(() => manager.diagnostics());
 
   useFocusEffect(useCallback(() => {
@@ -97,34 +92,14 @@ function Pilot() {
           </View>
         </Section>
         <Section title="Vibrations">
-          <View style={styles.between}>
-            <Control title="Test" disabled={!preferences.vibration} onPress={vibrate} />
-            <Switch accessibilityLabel="Vibrations" value={preferences.vibration} disabled={!ready}
-              onValueChange={vibration => update(current => ({ ...current, vibration }))} />
-          </View>
+          <Control title="Test" disabled={!preferences.vibration} onPress={vibrate} />
         </Section>
-        <Section title="Volume">
-          {AUDIO_CATEGORIES.map(category => {
-            const settings = preferences[category];
-            const label = categoryLabels[category];
-            return (
-              <View key={category}>
-                <View style={styles.between}>
-                  <Text style={styles.label}>{label} · {Math.round(settings.volume * 100)}%</Text>
-                  <Switch accessibilityLabel={`Enable ${label}`} disabled={!ready} value={settings.enabled}
-                    onValueChange={enabled => update(current => ({ ...current, [category]: { ...current[category], enabled } }))} />
-                </View>
-                {ready && <Slider accessibilityLabel={`${label} volume`} value={settings.volume}
-                  minimumValue={0} maximumValue={1} step={0.01} minimumTrackTintColor={Colors.gold}
-                  onValueChange={volume => update(current => ({ ...current, [category]: { ...current[category], volume } }))} />}
-              </View>
-            );
-          })}
+        <Section title="Audio preferences">
+          <AudioPreferenceControls />
         </Section>
         <Section title="Global">
           <View style={styles.controls}>
             <Control title="Stop all" onPress={() => manager.stopAll()} />
-            <Control title="Reset" disabled={!ready} onPress={() => update(defaults)} />
           </View>
         </Section>
         <Section title="Diagnostics">
@@ -137,9 +112,8 @@ function Pilot() {
             </Text>
           ))}
           <Text style={styles.detail}>Narrator queue · {diagnostics.narration.join(' → ') || 'Empty'}</Text>
-          {!ready && storageError && <Control title="Retry preferences" onPress={() => void loadPreferences()} />}
-          <Text style={storageError || diagnostics.lastError ? styles.error : styles.detail}>
-            Last error · {storageError ? (ready ? 'Preferences could not be saved' : 'Preferences could not be loaded') : diagnostics.lastError ?? 'None'}
+          <Text style={diagnostics.lastError ? styles.error : styles.detail}>
+            Last error · {diagnostics.lastError ?? 'None'}
           </Text>
         </Section>
       </ScrollView>

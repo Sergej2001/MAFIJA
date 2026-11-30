@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native';
 import { AudioProvider, AUDIO_PILOT_ENABLED } from '../audio/AudioProvider';
+import { useHomeMusic } from '../audio/useHomeMusic';
 import { Stack } from 'expo-router';
 import { API_CONFIGURED } from '../constants/api';
 
@@ -31,6 +32,11 @@ function ConfigurationError() {
   );
 }
 
+function HomeMusic() {
+  useHomeMusic();
+  return null;
+}
+
 export default function RootLayout() {
   return (
     <LanguageProvider>
@@ -49,6 +55,7 @@ export default function RootLayout() {
                 <Stack.Screen name="audio-pilot" />
               </Stack.Protected>
             </Stack>
+            <HomeMusic />
             <SessionResume />
           </AudioProvider>
         </RoomProvider>

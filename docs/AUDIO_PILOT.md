@@ -25,7 +25,7 @@ cd ~/Documents/MAFIJA/mobile
 EXPO_PUBLIC_AUDIO_PILOT=1 EXPO_PUBLIC_API_URL="http://$(ipconfig getifaddr en0):18080/api" npx expo start --lan --port 8083 --clear
 ```
 
-Učitaj QR kod u Expo Go za SDK 58 i pritisni **Audio pilot**. Za Wi-Fi
+Učitaj QR kod u Expo Go za SDK 58 i otvori **Podešavanja → Razvojni audio pilot**. Za Wi-Fi
 van interfejsa `en0` upiši stvarnu LAN IP adresu računara. Ako su
 portovi zauzeti, izaberi slobodne i uskladi API adresu.
 
@@ -37,7 +37,7 @@ portovi zauzeti, izaberi slobodne i uskladi API adresu.
    tonova treba da budu uzastopni. Za vreme tonova oba loopa imaju 30%
    svoje uobičajene jačine, pa se vraćaju na podešene vrednosti.
 4. Menjaj jačinu i prekidače tokom reprodukcije. Ponovo pokreni aplikaciju
-   i proveri učitane vrednosti. **Reset** treba da vrati
+   i proveri učitane vrednosti. **Vrati početna audio podešavanja** treba da vrati
    40%, 35%, 70%, 100% i uključene vibracije. Testiraj **Test** u sekciji Vibrations sa oba
    stanja prekidača.
 5. Pusti zvuk i pritisni **Stop all**, zatim ponovo pokreni
@@ -105,7 +105,7 @@ Ispravka spaja svaku izmenu sa najnovijim zapisom centralnog audio sistema i pre
 3. Ugasi i ponovo otvori aplikaciju. Zatim pokreni Metro jednom bez
    `EXPO_PUBLIC_AUDIO_PILOT=1` i ponovo sa njim, uz istu instalaciju i
    isti Expo projekat. Očekuju se iste vrednosti.
-4. Pritisni **Reset**, zatvori i ponovo otvori pilot. Očekuju se
+4. Pritisni **Vrati početna audio podešavanja**, zatvori i ponovo otvori pilot. Očekuju se
    početne vrednosti 40%, 35%, 70% i 100%, sa uključenim kategorijama
    i vibracijama. Dijagnostika prikazuje grešku ako skladište ne može
    da se pročita ili upiše.

@@ -1,5 +1,5 @@
-import { useFocusEffect } from 'expo-router';
-import { useCallback } from 'react';
+import { usePathname } from 'expo-router';
+import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { useAudio } from './AudioProvider';
 import { useRoom } from '../stores/RoomContext';
@@ -7,8 +7,9 @@ import { useRoom } from '../stores/RoomContext';
 export function useHomeMusic() {
   const { session, restoring } = useRoom();
   const { manager, ready, preferences } = useAudio();
-  const enabled = !session && !restoring && ready && preferences.MUSIC.enabled;
-  useFocusEffect(useCallback(() => {
+  const path = usePathname();
+  const enabled = (path === '/' || path === '/settings') && !session && !restoring && ready && preferences.MUSIC.enabled;
+  useEffect(() => {
     if (!enabled) return;
     let start: ReturnType<typeof setTimeout> | undefined;
     function sync(state: string | null | undefined) {
@@ -29,5 +30,5 @@ export function useHomeMusic() {
       change.remove();
       if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', visibility);
     };
-  }, [enabled, manager]));
+  }, [enabled, manager]);
 }

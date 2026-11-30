@@ -54,6 +54,19 @@ export const translations = {
     settings: {
       title: 'Podešavanja',
       language: 'Jezik aplikacije',
+      general: 'Opšte',
+      audio: 'Zvuk i vibracije',
+      music: 'Muzika',
+      ambience: 'Ambijentalni zvukovi',
+      effects: 'Zvučni efekti',
+      narrator: 'Narator',
+      vibration: 'Vibracije',
+      volume: 'Jačina',
+      resetAudio: 'Vrati početna audio podešavanja',
+      loadingAudio: 'Učitavanje audio podešavanja…',
+      audioReadError: 'Audio podešavanja nisu dostupna.',
+      audioWriteError: 'Audio podešavanja nisu sačuvana.',
+      audioPilot: 'Razvojni audio pilot',
     },
 
     rules: {
@@ -154,6 +167,19 @@ export const translations = {
     settings: {
       title: 'Settings',
       language: 'Application language',
+      general: 'General',
+      audio: 'Sound and vibration',
+      music: 'Music',
+      ambience: 'Ambience',
+      effects: 'Sound effects',
+      narrator: 'Narrator',
+      vibration: 'Vibration',
+      volume: 'Volume',
+      resetAudio: 'Reset audio settings',
+      loadingAudio: 'Loading audio settings…',
+      audioReadError: 'Audio settings could not be loaded.',
+      audioWriteError: 'Audio settings could not be saved.',
+      audioPilot: 'Development audio pilot',
     },
 
     rules: {

@@ -163,3 +163,34 @@ i rada bez dostupnog uređaja. U testiranim scenarijima nije bilo
 čujnog preklapanja. Precizno trajanje prenosa nije mereno. Fizički
 Android i reprodukcija u browseru ostaju otvoreni.
 [Spisak potvrđenih scenarija](docs/AUDIO_HANDOFF_PILOT.md)
+
+### Muzičke scene etape D
+
+Autentifikovani audio status dodaje `scene` sa fazom, rundom,
+serverskim rokom glasanja i objavljenim pobednikom. Scene i klipovi
+koriste javne podatke. U lobby-u i partiji reprodukcija je pod
+postojećom audio dozvolom. Duge scene su dostupne za razvojnu proveru
+na iOS-u uz `EXPO_PUBLIC_AUDIO_SCENES=1` i pristanak. Android i web
+ostaju van javne reprodukcije. Početna tema radi lokalno van sobe.
+
+Stalna scena se računa iz trenutnog stanja. Jednokratna jutarnja ili
+završna scena pokreće se pri opaženom prelazu u istom kontekstu i sa
+važećom dozvolom. Reconnect i prenos uspostavljaju početnu tačku bez
+ponavljanja prošlih klipova. Glasanje koristi postojeći serverski sat.
+Materijali i atribucije su u [audio kreditima](AUDIO_CREDITS.md), a
+fizički koraci u [pilotu kompletne partije](docs/AUDIO_GAMEPLAY_PILOT.md).
+
+Katalog etape D uključuje četiri obrađena CC0 ambijenta. Kiša prati noć
+i ostaje kroz međukrugove. Jutarnje ptice su jednokratne, diskusija ima
+tiho gradsko pozadinsko ozvučenje, a sat prati poslednjih 10 s važećeg
+glasačkog roka. Slot za barski žamor je pripremljen u sceni lobija i
+ostaje bez izvora dok se slušanjem ne potvrdi odsustvo razumljivog
+govora i muzike trećih lica. Produkcijski katalog trenutno ima 15
+fajlova i zauzima 6.323.948 bajtova.
+
+Žamor bara je izostavljen iz produkcijskog kataloga etape D. Dosadašnji
+manuelni utisci su pozitivni. Fizički prolaz cele partije, svih šest
+završnih ishoda i prenosa dugih petlji odložen je za završno testiranje
+v0.4. Fizički Android i reprodukcija u browseru ostaju otvoreni.
+Duge javne scene ostaju dostupne samo uz postojeću razvojnu iOS zaštitu,
+saglasnost i važeću audio dozvolu.

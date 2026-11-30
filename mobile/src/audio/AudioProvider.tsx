@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { AppState, Platform } from 'react-native';
 
 import { useRoom } from '../stores/RoomContext';
+import { soundtrack } from './soundtrack';
 import { expoAudioAdapter } from './expoAdapter';
 import { AudioManager } from './manager';
 import { createPreferenceStore, preferenceStorage } from './preferences';
@@ -13,7 +14,7 @@ import type { Preferences } from './preferences';
 
 export const AUDIO_PILOT_ENABLED = __DEV__ && process.env.EXPO_PUBLIC_AUDIO_PILOT === '1';
 
-const transferPilotSupported = AUDIO_PILOT_ENABLED && Platform.OS === 'ios';
+const transferPilotSupported = __DEV__ && process.env.EXPO_PUBLIC_AUDIO_SCENES === '1' && Platform.OS === 'ios';
 
 const preferenceStore = createPreferenceStore(preferenceStorage(AsyncStorage));
 const AudioContext = createContext<{
@@ -29,7 +30,7 @@ const AudioContext = createContext<{
 } | null>(null);
 
 export function AudioProvider({ children }: { children: ReactNode }) {
-  const { session } = useRoom();
+  const { session, clockOffset } = useRoom();
   const { preferences, ready, storageError } = useSyncExternalStore(
     preferenceStore.subscribe, preferenceStore.getSnapshot, preferenceStore.getSnapshot,
   );
@@ -37,16 +38,15 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     expoAudioAdapter,
     // Metro can discard the pilot catalog when compiling production bundles.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    AUDIO_PILOT_ENABLED ? require('./pilotCatalog').pilotCatalog : {},
+    { ...soundtrack, ...(AUDIO_PILOT_ENABLED ? require('./pilotCatalog').pilotCatalog : {}) },
     preferenceStore.getSnapshot().preferences,
   ));
   const [publicManager] = useState(() => new AudioManager(
     expoAudioAdapter,
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    transferPilotSupported ? require('./pilotCatalog').pilotCatalog : {},
+    soundtrack,
     preferenceStore.getSnapshot().preferences,
   ));
-  const roomAudio = useRoomAudio(session, publicManager, manager, ready && transferPilotSupported);
+  const roomAudio = useRoomAudio(session, publicManager, manager, ready && transferPilotSupported, clockOffset);
   const identity = session?.sessionToken;
   const room = session?.room.id;
   const game = session?.room.gameId;

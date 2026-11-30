@@ -1,5 +1,6 @@
 import { request } from '../services/roomService';
 import type { AudioGrant } from './lease';
+import type { PublicScene } from './scenes';
 
 export type AudioStatus = {
   contextId: string;
@@ -9,6 +10,7 @@ export type AudioStatus = {
   candidateId: string | null;
   transferring: boolean;
   members: { playerId: string; consent: boolean; available: boolean }[];
+  scene: PublicScene;
   proposal: { requestId: string; playerId: string } | null;
 };
 export type AudioCommand = {

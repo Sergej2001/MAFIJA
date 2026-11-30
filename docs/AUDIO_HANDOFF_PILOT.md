@@ -21,6 +21,10 @@ reprodukcija u browseru ostaju otvoreni.
 | Napuštanje sobe | Prošlo |
 | Odsustvo dostupnih audio uređaja | Prošlo |
 
+Ovo uputstvo opisuje potvrđeni pilot etape C na commitu `261449b`.
+Za stvarne muzičke scene na grani sa etapom D koristi
+[pilot kompletne partije](AUDIO_GAMEPLAY_PILOT.md).
+
 ## Pokretanje
 
 Poveži dva fizička iPhone uređaja i Mac na istu lokalnu mrežu. Koristi

@@ -1,5 +1,10 @@
 import type { Category, Preferences } from './preferences';
 
+type PlayOptions = {
+  loop?: boolean; fadeMs?: number; crossfade?: boolean; canStart?: () => boolean;
+  level?: number; onFinish?: () => void;
+};
+
 export type AudioSource = number | string;
 export type Player = {
   play(): void;
@@ -26,6 +31,7 @@ type Voice = {
   playback: string;
   player: Player;
   gain: number;
+  level: number;
   timer?: ReturnType<typeof setTimeout>;
 };
 
@@ -117,11 +123,13 @@ export class AudioManager {
     void this.start('NARRATOR', key);
   }
 
-  async play(category: Exclude<Category, 'NARRATOR'>, key: string, options: { loop?: boolean; fadeMs?: number; crossfade?: boolean; canStart?: () => boolean } = {}) {
+  categoryEnabled(category: Category) { return this.preferences[category].enabled; }
+
+  async play(category: Exclude<Category, 'NARRATOR'>, key: string, options: PlayOptions = {}) {
     return this.start(category, key, options);
   }
 
-  private async start(category: Category, key: string, { loop = false, fadeMs = 0, crossfade = false, canStart = () => true }: { loop?: boolean; fadeMs?: number; crossfade?: boolean; canStart?: () => boolean } = {}) {
+  private async start(category: Category, key: string, { loop = false, fadeMs = 0, crossfade = false, canStart = () => true, level = 1, onFinish }: PlayOptions = {}) {
     if (!this.active || !this.outputAllowed || !this.scope || !this.preferences[category].enabled) return false;
     const source = Object.hasOwn(this.catalog, key) ? this.catalog[key] : undefined;
     if (source === undefined) {
@@ -138,6 +146,7 @@ export class AudioManager {
       const wasCurrent = this.current.get(category) === voice;
       this.release(voice);
       if (category === 'NARRATOR' && wasCurrent) this.finishNarration();
+      if (wasCurrent) onFinish?.();
     };
 
     try {
@@ -160,7 +169,7 @@ export class AudioManager {
         return false;
       }
       const previous = this.current.get(category);
-      voice = { id: ++this.nextVoiceId, category, key, playback: 'Playing', player, gain: fadeMs > 0 ? 0 : 1 };
+      voice = { id: ++this.nextVoiceId, category, key, playback: 'Playing', player, level, gain: fadeMs > 0 ? 0 : 1 };
       this.voices.add(voice);
       // Keep the old track alive if the replacement cannot start.
       this.applyVolume(voice);
@@ -242,7 +251,7 @@ export class AudioManager {
   private applyVolume(voice: Voice) {
     const preference = this.preferences[voice.category];
     const duck = this.current.has('NARRATOR') && (voice.category === 'MUSIC' || voice.category === 'AMBIENCE');
-    voice.player.volume(preference.enabled ? preference.volume * voice.gain * (duck ? 0.3 : 1) : 0);
+    voice.player.volume(preference.enabled ? preference.volume * voice.level * voice.gain * (duck ? 0.3 : 1) : 0);
   }
 
   private mix() {

@@ -207,6 +207,18 @@ class RoomAudioTest {
         assertEquals(guest.getId(), audio.status().candidateId());
     }
 
+    @Test
+    void audioSceneCarriesOnlyPublicPhaseAndPublishedWinner() {
+        assertEquals(new RoomAudio.Scene("WAITING", 0, null, null), audio.status().scene());
+        room.addPlayer(new Player("Fourth", false));
+        room.startGame(List.of(Role.MAFIOSO, Role.CIVILIAN, Role.CIVILIAN, Role.CIVILIAN));
+        assertEquals(new RoomAudio.Scene("ROLE_REVEAL", 1, null, null), audio.status().scene());
+        room.getGameState().finishAtDepartureBoundary(new GameResult(Winner.DRAW, 1, List.of()));
+        assertEquals(new RoomAudio.Scene("GAME_OVER", 1, null, Winner.DRAW), audio.status().scene());
+        room.resetGame();
+        assertEquals("WAITING", audio.status().scene().phase());
+    }
+
     private RoomAudio.Grant startHost() {
         send(host, ACCEPT, null, null, null, null);
         ready(host, hostDevice);

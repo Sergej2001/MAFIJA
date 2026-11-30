@@ -400,3 +400,11 @@ Silent Mode, napuštanje sobe i rad bez dostupnog audio uređaja.
 
 Precizno trajanje prenosa nije mereno. Fizički Android i reprodukcija
 u browseru ostaju otvoreni. [Detaljna evidencija](docs/AUDIO_HANDOFF_PILOT.md)
+
+## v0.4.0-alpha — etapa D, muzika i ambijenti
+
+Dosadašnji manuelni utisci su pozitivni. Za završno testiranje v0.4
+ostaju fizički prolaz kompletne partije sa muzikom i ambijentima,
+svih šest završnica i prenos dugih petlji između uređaja, uključujući
+prekid mreže, zaključavanje i pozadinu. Fizički Android i reprodukcija
+u browseru ostaju otvoreni. [Koraci i očekivanja](docs/AUDIO_GAMEPLAY_PILOT.md)

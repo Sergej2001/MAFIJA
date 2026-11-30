@@ -7,6 +7,7 @@ import {
 
 import { useRouter } from 'expo-router';
 import type { Href } from 'expo-router';
+import { useHomeMusic } from '../audio/useHomeMusic';
 import { AUDIO_PILOT_ENABLED } from '../audio/AudioProvider';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -17,6 +18,7 @@ import { useRoom } from '../stores/RoomContext';
 
 export default function HomeScreen() {
   const router = useRouter();
+  useHomeMusic();
 
   const { language, setLanguage, t } = useLanguage();
 

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { AudioManager } from '../src/audio/manager.ts';
+import { defaults } from '../src/audio/preferences.ts';
 import { createScenePlayback, createSceneTimeline, sceneTracks } from '../src/audio/scenes.ts';
 
 const scene = (phase, options = {}) => ({ phase, round: 1, votingDeadline: null, winner: null, ...options });
@@ -62,6 +64,7 @@ function playback({ available = true } = {}) {
   let now = 0;
   const manager = {
     categoryEnabled: () => true,
+    categoryDisableRevision: () => 0,
     async play(channel, key, options) {
       calls.push({ type: 'play', channel, key, options });
       return available;
@@ -122,4 +125,86 @@ test('prepared Freesound assets are bundled under their scene keys', async () =>
     const file = await readFile(new URL(`../assets/audio/soundtrack/${key}.m4a`, import.meta.url));
     assert.equal(file.toString('ascii', 4, 8), 'ftyp');
   }
+});
+
+function realPlayback({ deferredKey } = {}) {
+  const players = [];
+  const manager = new AudioManager({
+    load(key, options) {
+      const player = {
+        key, signal: options.signal, count: 0, released: false,
+        play() { this.count++; }, release() { this.released = true; }, volume() {},
+      };
+      players.push(player);
+      if (key === deferredKey) return new Promise(resolve => { player.finish = () => resolve(player); });
+      return Promise.resolve(player);
+    },
+  }, Object.fromEntries(['night','rain','birds','city','win-town','home','voice'].map(key => [key,key])), defaults());
+  manager.setScope('game');
+  const player = createScenePlayback(manager, () => true, () => 0);
+  return { players, manager, player };
+}
+
+const flushed = () => new Promise(resolve => setImmediate(resolve));
+const enabled = (manager, category, value) => manager.setPreferences({
+  ...defaults(), [category]: { ...defaults()[category], enabled:value },
+});
+
+for (const [category, key, other] of [['MUSIC','night','rain'], ['AMBIENCE','rain','night']]) {
+  test(`rapid toggles restart only ${category} without duplicating its loop during speech`, async () => {
+    const { players, manager, player } = realPlayback();
+    player.observe('game', scene('NIGHT'));
+    manager.enqueueNarration('voice');
+    await flushed();
+    for (let i = 0; i < 3; i++) {
+      enabled(manager, category, false);
+      enabled(manager, category, true);
+    }
+    player.reconcile();
+    player.reconcile();
+    await flushed();
+    assert.equal(players.filter(voice => voice.key === key && voice.count === 1).length, 2);
+    assert.equal(players.filter(voice => voice.key === key && !voice.released).length, 1);
+    assert.equal(players.filter(voice => voice.key === other && !voice.released).length, 1);
+    assert.equal(players.filter(voice => voice.key === 'voice' && !voice.released).length, 1);
+    manager.stopAll();
+  });
+
+  test(`rapid ${category} toggles invalidate initial loads and stale restores on phase change`, async () => {
+    const { players, manager, player } = realPlayback({ deferredKey:key });
+    player.observe('game', scene('NIGHT'));
+    const initial = players.find(voice => voice.key === key);
+    enabled(manager, category, false);
+    enabled(manager, category, true);
+    player.reconcile();
+    const pending = players.findLast(voice => voice.key === key);
+    assert.notEqual(pending, initial);
+    player.observe('game', scene('DAY_RESULTS'));
+    initial.finish();
+    pending.finish();
+    await flushed();
+    assert.ok(initial.signal.aborted && initial.released && pending.released);
+    assert.equal(initial.count + pending.count, 0);
+    assert.equal(players.find(voice => voice.key === 'birds').count, 1);
+    manager.stopAll();
+  });
+}
+
+test('immediate re-enable never replays the morning or finale one-shot', async () => {
+  const { players, manager, player } = realPlayback();
+  player.observe('game', scene('NIGHT'));
+  player.observe('game', scene('DAY_RESULTS'));
+  await flushed();
+  enabled(manager, 'AMBIENCE', false);
+  enabled(manager, 'AMBIENCE', true);
+  player.reconcile();
+  player.observe('game', scene('GAME_OVER', { winner:'TOWN' }));
+  await flushed();
+  enabled(manager, 'MUSIC', false);
+  enabled(manager, 'MUSIC', true);
+  player.reconcile();
+  await flushed();
+  assert.deepEqual(players.filter(voice => ['birds','win-town','home'].includes(voice.key)).map(voice => voice.key),
+    ['birds','win-town','home']);
+  manager.stopAll();
 });

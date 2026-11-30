@@ -55,6 +55,7 @@ export class AudioManager {
   private adapter: AudioAdapter;
   private catalog: Readonly<Record<string, AudioSource>>;
   private preferences: Preferences;
+  private readonly disableRevisions = new Map<Category, number>();
   private now: () => number;
 
   constructor(
@@ -105,6 +106,11 @@ export class AudioManager {
   }
 
   setPreferences(preferences: Preferences) {
+    for (const category of Object.keys(preferences) as (Category | 'vibration')[]) {
+      if (category !== 'vibration' && this.preferences[category].enabled && !preferences[category].enabled) {
+        this.disableRevisions.set(category, this.categoryDisableRevision(category) + 1);
+      }
+    }
     this.preferences = preferences;
     const activeCategories = new Set([...this.loading.keys(), ...Array.from(this.voices, voice => voice.category)]);
     for (const category of activeCategories) {
@@ -131,6 +137,8 @@ export class AudioManager {
       return;
     }
   }
+
+  categoryDisableRevision(category: Category) { return this.disableRevisions.get(category) ?? 0; }
 
   categoryEnabled(category: Category) { return this.preferences[category].enabled; }
 

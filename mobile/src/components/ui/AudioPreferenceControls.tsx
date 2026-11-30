@@ -22,17 +22,18 @@ export function AudioPreferenceControls() {
       {AUDIO_CATEGORIES.map(category => {
         const { enabled, volume } = preferences[category];
         const label = labels[category];
+        const volumeLabel = enabled ? t.settings.volume : t.settings.savedVolume;
         return (
           <View key={category} style={styles.category}>
             <View style={styles.row}>
-              <Text style={styles.label}>{label} · {Math.round(volume * 100)}%</Text>
+              <Text style={styles.label}>{label} · {Math.round(volume * 100)}%{!enabled && ` · ${t.settings.savedVolume}`}</Text>
               <Switch accessibilityLabel={label} value={enabled} disabled={!ready}
                 onValueChange={next => update(current => ({
                   ...current, [category]: { ...current[category], enabled: next },
                 }))} />
             </View>
             {ready && (
-              <Slider accessibilityLabel={`${label} · ${t.settings.volume}`} value={volume}
+              <Slider accessibilityLabel={`${label} · ${volumeLabel}`} value={volume}
                 minimumValue={0} maximumValue={1} step={0.01} minimumTrackTintColor={Colors.gold}
                 onValueChange={next => update(current => ({
                   ...current, [category]: { ...current[category], volume: next },

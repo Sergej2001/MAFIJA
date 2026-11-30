@@ -324,9 +324,9 @@ ponovljivi koraci su u [planu manuelnih provera](MANUAL_TEST_PLAN.md).
 | v0.7.0-alpha i kasnije | Javna infrastruktura i dalji razvoj prema postojećem planu |
 
 Etapa F završena je sa 14/14 fizičkih provera na iPhone-u i 159
-prihvaćenih snimaka naracije. Pred završnu proveru v0.4 ostaju
-sinhronizacija između uređaja, prekidi veze, pozadinski rad, prenos
-glavnog audio uređaja i fizička provera Androida i browsera.
+prihvaćenih snimaka naracije. Etapa G je završena uz 27/27 manuelnih provera lokalnih audio podešavanja na iPhone-u. H pokriva
+sinhronizaciju, prekid i oporavak mreže, pozadinu i prenos glavnog audio
+uređaja. I obuhvata kompletnu fizičku regresiju, a J izdanje v0.4.0-alpha.
 [Plan manuelnih provera](MANUAL_TEST_PLAN.md)
 
 ### Plan pripreme javne infrastrukture

@@ -4,7 +4,7 @@ import test from 'node:test';
 
 import { allowsLocalFeedback, createEffectTimeline, createPublicEffectQueue, effectAssets, hapticFor, phaseEffects } from '../src/audio/effects.ts';
 import { AudioManager } from '../src/audio/manager.ts';
-import { defaults } from '../src/audio/preferences.ts';
+import { createPreferenceStore, defaults, preferenceStorage } from '../src/audio/preferences.ts';
 import { sceneTracks } from '../src/audio/scenes.ts';
 
 const scene = (phase, fields = {}) => ({ phase, round: 1, votingDeadline: null, winner: null, ...fields });
@@ -125,7 +125,7 @@ test('the effect assets use local AAC containers and stay within the budget', as
   assert.ok(total < 3_000_000);
 });
 
-test('the native vibration setting gates haptics independently of effects playback', async () => {
+test('hydration and read failures block local SFX without replay, then vibration and night privacy apply independently', async () => {
   const source = await readFile(new URL('../src/audio/useFeedback.ts', import.meta.url), 'utf8');
   const { default: ts } = await import('typescript');
   const script = ts.transpileModule(source.replace(/^import .*\n/gm, '').replace('export function', 'function'), {
@@ -146,13 +146,31 @@ test('the native vibration setting gates haptics independently of effects playba
     effectAssets, hapticFor, () => ({ game: { phase } }),
   );
   const manager = { play: async (_, key) => { audio.push(key); return true; }, stop() {} };
-  useFeedback(manager, false, null).feedback('selectPlayer');
+  let readable = false;
+  const preferences = createPreferenceStore(preferenceStorage({
+    getItem: async () => {
+      if (!readable) throw new Error('read failure');
+      return null;
+    },
+    setItem: async () => assert.fail('reading must not write'),
+  }));
+  const click = () => useFeedback(manager, false, null, preferences.getSnapshot().ready).feedback('selectPlayer');
+  click();
+  await preferences.load();
+  assert.equal(preferences.getSnapshot().storageError, true);
+  click();
+  assert.deepEqual(audio, []);
+  readable = true;
+  await preferences.load();
+  assert.deepEqual(preferences.getSnapshot().preferences, defaults());
+  assert.deepEqual(audio, []);
+  click();
   assert.deepEqual(audio, ['click']);
   assert.deepEqual(pulses, []);
-  useFeedback(manager, true, null).feedback('selectPlayer');
+  useFeedback(manager, true, null, true).feedback('selectPlayer');
   assert.deepEqual(pulses, ['light']);
   phase = 'NIGHT';
-  useFeedback(manager, true, null).feedback('selectPlayer');
+  useFeedback(manager, true, null, true).feedback('selectPlayer');
   assert.deepEqual(audio, ['click', 'click']);
   assert.deepEqual(pulses, ['light']);
 });

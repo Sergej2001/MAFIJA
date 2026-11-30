@@ -229,6 +229,38 @@ class RoomAudioTest {
     }
 
     @Test
+    void newHostCanChangeRoomAudioWithoutResettingExistingDeviceConsent() {
+        room.addPlayer(new Player("Fourth", false));
+        room.startGame(List.of(Role.MAFIOSO, Role.CIVILIAN, Role.CIVILIAN, Role.CIVILIAN));
+        var oldGrant = startHost();
+        var otherDevice = UUID.randomUUID();
+        ready(other, otherDevice);
+        propose(other);
+        respond(other, ACCEPT);
+        send(host, RELEASE, hostDevice, oldGrant.epoch(), null, null);
+        acquire(other, otherDevice, null, 0);
+
+        assertTrue(room.requestDeparture(host, Set.of(guest.getId())));
+        assertTrue(guest.isHost());
+        assertFalse(host.isHost());
+        var status = audio.status();
+        assertEquals(other.getId(), status.activePlayerId());
+        assertTrue(status.members().stream().anyMatch(member -> member.playerId().equals(other.getId()) && member.consent()));
+        assertTrue(status.members().stream().noneMatch(member -> member.playerId().equals(host.getId())));
+        var english = new RoomAudio.Command(SET_NARRATOR_LANGUAGE, status.contextId(), status.gameId(),
+                null, null, null, null, null, status.revision(), "en");
+        expect(403, () -> audio.execute(host, english));
+        expect(403, () -> audio.execute(other, english));
+        var updated = audio.execute(guest, english).status();
+        assertEquals("en", updated.narratorLanguage());
+        assertEquals(other.getId(), updated.activePlayerId());
+        expect(403, () -> audio.execute(other, command(updated, SELECT, guest.getId(), null)));
+        propose(guest);
+        assertEquals(guest.getId(), audio.status().proposal().playerId());
+        assertEquals(other.getId(), audio.status().activePlayerId());
+    }
+
+    @Test
     void audioScenePublishesOnlyNightDeadlineAndAggregateMorningResults() {
         var fourth = new Player("Fourth", false);
         room.addPlayer(fourth);

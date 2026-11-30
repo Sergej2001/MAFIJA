@@ -469,3 +469,97 @@ Otvorene su fizičke provere Androida i browsera, sinhronizacija više
 uređaja, prekid i povratak veze, zaključavanje, pozadina i prenos
 glavnog audio uređaja u punoj konfiguraciji naracije.
 [Završna provera](docs/NARRATION_GENERATION.md#završni-produkcijski-pregled)
+
+## v0.4 etapa G — lokalna audio podešavanja
+
+Korisnik je potvrdio 27/27 uspešnih fizičkih provera na iPhone-u, bez napomena. H pokriva
+sinhronizaciju, prekid i oporavak mreže, zaključavanje, pozadinu i
+prenos glavnog audio uređaja. I pokriva kompletnu fizičku regresiju,
+a J izdanje v0.4.0-alpha. Cinema Party TV pripada v0.4.1-alpha.
+
+Pokreni razvojni backend i Expo u dva terminala iz istog LAN-a:
+
+```sh
+cd ~/Documents/MAFIJA/backend
+./mvnw spring-boot:test-run -Dspring-boot.run.main-class=com.mafija.roletesting.RoleTestingApplication
+```
+
+```sh
+cd ~/Documents/MAFIJA/mobile
+EXPO_PUBLIC_AUDIO_SCENES=1 EXPO_PUBLIC_API_URL="http://$(ipconfig getifaddr en0):8082/api" \
+  npx expo start --lan --port 8083 --clear
+```
+
+Kreiraj CUSTOM sobu kao `Tester` za šest igrača. Postavi jednog
+mafijaša, obaveznog Detektiva, ostale specijalne uloge na OFF, noć
+15 s, diskusiju 60 s i glasanje 15 s. Uključi otkrivanje uloga i isključi
+oba opciona preskakanja. U sobnom audio panelu daj saglasnost i uključi
+eksperimentalnu reprodukciju. Zameni kod stvarnim kodom sobe:
+
+```sh
+cd ~/Documents/MAFIJA/backend
+python3 scripts/simulate_role_testing.py --room 123456 \
+  --config scripts/manual_test_scenarios/custom-detective-short.json
+```
+
+1. Na početnom ekranu proveri SR i EN oznake, 0% i 100%, skrolovanje,
+   VoiceOver i veći sistemski tekst. Isključi SFX i potpuno zatvori
+   Expo aplikaciju. Posle pokretanja brzo dodirni kontrolu koja inače
+   daje zvuk, pa proveri da se stari klik ne reprodukuje.
+2. U lobiju proveri **Lični zvuk i vibracije** i odvojena **Audio
+   podešavanja sobe**. Isključi kategoriju i pomeri klizač označen kao
+   **Sačuvana jačina**. Ponovo uključi kategoriju i proveri novi nivo.
+3. Počni partiju. Otvori i zatvori lični panel na prikazu uloge i u
+   svakoj fazi. Tokom noći izaberi metu, otvori panel, promeni jačinu
+   i zatvori panel. Proveri da izbor i rok ostanu isti i da lokalne
+   radnje u panelu ne izazivaju zvuk ili vibraciju. Ponovi sa izabranim
+   glasom u dnevnom glasanju.
+4. Ostavi panel otvoren pri prelazu noći u jutro. Proveri da se
+   privatni rezultat Detektiva pojavi u uobičajenom prikazu.
+   Ostavi panel otvoren i pri prelazu iz rezultata glasanja u kraj
+   partije. Proveri aktuelni prikaz i odbrojavanje.
+5. Dok sviraju noćna muzika i kiša, brzo isključi i uključi jednu
+   kategoriju nekoliko puta. Ponovi za drugu, pred prelaz faze i tokom
+   govora naratora. Treba da se vrati samo važeća petlja, bez duplikata
+   ili ponovne jednokratne najave. Proveri da isključen i ponovo
+   uključen narator nastavi od sledećeg javnog događaja.
+6. Tokom govora podesi jačinu muzike i ambijenta i proveri da se po
+   završetku vrate na nove nivoe. U aktivnoj sobi izaberi reset i
+   potvrdi 40/35/70/100% i uključene vibracije. Proveri da jezik
+   aplikacije, jezik naratora, saglasnost, uređaj i pravila ostanu isti.
+
+### Potvrđeni rezultati etape G
+
+Lični panel otvara se dugmetom **Lični zvuk i vibracije** u zajedničkom
+audio panelu lobija ili partije. Kontrole se proširuju na istom ekranu,
+pored odvojenih **Audio podešavanja sobe**.
+
+| # | Provera | Status |
+| ---: | --- | --- |
+| 1 | Lična audio podešavanja dostupna su u lobiju. | OK |
+| 2 | Lična audio podešavanja dostupna su tokom partije. | OK |
+| 3 | Srpski i engleski nazivi su ispravni. | OK |
+| 4 | Klizači i procenti jačine pravilno rade. | OK |
+| 5 | Isključena kategorija prikazuje oznaku Sačuvana jačina. | OK |
+| 6 | Podešavanja ostaju sačuvana nakon potpunog zatvaranja aplikacije. | OK |
+| 7 | Isključeni SFX ne proizvodi klikove pri ponovnom pokretanju. | OK |
+| 8 | VoiceOver pravilno čita nazive i vrednosti kontrola. | OK |
+| 9 | Veći tekst i skrolovanje ne narušavaju prikaz. | OK |
+| 10 | Brzi OFF → ON muzike vraća reprodukciju. | OK |
+| 11 | Brzi OFF → ON ambijenta vraća reprodukciju. | OK |
+| 12 | Višestruko brzo uključivanje ne stvara duple zvukove. | OK |
+| 13 | Isključivanje muzike ne utiče na ambijent i obrnuto. | OK |
+| 14 | Promena jačine muzike i ambijenta tokom naracije pravilno radi. | OK |
+| 15 | Nakon govora vraća se nova podešena jačina. | OK |
+| 16 | Ponovno uključivanje naratora ne ponavlja prethodnu najavu. | OK |
+| 17 | Otvaranje panela ne zaustavlja tajmer. | OK |
+| 18 | Izabrana noćna meta ostaje sačuvana nakon zatvaranja panela. | OK |
+| 19 | Izabrani dnevni glas ostaje sačuvan nakon zatvaranja panela. | OK |
+| 20 | Panel tokom tajne akcije ne otkriva radnju zvukom ili vibracijama. | OK |
+| 21 | Prelazak u jutro pravilno radi dok je panel otvoren. | OK |
+| 22 | Privatni rezultat Detektiva pravilno se prikazuje. | OK |
+| 23 | Završetak partije pravilno radi dok je panel otvoren. | OK |
+| 24 | Reset vraća muziku 40%, ambijent 35%, SFX 70% i naratora 100%. | OK |
+| 25 | Reset uključuje vibracije i sve audio kategorije. | OK |
+| 26 | Reset ne menja jezik aplikacije ni jezik naratora. | OK |
+| 27 | Reset ne menja glavnog audio uređaja, saglasnost ni pravila sobe. | OK |

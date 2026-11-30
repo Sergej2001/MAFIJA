@@ -254,10 +254,43 @@ potvrdio svih 80 engleskih snimaka i svih 14 završnih provera na
 fizičkom iPhone-u. Paket sadrži 199 produkcijskih audio fajlova i
 zauzima 11.251.355 B. [Rezultati fizičkih provera](MANUAL_TEST_PLAN.md)
 
-### Naredna etapa G
+### Etape G–J
 
-Preostale provere za v0.4 obuhvataju sinhronizaciju javnog audija između
-uređaja, prekid i povratak mreže, zaključavanje, pozadinu i prenos glavnog
-audio uređaja pri aktivnoj najavi ili dugoj petlji. Fizički Android i
-browser reprodukcija ostaju otvoreni. Cinema Party je zaseban plan za
-v0.4.1-alpha.
+| Etapa | Obim |
+| --- | --- |
+| G | Finalizacija lokalnih audio podešavanja i pristup iz lobija i partije. Završeno uz 27/27 provera na fizičkom iPhone-u. |
+| H | Sinhronizacija više uređaja, prekid i povratak mreže, zaključavanje, pozadina i prenos glavnog audio uređaja. |
+| I | Kompletna fizička regresija izdanja, uključujući otvorene Android i browser provere. |
+| J | Izdanje v0.4.0-alpha. |
+
+Dugme **Lični zvuk i vibracije** u audio panelu lobija i partije
+proširuje iste lokalne kontrole koje koristi ekran podešavanja. Dugme
+je dostupno svim igračima na prikazu lobija i partije, uključujući
+period bez pristiglog sobnog audio snimka. Otvara se u postojećem ekranu bez promene
+rute ili identiteta faznog prikaza. Klizač isključene kategorije
+prikazuje sačuvanu jačinu. Reset obuhvata samo lokalni zvuk i vibracije.
+Jezik naratora, saglasnost i glavni uređaj ostaju u sobnom panelu.
+Lokalni SFX čeka uspešno učitavanje preferenci. Događaji iz tog perioda
+se preskaču. Gašenje kategorije poništava prethodni zahtev za njenu
+petlju, pa ponovno uključivanje obnavlja samo važeću petlju.
+Jednokratni efekti i naracija zadržavaju pravila protiv ponavljanja.
+
+Cinema Party TV ostaje zaseban plan za v0.4.1-alpha.
+[Manuelna provera etape G](MANUAL_TEST_PLAN.md#v04-etapa-g--lokalna-audio-podešavanja)
+
+### Plan verifikacije etape H
+
+Postojeći pilot na iOS-u koristi serversko izdavanje i obnovu audio
+dozvole i klijentsko zaustavljanje pri pozadini, gubitku dozvole ili
+mrežnoj grešci. H proverava kompletan paket muzike, ambijenta, efekata
+i naracije na dva fizička uređaja, uključujući prenos tokom petlje i
+govora. Na oba uređaja porediti isti javni događaj i snimljene trenutke
+zaustavljanja i početka. Očekivanja su odsustvo čujnog preklapanja,
+obnova tekuće scene i odsustvo ponovljenih istorijskih najava.
+
+Ponoviti sa prekidom i povratkom veze, zaključavanjem, pozadinom,
+povlačenjem saglasnosti, odlaskom, eliminacijom i bez dostupne rezerve.
+Automatizovane provere treba da pokriju zakašnjele odgovore, istek i
+obnovu dozvole, ogradu pri prenosu i vraćanje na odgovarajuću scenu.
+Fizička podrška za Android i browser procenjuje se odvojeno uz
+postojeće razvojne zaštite, browser gest i ponašanje skrivenog taba.

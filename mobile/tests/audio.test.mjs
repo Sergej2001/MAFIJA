@@ -325,3 +325,39 @@ test('a failed storage read never promotes defaults into an editable record', as
   assert.equal(central.getSnapshot().preferences.vibration, false);
   assert.equal(central.getSnapshot().storageError, false);
 });
+
+test('valid 0% and 100% category values survive recreation and missing storage keeps defaults', async () => {
+  let saved = null;
+  const storage = preferenceStorage({ getItem: async () => saved, setItem: async (_, data) => { saved = data; } });
+  const first = createPreferenceStore(storage);
+  await first.load();
+  assert.deepEqual(first.getSnapshot().preferences, defaults());
+  first.update(current => ({ ...current,
+    MUSIC:{ enabled:true, volume:0 }, AMBIENCE:{ enabled:false, volume:1 },
+    SOUND_EFFECTS:{ enabled:true, volume:1 }, NARRATOR:{ enabled:true, volume:0 },
+  }));
+  const restarted = createPreferenceStore(storage);
+  await restarted.load();
+  assert.deepEqual(restarted.getSnapshot().preferences, first.getSnapshot().preferences);
+});
+
+test('music and ambience track live volume changes while narrator ducking is active', async () => {
+  const { manager, players } = fixture();
+  await manager.play('MUSIC', 'a');
+  await manager.play('AMBIENCE', 'b');
+  manager.enqueueNarration('c');
+  manager.enqueueNarration('a');
+  await flush();
+  manager.setPreferences({ ...defaults(), MUSIC:{enabled:true,volume:0}, AMBIENCE:{enabled:true,volume:1} });
+  assert.equal(players[0].gain, 0);
+  assert.equal(players[1].gain, .3);
+  manager.setPreferences({ ...defaults(), MUSIC:{enabled:true,volume:1}, AMBIENCE:{enabled:true,volume:0},
+    NARRATOR:{enabled:false,volume:1} });
+  assert.equal(players[2].released, true);
+  manager.setPreferences({ ...defaults(), MUSIC:{enabled:true,volume:1}, AMBIENCE:{enabled:true,volume:0} });
+  await delay(250);
+  assert.equal(players.length, 3);
+  assert.equal(players[0].gain, 1);
+  assert.equal(players[1].gain, 0);
+  manager.stopAll();
+});

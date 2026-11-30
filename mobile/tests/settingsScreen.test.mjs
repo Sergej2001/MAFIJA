@@ -6,6 +6,8 @@ import ts from 'typescript';
 import { createPreferenceStore, preferenceStorage } from '../src/audio/preferences.ts';
 import { translations } from '../src/i18n/translations.ts';
 
+let moduleInstance = 0;
+
 async function load(path, dependencies) {
   const source = await readFile(new URL(path, import.meta.url), 'utf8');
   const code = ts.transpileModule(source.replace(/^import\b[\s\S]*?;\n/gm, ''), {
@@ -16,7 +18,8 @@ async function load(path, dependencies) {
   globalThis[key] = dependencies;
   try {
     return await import('data:text/javascript,' + encodeURIComponent(
-      `const { ${Object.keys(dependencies).join(', ')} } = globalThis[Symbol.for(${JSON.stringify(path)})];\n${code}`,
+      `const { ${Object.keys(dependencies).join(', ')} } = globalThis[Symbol.for(${JSON.stringify(path)})];\n${code}\n// fixture ${++moduleInstance}
+`,
     ));
   } finally {
     delete globalThis[key];
@@ -120,4 +123,106 @@ test('home music keeps its running effect across Settings and stops outside the 
   path = '/create-room';
   useHomeMusic();
   assert.deepEqual(calls, ['home', 'stop']);
+});
+
+test('personal audio remains available without a shared audio snapshot and can open in every room phase', async () => {
+  let open = false;
+  let phase = 'WAITING';
+  let language = 'sr';
+  const room = { id:'room', players:[] };
+  const { RoomAudioPanel } = await load('../src/audio/RoomAudioPanel.tsx', {
+    ...ui, Switch:'Switch', AudioPreferenceControls:'AudioPreferenceControls',
+    useState: () => [open, change => { open = change(open); }],
+    useLanguage: () => ({ language }),
+    useRoom: () => ({ session:{ room, playerId:'guest' }, game:{ phase } }),
+    useAudio: () => assert.fail('personal toggle must not use shared settings or issue commands'),
+  });
+  for (const next of ['WAITING','ROLE_REVEAL','NIGHT','DAY_RESULTS','DISCUSSION','VOTING','VOTE_RESULTS','GAME_OVER']) {
+    phase = next;
+    let toggle = nodes(RoomAudioPanel()).find(node => node.type === 'Pressable');
+    assert.equal(toggle.children[0].children[0], 'Lični zvuk i vibracije');
+    assert.equal(toggle.props.accessibilityState.expanded, false);
+    toggle.props.onPress();
+    assert.ok(nodes(RoomAudioPanel()).some(node => node.type === 'AudioPreferenceControls'));
+    toggle = nodes(RoomAudioPanel()).find(node => node.type === 'Pressable');
+    assert.equal(toggle.props.accessibilityState.expanded, true);
+    toggle.props.onPress();
+    assert.equal(nodes(RoomAudioPanel()).some(node => node.type === 'AudioPreferenceControls'), false);
+  }
+  language = 'en';
+  assert.equal(nodes(RoomAudioPanel()).find(node => node.type === 'Pressable').children[0].children[0],
+    'Personal sound and vibration');
+});
+
+test('reset while in a room only restores local audio and a disabled slider labels stored volume', async () => {
+  const { AUDIO_CATEGORIES, defaults } = await import('../src/audio/preferences.ts');
+  const store = createPreferenceStore(preferenceStorage({ getItem: async () => null, setItem: async () => {} }));
+  await store.load();
+  store.update(current => ({ ...current, MUSIC:{enabled:false,volume:0}, vibration:false }));
+  const room = { language:'sr', consent:true, activePlayerId:'host', options:{night:15} };
+  const appLocale = 'en';
+  const { AudioPreferenceControls } = await load('../src/components/ui/AudioPreferenceControls.tsx', {
+    ...ui, Slider:'Slider', Switch:'Switch', AUDIO_CATEGORIES, defaults,
+    useAudio: () => ({ ...store.getSnapshot(), update:store.update,
+      roomAudio:{ status:room, send:() => assert.fail('local controls must not send a room command') } }),
+    useLanguage: () => ({ t:translations[appLocale], setLanguage:() => assert.fail('local reset must not change language') }),
+  });
+  const controls = nodes(AudioPreferenceControls());
+  const slider = controls.find(node => node.props?.accessibilityLabel === 'Music · Saved volume');
+  assert.equal(slider.props.value, 0);
+  slider.props.onValueChange(1);
+  assert.deepEqual(store.getSnapshot().preferences.MUSIC, {enabled:false,volume:1});
+  controls.find(node => node.props?.title === 'Reset audio settings').props.onPress();
+  assert.deepEqual(store.getSnapshot().preferences, defaults());
+  assert.deepEqual(room, { language:'sr', consent:true, activePlayerId:'host', options:{night:15} });
+});
+
+test('folding local controls leaves the phase view and its selection key intact as server phases advance', async () => {
+  const phaseViews = { ROLE_REVEAL:'DayTimer', NIGHT:'NightActionView', DAY_RESULTS:'DayResultsView',
+    DISCUSSION:'DiscussionView', VOTING:'VotingView', VOTE_RESULTS:'VoteResultsView', GAME_OVER:'GameOverView' };
+  const room = { id:'room', code:'123456', gameId:'game', status:'IN_PROGRESS', players:[] };
+  const game = { gameId:'game', round:1, phase:'ROLE_REVEAL', totalPlayerCount:4, readyPlayerCount:1 };
+  const privateRole = { role:'CIVILIAN', team:'TOWN', ready:true, mafiaTeammateIds:[] };
+  const useRoom = () => ({ session:{room,playerId:'human',sessionToken:'test'}, game, privateRole });
+  let open = false;
+  const { RoomAudioPanel } = await load('../src/audio/RoomAudioPanel.tsx', {
+    ...ui, Switch:'Switch', AudioPreferenceControls:'AudioPreferenceControls',
+    useState: () => [open, change => { open = change(open); }], useRoom, useLanguage: () => ({ language:'en' }),
+  });
+  const { default: GameScreen } = await load('../src/app/game.tsx', {
+    ...ui, React:{...ui.React, Fragment:'Fragment'}, useRoom, useOptionalAudio: () => null,
+    useLanguage: () => ({language:'en',t:translations.en}),
+    useState:value => [typeof value === 'function' ? value() : value, () => {}],
+    useRef:current => ({current}), useEffect: () => {},
+    departureTranslations:{en:{}}, gameTranslations:{en:{roles:{CIVILIAN:{name:'Civilian'}}}},
+    nightTranslations:{en:{revivalSuccess:'Private result arrived'}}, dayTranslations:{en:{}},
+    currentLifecycleNotice: () => game.phase === 'DAY_RESULTS' ? {revivedSomeone:true} : null,
+    ScrollView:'ScrollView', Stack:{Screen:'Screen'}, RoomAudioPanel:'RoomAudioPanel',
+    ...Object.fromEntries(Object.values(phaseViews).map(name => [name,name])),
+  });
+
+  function toggle() {
+    nodes(RoomAudioPanel()).find(node => node.type === 'Pressable').props.onPress();
+  }
+  for (const [phase, component] of Object.entries(phaseViews)) {
+    game.phase = phase;
+    const before = nodes(GameScreen());
+    assert.ok(before.some(node => node.type === 'RoomAudioPanel'));
+    const phaseView = before.find(node => node.type === component);
+    assert.ok(phaseView);
+    toggle();
+    const after = nodes(GameScreen());
+    assert.deepEqual(after.find(node => node.type === component).props, phaseView.props);
+    assert.ok(after.some(node => node.type === 'Text' && node.children.includes('Private result arrived')) === (phase === 'DAY_RESULTS'));
+    assert.ok(nodes(RoomAudioPanel()).some(node => node.type === 'AudioPreferenceControls'));
+    toggle();
+    assert.deepEqual(nodes(GameScreen()).find(node => node.type === component).props, phaseView.props);
+  }
+  game.phase = 'NIGHT';
+  toggle();
+  game.phase = 'DAY_RESULTS';
+  assert.ok(nodes(GameScreen()).some(node => node.type === 'DayResultsView'));
+  game.phase = 'GAME_OVER';
+  assert.ok(nodes(GameScreen()).some(node => node.type === 'GameOverView'));
+  assert.ok(nodes(RoomAudioPanel()).some(node => node.type === 'AudioPreferenceControls'));
 });

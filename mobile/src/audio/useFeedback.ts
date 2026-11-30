@@ -30,12 +30,12 @@ function foreground() {
     && (typeof document === 'undefined' || !document.hidden);
 }
 
-export function useFeedback(manager: AudioManager, vibration: boolean, status: AudioStatus | null) {
+export function useFeedback(manager: AudioManager, vibration: boolean, status: AudioStatus | null, ready: boolean) {
   const path = usePathname();
   const { game, session, clockOffset, connectionError, sessionLoss } = useRoom();
   const phase = game?.phase;
   const context = session ? `${session.room.id}/${session.room.gameId}` : 'outside';
-  const runtime = useRef({ path, phase, context, vibration, connectionError });
+  const runtime = useRef({ path, phase, context, vibration, connectionError, ready });
   const last = useRef(0);
   const pending = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const timeline = useRef(createEffectTimeline());
@@ -46,11 +46,11 @@ export function useFeedback(manager: AudioManager, vibration: boolean, status: A
   const roomEntry = useRef<'roomCreated' | 'confirm' | null>(null);
 
   useLayoutEffect(() => {
-    runtime.current = { path, phase, context, vibration, connectionError };
+    runtime.current = { path, phase, context, vibration, connectionError, ready };
     if (phase === 'NIGHT') manager.stop('SOUND_EFFECTS');
     if (waiting) revealFromLobby.current = roomId;
     else if (roomId !== revealFromLobby.current || (phase && phase !== 'ROLE_REVEAL')) revealFromLobby.current = null;
-  }, [path, phase, context, vibration, connectionError, manager, roomId, waiting]);
+  }, [path, phase, context, vibration, connectionError, manager, roomId, waiting, ready]);
 
   useEffect(() => () => {
     clearTimeout(pending.current);
@@ -75,7 +75,7 @@ export function useFeedback(manager: AudioManager, vibration: boolean, status: A
 
   function feedback(event: Effect) {
     const state = runtime.current;
-    if (!foreground() || (state.path === '/game' && state.connectionError)
+    if (!state.ready || !foreground() || (state.path === '/game' && state.connectionError)
       || !allowsLocalFeedback(state.path, state.phase, event)) return;
     if (event === 'reveal') {
       if (!roomId || revealFromLobby.current !== roomId) return;
@@ -86,7 +86,7 @@ export function useFeedback(manager: AudioManager, vibration: boolean, status: A
     last.current = now;
     const haptic = hapticFor[event];
     if (haptic) tap(haptic);
-    const canStart = () => foreground() && runtime.current.context === state.context
+    const canStart = () => runtime.current.ready && foreground() && runtime.current.context === state.context
       && runtime.current.path === state.path
       && (state.path !== '/game' || !runtime.current.connectionError)
       && allowsLocalFeedback(runtime.current.path, runtime.current.phase, event);
@@ -155,7 +155,7 @@ export function useFeedback(manager: AudioManager, vibration: boolean, status: A
 
   return {
     feedback,
-    markRoomEntry: (event: 'roomCreated' | 'confirm') => { roomEntry.current = event; },
+    markRoomEntry: (event: 'roomCreated' | 'confirm') => { if (runtime.current.ready) roomEntry.current = event; },
     vibrate: () => tap('medium'),
   };
 }

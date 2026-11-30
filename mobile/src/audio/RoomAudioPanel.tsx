@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { AudioPreferenceControls } from '../components/ui/AudioPreferenceControls';
 import { AppButton } from '../components/ui/AppButton';
 import { Colors } from '../constants/colors';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -12,6 +13,7 @@ const labels = {
     waiting: 'Čeka odgovor', available: 'Spreman', consent: 'Ima saglasnost', unavailable: 'Bez saglasnosti',
     optIn: 'Daj saglasnost za javni zvuk', accept: 'Prihvati', decline: 'Odbij', withdraw: 'Povuci saglasnost',
     pilot: 'Eksperimentalni prenos · dozvoli javni zvuk i u tihom režimu', active: 'Pilot reprodukcija aktivna',
+    settings: 'Audio podešavanja sobe', local: 'Lični zvuk i vibracije',
     narrator: 'Jezik javnog naratora',
     failed: 'Zahtev nije prihvaćen. Proveri najnovije stanje sobe.',
   },
@@ -20,12 +22,31 @@ const labels = {
     waiting: 'Awaiting response', available: 'Ready', consent: 'Consented', unavailable: 'No consent',
     optIn: 'Consent to public audio', accept: 'Accept', decline: 'Decline', withdraw: 'Withdraw consent',
     pilot: 'Experimental transfer · allow public audio in Silent Mode', active: 'Pilot playback active',
+    settings: 'Room audio settings', local: 'Personal sound and vibration',
     narrator: 'Public narrator language',
     failed: 'Request rejected. Check the latest room state.',
   },
 };
 
 export function RoomAudioPanel() {
+  const { session } = useRoom();
+  const { language } = useLanguage();
+  const [localOpen, setLocalOpen] = useState(false);
+  if (!session) return null;
+
+  return (
+    <View style={styles.panel}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: localOpen }}
+        style={styles.localToggle} onPress={() => setLocalOpen(open => !open)}>
+        <Text style={styles.localLabel}>{labels[language].local}</Text>
+      </Pressable>
+      {localOpen && <AudioPreferenceControls />}
+      <SharedRoomAudioControls />
+    </View>
+  );
+}
+
+function SharedRoomAudioControls() {
   const { session } = useRoom();
   const { roomAudio, transferPilotSupported, ready } = useAudio();
   const { language } = useLanguage();
@@ -40,9 +61,9 @@ export function RoomAudioPanel() {
   const request = status.proposal;
   const name = (id: string | null) => players.find(player => player.id === id)?.nickname;
   return (
-    <View style={styles.panel}>
-      <AppButton variant="text" title={t.title} onPress={() => setExpanded(value => !value)} />
-      <Text style={styles.info}>{status.transferring ? t.transfer : name(status.activePlayerId) ?? t.none}</Text>
+    <View style={styles.shared}>
+      <AppButton variant="text" title={t.settings} onPress={() => setExpanded(value => !value)} />
+      <Text style={styles.info}>{t.title} · {status.transferring ? t.transfer : name(status.activePlayerId) ?? t.none}</Text>
       {(expanded || request?.playerId === self) && <>
         <Text style={styles.info}>{t.narrator} · {status.narratorLanguage === 'en' ? 'English' : 'Srpski'}</Text>
         {host && <View style={styles.buttons}>
@@ -77,6 +98,9 @@ export function RoomAudioPanel() {
 
 const styles = StyleSheet.create({
   panel: { borderRadius: 10, padding: 8, gap: 4, backgroundColor: Colors.surface },
+  shared: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: Colors.border, gap: 4 },
+  localToggle: { minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 8 },
+  localLabel: { color: Colors.gold, fontWeight: '600', textAlign: 'center' },
   info: { color: Colors.textSecondary, textAlign: 'center' },
   buttons: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 6 },
   error: { color: Colors.error, textAlign: 'center' },

@@ -90,7 +90,7 @@ const channels = ['MUSIC', 'AMBIENCE', 'SOUND_EFFECTS'] as const;
 
 export function createScenePlayback(manager: AudioManager, allowed: () => boolean, serverNow: () => number) {
   const timeline = createSceneTimeline();
-  const requested = new Map<string, string>();
+  const requested = new Map<string, { key: string; revision: number }>();
 
   function reconcile() {
     if (!allowed()) return;
@@ -104,16 +104,30 @@ export function createScenePlayback(manager: AudioManager, allowed: () => boolea
         requested.delete(channel);
         continue;
       }
+      const revision = manager.categoryDisableRevision(channel);
       if (!manager.categoryEnabled(channel)) {
         if (channel === 'MUSIC' && !track.loop) timeline.finishFinale();
         if (track.loop || channel === 'MUSIC') requested.delete(channel);
-        else requested.set(channel, track.key);
+        else requested.set(channel, { key: track.key, revision });
         continue;
       }
-      if (previous === track.key) continue;
-      requested.set(channel, track.key);
       const finale = channel === 'MUSIC' && !track.loop;
-      const canStart = () => allowed() && requested.get(channel) === track.key
+      // A disable can stop a voice between two observations of the same scene.
+      if (previous?.key === track.key) {
+        if (previous.revision === revision) continue;
+        if (!track.loop) {
+          if (finale) {
+            timeline.finishFinale();
+            reconcile();
+            return;
+          }
+          continue;
+        }
+      }
+      const request = { key: track.key, revision };
+      requested.set(channel, request);
+      const canStart = () => allowed() && requested.get(channel) === request
+        && manager.categoryDisableRevision(channel) === revision
         && timeline.tracks(serverNow())?.[channel]?.key === track.key;
       const onFinish = () => {
         if (canStart() && finale) {

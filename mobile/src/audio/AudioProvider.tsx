@@ -52,7 +52,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     preferenceStore.getSnapshot().preferences,
   ));
   const roomAudio = useRoomAudio(session, publicManager, manager, ready && transferPilotSupported, clockOffset);
-  const feedback = useFeedback(manager, ready && preferences.vibration, roomAudio.status);
+  const feedback = useFeedback(manager, ready && preferences.vibration, roomAudio.status, ready);
   const identity = session?.sessionToken;
   const room = session?.room.id;
   const game = session?.room.gameId;

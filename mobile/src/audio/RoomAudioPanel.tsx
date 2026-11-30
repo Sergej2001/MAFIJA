@@ -12,6 +12,7 @@ const labels = {
     waiting: 'Čeka odgovor', available: 'Spreman', consent: 'Ima saglasnost', unavailable: 'Bez saglasnosti',
     optIn: 'Daj saglasnost za javni zvuk', accept: 'Prihvati', decline: 'Odbij', withdraw: 'Povuci saglasnost',
     pilot: 'Eksperimentalni prenos · dozvoli javni zvuk i u tihom režimu', active: 'Pilot reprodukcija aktivna',
+    narrator: 'Jezik javnog naratora',
     failed: 'Zahtev nije prihvaćen. Proveri najnovije stanje sobe.',
   },
   en: {
@@ -19,6 +20,7 @@ const labels = {
     waiting: 'Awaiting response', available: 'Ready', consent: 'Consented', unavailable: 'No consent',
     optIn: 'Consent to public audio', accept: 'Accept', decline: 'Decline', withdraw: 'Withdraw consent',
     pilot: 'Experimental transfer · allow public audio in Silent Mode', active: 'Pilot playback active',
+    narrator: 'Public narrator language',
     failed: 'Request rejected. Check the latest room state.',
   },
 };
@@ -42,6 +44,14 @@ export function RoomAudioPanel() {
       <AppButton variant="text" title={t.title} onPress={() => setExpanded(value => !value)} />
       <Text style={styles.info}>{status.transferring ? t.transfer : name(status.activePlayerId) ?? t.none}</Text>
       {(expanded || request?.playerId === self) && <>
+        <Text style={styles.info}>{t.narrator} · {status.narratorLanguage === 'en' ? 'English' : 'Srpski'}</Text>
+        {host && <View style={styles.buttons}>
+          {(['sr', 'en'] as const).map(value => (
+            <AppButton key={value} title={value === 'sr' ? 'Srpski' : 'English'}
+              variant="secondary" disabled={status.narratorLanguage === value}
+              onPress={() => send({ action: 'SET_NARRATOR_LANGUAGE', narratorLanguage: value, revision: status.revision })} />
+          ))}
+        </View>}
         {request && <Text style={styles.info}>{t.waiting} · {name(request.playerId)}</Text>}
         {host && !granted && <AppButton variant="secondary" title={t.optIn} onPress={() => send({ action: 'ACCEPT' })} />}
         {request?.playerId === self && <View style={styles.buttons}>

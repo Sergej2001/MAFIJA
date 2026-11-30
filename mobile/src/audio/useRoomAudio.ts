@@ -7,6 +7,8 @@ import type { AudioGrant } from './lease';
 import type { AudioManager } from './manager';
 import { createEffectTimeline, createPublicEffectQueue } from './effects';
 import { createScenePlayback } from './scenes';
+import narrationIndex from './narrationIndex.json';
+import { createBilingualNarrationTimeline, localizedNarrationKey } from './narration';
 import { roomAudioApi } from './roomAudioApi';
 import type { AudioCommand, AudioStatus } from './roomAudioApi';
 
@@ -54,6 +56,26 @@ export function useRoomAudio(session: RoomSession | null, publicManager: AudioMa
     );
 
     const timeline = createEffectTimeline();
+    const narrator = createBilingualNarrationTimeline(narrationIndex);
+    function observeNarration(status: AudioStatus, carry = false) {
+      const clips = narrator.observe(status.contextId, status.scene, carry);
+      if (clips === null) return;
+      publicManager.stop('NARRATOR');
+      const scene = status.scene;
+      for (const choices of clips) {
+        const remaining = () => {
+          if (!current || !foreground || disposed || performance.now() >= deadline || !scope
+            || scope.transferring || scope.contextId !== status.contextId
+            || scope.scene.phase !== scene.phase || scope.scene.round !== scene.round) return 0;
+          const end = scope.scene.phaseDeadline;
+          return end ? (Date.parse(end) - (Date.now() + offset.current)) / 1000 : Infinity;
+        };
+        publicManager.enqueueNarration({
+          resolve: () => localizedNarrationKey(choices, scope?.narratorLanguage === 'en' ? 'en' : 'sr', remaining()),
+          canStart: key => localizedNarrationKey(choices, key.endsWith('-en') ? 'en' : 'sr', remaining()) === key,
+        });
+      }
+    }
     let effectPhase = '';
     let priorDevice: { id: string; at: number; context: string } | undefined;
     const effects = createPublicEffectQueue(publicManager, () =>
@@ -85,6 +107,8 @@ export function useRoomAudio(session: RoomSession | null, publicManager: AudioMa
       clearInterval(sceneTick);
       clearTimeout(expiry);
       effects.reset();
+      publicManager.stop('NARRATOR');
+      narrator.reset();
       timeline.reset();
       effectPhase = '';
       scenes.reset();
@@ -143,6 +167,7 @@ export function useRoomAudio(session: RoomSession | null, publicManager: AudioMa
           return;
         }
         if (current) {
+          observeNarration(scope);
           observeEffects(scope);
           scenes.observe(scope.contextId, scope.scene);
         }
@@ -189,6 +214,7 @@ export function useRoomAudio(session: RoomSession | null, publicManager: AudioMa
           && performance.now() - prior.at < 5000
           && ((prior.phase === 'WAITING' && result.status.scene.phase === 'ROLE_REVEAL')
             || (prior.phase === 'GAME_OVER' && result.status.scene.phase === 'WAITING')));
+        observeNarration(result.status, carry);
         observeEffects(result.status, carry);
         scenes.observe(result.status.contextId, result.status.scene);
         if (starting && !carry && priorDevice?.context === result.status.contextId

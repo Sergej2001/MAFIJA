@@ -1,0 +1,562 @@
+[
+  {
+    "id": "start_01",
+    "category": "game_start",
+    "priority": 50,
+    "sr": 5.04,
+    "en": 4.84
+  },
+  {
+    "id": "start_02",
+    "category": "game_start",
+    "priority": 50,
+    "sr": 4.08,
+    "en": 3.6
+  },
+  {
+    "id": "start_03",
+    "category": "game_start",
+    "priority": 50,
+    "sr": 4.0,
+    "en": 3.6
+  },
+  {
+    "id": "start_04",
+    "category": "game_start",
+    "priority": 50,
+    "sr": 2.56,
+    "en": 2.7
+  },
+  {
+    "id": "start_05",
+    "category": "game_start",
+    "priority": 50,
+    "sr": 1.48,
+    "en": 4.58
+  },
+  {
+    "id": "role_01",
+    "category": "role_reveal",
+    "priority": 50,
+    "sr": 3.2,
+    "en": 3.12
+  },
+  {
+    "id": "role_02",
+    "category": "role_reveal",
+    "priority": 50,
+    "sr": 4.08,
+    "en": 3.6
+  },
+  {
+    "id": "role_03",
+    "category": "role_reveal",
+    "priority": 50,
+    "sr": 3.44,
+    "en": 3.12
+  },
+  {
+    "id": "role_04",
+    "category": "role_reveal",
+    "priority": 50,
+    "sr": 3.12,
+    "en": 3.28
+  },
+  {
+    "id": "role_05",
+    "category": "role_reveal",
+    "priority": 50,
+    "sr": 3.44,
+    "en": 2.4
+  },
+  {
+    "id": "night_01",
+    "category": "night_start",
+    "priority": 50,
+    "sr": 3.28,
+    "en": 4.14
+  },
+  {
+    "id": "night_02",
+    "category": "night_start",
+    "priority": 50,
+    "sr": 3.0,
+    "en": 3.84
+  },
+  {
+    "id": "night_03",
+    "category": "night_start",
+    "priority": 50,
+    "sr": 1.68,
+    "en": 2.08
+  },
+  {
+    "id": "night_04",
+    "category": "night_start",
+    "priority": 50,
+    "sr": 3.6,
+    "en": 3.2
+  },
+  {
+    "id": "night_05",
+    "category": "night_start",
+    "priority": 50,
+    "sr": 3.52,
+    "en": 3.96
+  },
+  {
+    "id": "night_06",
+    "category": "night_start",
+    "priority": 50,
+    "sr": 2.88,
+    "en": 3.04
+  },
+  {
+    "id": "night_07",
+    "category": "night_start",
+    "priority": 50,
+    "sr": 3.28,
+    "en": 3.44
+  },
+  {
+    "id": "night_08",
+    "category": "night_start",
+    "priority": 50,
+    "sr": 2.78,
+    "en": 2.92
+  },
+  {
+    "id": "dark_01",
+    "category": "night_start",
+    "priority": 50,
+    "sr": 2.4,
+    "en": 2.64
+  },
+  {
+    "id": "dark_02",
+    "category": "night_start",
+    "priority": 50,
+    "sr": 3.44,
+    "en": 3.66
+  },
+  {
+    "id": "dark_03",
+    "category": "night_start",
+    "priority": 50,
+    "sr": 2.74,
+    "en": 2.64
+  },
+  {
+    "id": "dark_04",
+    "category": "night_start",
+    "priority": 50,
+    "sr": null,
+    "en": 2.38
+  },
+  {
+    "id": "morning_01",
+    "category": "morning_start",
+    "priority": 50,
+    "sr": 2.72,
+    "en": 3.24
+  },
+  {
+    "id": "morning_02",
+    "category": "morning_start",
+    "priority": 50,
+    "sr": 3.04,
+    "en": 3.58
+  },
+  {
+    "id": "morning_03",
+    "category": "morning_start",
+    "priority": 50,
+    "sr": 3.36,
+    "en": 3.66
+  },
+  {
+    "id": "morning_04",
+    "category": "morning_start",
+    "priority": 50,
+    "sr": 2.0,
+    "en": 2.48
+  },
+  {
+    "id": "morning_05",
+    "category": "morning_start",
+    "priority": 50,
+    "sr": 3.6,
+    "en": 3.42
+  },
+  {
+    "id": "morning_06",
+    "category": "morning_start",
+    "priority": 50,
+    "sr": 3.18,
+    "en": 3.36
+  },
+  {
+    "id": "morning_07",
+    "category": "morning_start",
+    "priority": 50,
+    "sr": 1.68,
+    "en": 1.78
+  },
+  {
+    "id": "morning_08",
+    "category": "morning_start",
+    "priority": 50,
+    "sr": 1.92,
+    "en": 1.92
+  },
+  {
+    "id": "safe_01",
+    "category": "morning_no_deaths",
+    "priority": 50,
+    "sr": 1.98,
+    "en": 2.54
+  },
+  {
+    "id": "safe_02",
+    "category": "morning_no_deaths",
+    "priority": 50,
+    "sr": 3.12,
+    "en": 2.16
+  },
+  {
+    "id": "safe_03",
+    "category": "morning_no_deaths",
+    "priority": 50,
+    "sr": 2.48,
+    "en": 2.4
+  },
+  {
+    "id": "safe_04",
+    "category": "morning_no_deaths",
+    "priority": 50,
+    "sr": 2.08,
+    "en": 2.26
+  },
+  {
+    "id": "safe_05",
+    "category": "morning_no_deaths",
+    "priority": 50,
+    "sr": 2.64,
+    "en": 3.08
+  },
+  {
+    "id": "death_01",
+    "category": "morning_one_death",
+    "priority": 50,
+    "sr": 1.98,
+    "en": 2.32
+  },
+  {
+    "id": "death_02",
+    "category": "morning_one_death",
+    "priority": 50,
+    "sr": 3.12,
+    "en": 2.64
+  },
+  {
+    "id": "death_03",
+    "category": "morning_one_death",
+    "priority": 50,
+    "sr": 2.3,
+    "en": 2.08
+  },
+  {
+    "id": "death_04",
+    "category": "morning_one_death",
+    "priority": 50,
+    "sr": 2.34,
+    "en": 2.22
+  },
+  {
+    "id": "death_05",
+    "category": "morning_one_death",
+    "priority": 50,
+    "sr": 2.48,
+    "en": 2.24
+  },
+  {
+    "id": "multi_01",
+    "category": "morning_multiple_deaths",
+    "priority": 50,
+    "sr": 2.24,
+    "en": 2.4
+  },
+  {
+    "id": "multi_02",
+    "category": "morning_multiple_deaths",
+    "priority": 50,
+    "sr": 3.12,
+    "en": 2.72
+  },
+  {
+    "id": "multi_03",
+    "category": "morning_multiple_deaths",
+    "priority": 50,
+    "sr": 2.96,
+    "en": 2.96
+  },
+  {
+    "id": "multi_04",
+    "category": "morning_multiple_deaths",
+    "priority": 50,
+    "sr": 2.48,
+    "en": 2.08
+  },
+  {
+    "id": "revive_01",
+    "category": "public_revival",
+    "priority": 50,
+    "sr": 2.78,
+    "en": 2.48
+  },
+  {
+    "id": "revive_02",
+    "category": "public_revival",
+    "priority": 50,
+    "sr": 2.88,
+    "en": 2.8
+  },
+  {
+    "id": "revive_03",
+    "category": "public_revival",
+    "priority": 50,
+    "sr": 2.08,
+    "en": 2.08
+  },
+  {
+    "id": "discuss_01",
+    "category": "discussion_start",
+    "priority": 50,
+    "sr": 2.24,
+    "en": 2.4
+  },
+  {
+    "id": "discuss_02",
+    "category": "discussion_start",
+    "priority": 50,
+    "sr": 4.24,
+    "en": 3.84
+  },
+  {
+    "id": "discuss_03",
+    "category": "discussion_start",
+    "priority": 50,
+    "sr": 1.76,
+    "en": 1.68
+  },
+  {
+    "id": "discuss_04",
+    "category": "discussion_start",
+    "priority": 50,
+    "sr": 2.8,
+    "en": 2.96
+  },
+  {
+    "id": "discuss_05",
+    "category": "discussion_start",
+    "priority": 50,
+    "sr": 2.48,
+    "en": 2.64
+  },
+  {
+    "id": "discuss_06",
+    "category": "discussion_start",
+    "priority": 50,
+    "sr": 1.8,
+    "en": 1.8
+  },
+  {
+    "id": "vote_01",
+    "category": "vote_start",
+    "priority": 50,
+    "sr": 1.52,
+    "en": 1.54
+  },
+  {
+    "id": "vote_02",
+    "category": "vote_start",
+    "priority": 50,
+    "sr": 2.16,
+    "en": 2.08
+  },
+  {
+    "id": "vote_03",
+    "category": "vote_start",
+    "priority": 50,
+    "sr": 2.56,
+    "en": 3.04
+  },
+  {
+    "id": "vote_04",
+    "category": "vote_start",
+    "priority": 50,
+    "sr": 3.92,
+    "en": 3.6
+  },
+  {
+    "id": "vote_05",
+    "category": "vote_start",
+    "priority": 50,
+    "sr": 2.6,
+    "en": 2.8
+  },
+  {
+    "id": "vote_06",
+    "category": "vote_start",
+    "priority": 50,
+    "sr": 2.16,
+    "en": 2.24
+  },
+  {
+    "id": "result_01",
+    "category": "vote_elimination",
+    "priority": 50,
+    "sr": 1.4,
+    "en": 2.16
+  },
+  {
+    "id": "result_02",
+    "category": "vote_elimination",
+    "priority": 50,
+    "sr": 2.72,
+    "en": 2.38
+  },
+  {
+    "id": "tie_01",
+    "category": "vote_tie_no_elimination",
+    "priority": 50,
+    "sr": 3.6,
+    "en": 3.12
+  },
+  {
+    "id": "tie_02",
+    "category": "vote_tie_no_elimination",
+    "priority": 50,
+    "sr": 2.48,
+    "en": 2.16
+  },
+  {
+    "id": "no_elim_01",
+    "category": "vote_no_elimination",
+    "priority": 50,
+    "sr": 2.96,
+    "en": 2.8
+  },
+  {
+    "id": "no_elim_02",
+    "category": "vote_no_elimination",
+    "priority": 50,
+    "sr": 2.62,
+    "en": 3.16
+  },
+  {
+    "id": "win_mafia_01",
+    "category": "win_mafia",
+    "priority": 100,
+    "sr": 2.0,
+    "en": 3.18
+  },
+  {
+    "id": "win_mafia_02",
+    "category": "win_mafia",
+    "priority": 100,
+    "sr": 6.24,
+    "en": 6.2
+  },
+  {
+    "id": "win_town_01",
+    "category": "win_town",
+    "priority": 100,
+    "sr": 3.12,
+    "en": 3.44
+  },
+  {
+    "id": "win_town_02",
+    "category": "win_town",
+    "priority": 100,
+    "sr": 3.44,
+    "en": 4.12
+  },
+  {
+    "id": "win_killer_01",
+    "category": "win_serial_killer",
+    "priority": 100,
+    "sr": 3.76,
+    "en": 3.56
+  },
+  {
+    "id": "win_killer_02",
+    "category": "win_serial_killer",
+    "priority": 100,
+    "sr": 2.88,
+    "en": 4.88
+  },
+  {
+    "id": "win_jester_01",
+    "category": "win_jester",
+    "priority": 100,
+    "sr": 5.04,
+    "en": 4.4
+  },
+  {
+    "id": "win_jester_02",
+    "category": "win_jester",
+    "priority": 100,
+    "sr": 5.2,
+    "en": 6.08
+  },
+  {
+    "id": "win_exec_01",
+    "category": "win_executioner",
+    "priority": 100,
+    "sr": 3.76,
+    "en": 3.96
+  },
+  {
+    "id": "win_exec_02",
+    "category": "win_executioner",
+    "priority": 100,
+    "sr": 5.36,
+    "en": 5.74
+  },
+  {
+    "id": "draw_01",
+    "category": "game_draw",
+    "priority": 100,
+    "sr": 3.68,
+    "en": 3.98
+  },
+  {
+    "id": "draw_02",
+    "category": "game_draw",
+    "priority": 100,
+    "sr": 3.52,
+    "en": 3.42
+  },
+  {
+    "id": "rematch_01",
+    "category": "rematch",
+    "priority": 50,
+    "sr": 2.64,
+    "en": 2.52
+  },
+  {
+    "id": "rematch_02",
+    "category": "rematch",
+    "priority": 50,
+    "sr": 2.4,
+    "en": 2.48
+  },
+  {
+    "id": "rematch_03",
+    "category": "rematch",
+    "priority": 50,
+    "sr": 2.16,
+    "en": 2.3
+  }
+]

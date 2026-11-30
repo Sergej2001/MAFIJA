@@ -24,6 +24,8 @@ export type AudioAdapter = {
   }): Promise<Player>;
 };
 
+type Narration = string | { resolve(): string | undefined; canStart(key: string): boolean };
+
 type Voice = {
   id: number;
   category: Category;
@@ -40,7 +42,9 @@ export class AudioManager {
   private voices = new Set<Voice>();
   private loading = new Map<Category, AbortController>();
   private current = new Map<Category, Voice>();
-  private narration: string[] = [];
+  private narration: Narration[] = [];
+  private duckGain = 1;
+  private duckTimer?: ReturnType<typeof setTimeout>;
   private narrating = false;
   private scope: string | null = null;
   private active = true;
@@ -109,7 +113,7 @@ export class AudioManager {
     this.mix();
   }
 
-  enqueueNarration(key: string) {
+  enqueueNarration(key: Narration) {
     if (!this.active || !this.outputAllowed || !this.scope || !this.preferences.NARRATOR.enabled || this.narration.length >= 12) return;
     this.narration.push(key);
     this.nextNarration();
@@ -117,10 +121,15 @@ export class AudioManager {
 
   private nextNarration() {
     if (this.narrating) return;
-    const key = this.narration.shift();
-    if (key === undefined) return;
-    this.narrating = true;
-    void this.start('NARRATOR', key);
+    while (this.narration.length) {
+      const item = this.narration.shift();
+      const key = typeof item === 'string' ? item : item?.resolve();
+      if (!key) continue;
+      const canStart = () => typeof item === 'string' || item?.canStart(key) === true;
+      this.narrating = true;
+      void this.start('NARRATOR', key, { canStart });
+      return;
+    }
   }
 
   categoryEnabled(category: Category) { return this.preferences[category].enabled; }
@@ -166,6 +175,8 @@ export class AudioManager {
       });
       if (request.signal.aborted || this.loading.get(category) !== request || !canStart()) {
         player.release();
+        if (category === 'NARRATOR' && this.loading.get(category) === request && !request.signal.aborted)
+          this.finishNarration();
         return false;
       }
       const previous = this.current.get(category);
@@ -178,7 +189,7 @@ export class AudioManager {
         if (old.category === category && old !== voice && old !== previous) this.release(old);
       }
       this.current.set(category, voice);
-      if (category === 'NARRATOR') this.mix();
+      if (category === 'NARRATOR') this.duck(0.3);
       if (previous) {
         if (crossfade && fadeMs > 0) this.fade(previous, 0, fadeMs, () => this.release(previous));
         else this.release(previous);
@@ -231,6 +242,7 @@ export class AudioManager {
         this.release(voice);
       }
     }
+    if (category === 'NARRATOR') this.duck(1);
     this.mix();
   }
 
@@ -239,19 +251,41 @@ export class AudioManager {
     this.loading.clear();
     this.narration = [];
     this.narrating = false;
+    clearTimeout(this.duckTimer);
+    this.duckGain = 1;
     for (const voice of this.voices) this.release(voice);
   }
 
   private finishNarration() {
     this.narrating = false;
-    this.mix();
+    this.duck(1);
     this.nextNarration();
   }
 
   private applyVolume(voice: Voice) {
     const preference = this.preferences[voice.category];
-    const duck = this.current.has('NARRATOR') && (voice.category === 'MUSIC' || voice.category === 'AMBIENCE');
-    voice.player.volume(preference.enabled ? preference.volume * voice.level * voice.gain * (duck ? 0.3 : 1) : 0);
+    const gain = voice.category === 'MUSIC' || voice.category === 'AMBIENCE' ? this.duckGain
+      : voice.category === 'SOUND_EFFECTS' && this.current.has('NARRATOR') ? 0.20 : 1;
+    voice.player.volume(preference.enabled ? preference.volume * voice.level * voice.gain * gain : 0);
+  }
+
+  private duck(target: number) {
+    clearTimeout(this.duckTimer);
+    if (target < 1 || this.duckGain === 1) {
+      this.duckGain = target;
+      this.mix();
+      return;
+    }
+    // Fixed steps keep recovery bounded even when the app's clock is suspended.
+    let step = 0;
+    const initial = this.duckGain;
+    const restore = () => {
+      this.duckGain = initial + (1 - initial) * (++step / 6);
+      this.mix();
+      if (step < 6) this.duckTimer = setTimeout(restore, 30);
+    };
+    this.mix();
+    this.duckTimer = setTimeout(restore, 30);
   }
 
   private mix() {

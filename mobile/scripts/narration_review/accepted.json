@@ -1,0 +1,98 @@
+{
+  "win_town_02": {
+    "version": "candidate",
+    "digest": "46bc0db6dcff2e0e9f5299e957d552112f5dda845626c13c5cca285f350e8987",
+    "filename": "win_town_02-sr.mp3",
+    "text": "Partija je završena. Građani odnose pobedu."
+  },
+  "dark_01": {
+    "version": "candidate",
+    "digest": "1f197680adb8e183d76c8fe0a13a0371fea14b6b20ecf8022a38f2ac2422d6e8",
+    "filename": "dark_01-sr.mp3",
+    "text": "Senke ponovo vladaju gradom."
+  },
+  "safe_05": {
+    "version": "candidate",
+    "digest": "4e0aba5e4b4f6e0b28aadde601331534032120dd415c61c83ee8e2645219f97a",
+    "filename": "safe_05-sr.mp3",
+    "text": "Grad je dočekao jutro bez gubitaka."
+  },
+  "vote_05": {
+    "version": "candidate",
+    "digest": "8d7a6c762efec7b848216ec0cb772ce7859a39523717fd5041fdbd34d9545eab",
+    "filename": "vote_05-sr.mp3",
+    "text": "Sudbina grada je u vašim rukama."
+  },
+  "no_elim_01": {
+    "version": "candidate",
+    "digest": "00c0780af48779e5e9efaa1e0eb84240ad5d85d8942bd36e53c46c777487bf8d",
+    "filename": "no_elim_01-sr.mp3",
+    "text": "Glasanje je završeno bez eliminacije."
+  },
+  "win_mafia_01": {
+    "version": "candidate2",
+    "digest": "114431c0021b586dd876de2f567da3e352484bf2e749564872eb1dd6974b2e6f",
+    "filename": "win_mafia_01-sr.mp3",
+    "text": "Mafija odnosi pobedu."
+  },
+  "win_killer_02": {
+    "version": "candidate2",
+    "digest": "4e925852af8a4e7a97637ad776ac18d831aaace419f2b6557fe9585a4af2f53b",
+    "filename": "win_killer_02-sr.mp3",
+    "text": "Serijski ubica je jedini preživeli."
+  },
+  "night_01": {
+    "version": "candidate2",
+    "digest": "651c4ab5ce3223a92e8b86bec856074dcf6403aca646721af9b6b7c560333659",
+    "filename": "night_01-sr.mp3",
+    "text": "Svi tonu u san. Ali mafija ne spava."
+  },
+  "night_06": {
+    "version": "candidate2",
+    "digest": "209e22095de636339e7a540c1a9401fbd568dd7ab7a3ac35d42a8b98060de9d5",
+    "filename": "night_06-sr.mp3",
+    "text": "Počinje noć. Opasnost vreba."
+  },
+  "safe_01": {
+    "version": "candidate2",
+    "digest": "7a4b637af23ccc862171b2eca73b9eaaf86af0a2959929dddd265c122c7d5acc",
+    "filename": "safe_01-sr.mp3",
+    "text": "Svi su preživeli ovu noć."
+  },
+  "discuss_03": {
+    "version": "candidate2",
+    "digest": "e1e39ec191c64989a49aff2cfc34832484e62c8f13250e58ad9cb0b974c89b1a",
+    "filename": "discuss_03-sr.mp3",
+    "text": "Recite na koga sumnjate."
+  },
+  "discuss_06": {
+    "version": "candidate2",
+    "digest": "9f0381f89748d485a3313e25bd23e491c8ceee471c5ea47edb747d6f248dbff2",
+    "filename": "discuss_06-sr.mp3",
+    "text": "Pažljivo birajte reči."
+  },
+  "result_01": {
+    "version": "candidate2",
+    "digest": "80bdd9d9cb2a77b98979a15a06ac8e677f49af74ff502839258e91b0dc287291",
+    "filename": "result_01-sr.mp3",
+    "text": "Odluka je doneta."
+  },
+  "no_elim_02": {
+    "version": "candidate2",
+    "digest": "04312f5e111049c96786c3d18bc9feac5d8cf6a78eb6329b5362ad410fd119eb",
+    "filename": "no_elim_02-sr.mp3",
+    "text": "Niko nije izbačen iz igre glasanjem."
+  },
+  "start_05": {
+    "version": "candidate3_1",
+    "filename": "start_05_v3_1-sr.mp3",
+    "text": "Neka igra počne.",
+    "digest": "bec16c63150c9e15a6c9380cb6b2c12b6cf5d444914519dbaf93fcb291673997"
+  },
+  "win_exec_01": {
+    "version": "candidate4_2",
+    "filename": "win_exec_01_v4_2-sr.mp3",
+    "text": "Njegov plan je uspeo. Dželat je pobednik ove partije.",
+    "digest": "b55fb328806a161d3beb10cd4b02dbf03067a9b93b8dc5857028407077462177"
+  }
+}

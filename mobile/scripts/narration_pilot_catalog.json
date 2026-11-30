@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "events": [
+    {
+      "id": "pilot",
+      "category": "pilot",
+      "variant": "default",
+      "priority": 50,
+      "max_duration_seconds": 8,
+      "takes": {
+        "sr": {
+          "text": "Grad je zaspao, ali mafija nikada ne spava.",
+          "filename": "pilot-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "The city has fallen asleep, but the mafia never sleeps.",
+          "filename": "pilot-en.mp3",
+          "status": "pending"
+        }
+      }
+    }
+  ]
+}

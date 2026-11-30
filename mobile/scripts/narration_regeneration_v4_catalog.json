@@ -1,0 +1,53 @@
+{
+  "version": 2,
+  "events": [
+    {
+      "id": "win_exec_01_v4_1",
+      "source_id": "win_exec_01",
+      "category": "win_executioner",
+      "variant": "1",
+      "priority": 100,
+      "max_duration_seconds": 6,
+      "takes": {
+        "sr": {
+          "text": "Dželat je uspešno izvršio svoj zadatak i pobedio.",
+          "display_text": "Dželat je uspešno izvršio svoj zadatak i pobedio.",
+          "filename": "win_exec_01_v4_1-sr.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "win_exec_01_v4_2",
+      "source_id": "win_exec_01",
+      "category": "win_executioner",
+      "variant": "2",
+      "priority": 100,
+      "max_duration_seconds": 6,
+      "takes": {
+        "sr": {
+          "text": "Njegov plan je uspeo. Dželat je pobednik ove partije.",
+          "display_text": "Njegov plan je uspeo. Dželat je pobednik ove partije.",
+          "filename": "win_exec_01_v4_2-sr.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "win_exec_01_v4_3",
+      "source_id": "win_exec_01",
+      "category": "win_executioner",
+      "variant": "3",
+      "priority": 100,
+      "max_duration_seconds": 6,
+      "takes": {
+        "sr": {
+          "text": "Dželat je ostvario svoj cilj. Igra je završena.",
+          "display_text": "Dželat je ostvario svoj cilj. Igra je završena.",
+          "filename": "win_exec_01_v4_3-sr.mp3",
+          "status": "pending"
+        }
+      }
+    }
+  ]
+}

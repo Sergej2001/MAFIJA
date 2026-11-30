@@ -1,0 +1,1622 @@
+{
+  "version": 1,
+  "events": [
+    {
+      "id": "start_01",
+      "category": "game_start",
+      "variant": "1",
+      "priority": 50,
+      "max_duration_seconds": 8,
+      "takes": {
+        "sr": {
+          "text": "Dobro došli u grad koji nikada ne spava. Večeras nikome ne verujte.",
+          "filename": "start_01-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "Welcome to the city that never sleeps. Tonight, trust no one.",
+          "filename": "start_01-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "start_02",
+      "category": "game_start",
+      "variant": "2",
+      "priority": 50,
+      "max_duration_seconds": 7,
+      "takes": {
+        "sr": {
+          "text": "Svako od vas krije tajnu. Vreme je da igra počne.",
+          "filename": "start_02-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "Each of you holds a secret. Let the game begin.",
+          "filename": "start_02-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "start_03",
+      "category": "game_start",
+      "variant": "3",
+      "priority": 50,
+      "max_duration_seconds": 6,
+      "takes": {
+        "sr": {
+          "text": "U ovom gradu poverenje može biti vaša najveća greška.",
+          "filename": "start_03-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "In this city, trust may be your greatest mistake.",
+          "filename": "start_03-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "start_04",
+      "category": "game_start",
+      "variant": "4",
+      "priority": 50,
+      "max_duration_seconds": 6,
+      "takes": {
+        "sr": {
+          "text": "Sudbina grada je u vašim rukama.",
+          "filename": "start_04-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "The fate of the city is in your hands.",
+          "filename": "start_04-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "start_05",
+      "category": "game_start",
+      "variant": "5",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Neka igra počne.",
+          "filename": "start_05-sr.mp3",
+          "status": "pending",
+          "original_text": "Savezništva, izdaje i tajne. Dobro došli u Mafiju.",
+          "source": {
+            "version": "candidate3_1",
+            "filename": "start_05_v3_1-sr.mp3",
+            "sha256": "bec16c63150c9e15a6c9380cb6b2c12b6cf5d444914519dbaf93fcb291673997"
+          }
+        },
+        "en": {
+          "text": "Alliances, betrayals, and secrets. Welcome to Mafia.",
+          "filename": "start_05-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "role_01",
+      "category": "role_reveal",
+      "variant": "1",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Vreme je da otkrijete svoj pravi identitet.",
+          "filename": "role_01-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "It is time to discover your true identity.",
+          "filename": "role_01-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "role_02",
+      "category": "role_reveal",
+      "variant": "2",
+      "priority": 50,
+      "max_duration_seconds": 6,
+      "takes": {
+        "sr": {
+          "text": "Pogledajte svoju kartu. Vaša tajna pripada samo vama.",
+          "filename": "role_02-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "Look at your card. Your secret is yours alone.",
+          "filename": "role_02-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "role_03",
+      "category": "role_reveal",
+      "variant": "3",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Svako ima svoju ulogu. Dobro je zapamtite.",
+          "filename": "role_03-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "Everyone has a role. Remember yours well.",
+          "filename": "role_03-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "role_04",
+      "category": "role_reveal",
+      "variant": "4",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Karte su podeljene. Sudbina je odlučila.",
+          "filename": "role_04-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "The cards have been dealt. Fate has spoken.",
+          "filename": "role_04-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "role_05",
+      "category": "role_reveal",
+      "variant": "5",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Pogledajte svoju ulogu i sačuvajte tajnu.",
+          "filename": "role_05-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "Check your role and keep it a secret.",
+          "filename": "role_05-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "night_01",
+      "category": "night_start",
+      "variant": "1",
+      "priority": 50,
+      "max_duration_seconds": 6,
+      "takes": {
+        "sr": {
+          "text": "Svi tonu u san. Ali mafija ne spava.",
+          "filename": "night_01-sr.mp3",
+          "status": "pending",
+          "original_text": "Grad tone u san. Ali mafija nikada ne spava.",
+          "source": {
+            "version": "candidate2",
+            "filename": "night_01-sr.mp3",
+            "sha256": "651c4ab5ce3223a92e8b86bec856074dcf6403aca646721af9b6b7c560333659"
+          }
+        },
+        "en": {
+          "text": "The city falls asleep. But the mafia never sleeps.",
+          "filename": "night_01-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "night_02",
+      "category": "night_start",
+      "variant": "2",
+      "priority": 50,
+      "max_duration_seconds": 6,
+      "takes": {
+        "sr": {
+          "text": "Ulice su utihnule. Noć je počela.",
+          "filename": "night_02-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "The streets have fallen silent. The night has begun.",
+          "filename": "night_02-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "night_03",
+      "category": "night_start",
+      "variant": "3",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Tama preuzima grad.",
+          "filename": "night_03-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "Darkness takes over the city.",
+          "filename": "night_03-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "night_04",
+      "category": "night_start",
+      "variant": "4",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Još jedna noć. Još jedna prilika za izdaju.",
+          "filename": "night_04-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "Another night. Another chance for betrayal.",
+          "filename": "night_04-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "night_05",
+      "category": "night_start",
+      "variant": "5",
+      "priority": 50,
+      "max_duration_seconds": 6,
+      "takes": {
+        "sr": {
+          "text": "Sunce je zašlo. Tajne izlaze iz senke.",
+          "filename": "night_05-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "The sun has set. Secrets emerge from the shadows.",
+          "filename": "night_05-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "night_06",
+      "category": "night_start",
+      "variant": "6",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Počinje noć. Opasnost vreba.",
+          "filename": "night_06-sr.mp3",
+          "status": "pending",
+          "original_text": "Grad spava. Opasnost vreba.",
+          "source": {
+            "version": "candidate2",
+            "filename": "night_06-sr.mp3",
+            "sha256": "209e22095de636339e7a540c1a9401fbd568dd7ab7a3ac35d42a8b98060de9d5"
+          }
+        },
+        "en": {
+          "text": "The city sleeps. Danger lurks.",
+          "filename": "night_06-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "night_07",
+      "category": "night_start",
+      "variant": "7",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Noć donosi odluke koje mogu promeniti sve.",
+          "filename": "night_07-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "The night brings decisions that may change everything.",
+          "filename": "night_07-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "night_08",
+      "category": "night_start",
+      "variant": "8",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Svetla se gase. Počinje noć.",
+          "filename": "night_08-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "The lights go out. The night begins.",
+          "filename": "night_08-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "dark_01",
+      "category": "night_start",
+      "variant": "9",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Senke ponovo vladaju gradom.",
+          "filename": "dark_01-sr.mp3",
+          "status": "pending",
+          "original_text": "Senke ponovo vladaju gradom.",
+          "source": {
+            "version": "candidate",
+            "filename": "dark_01-sr.mp3",
+            "sha256": "1f197680adb8e183d76c8fe0a13a0371fea14b6b20ecf8022a38f2ac2422d6e8"
+          }
+        },
+        "en": {
+          "text": "Shadows rule the city once again.",
+          "filename": "dark_01-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "dark_02",
+      "category": "night_start",
+      "variant": "10",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "U tami se poverenje lako pretvara u izdaju.",
+          "filename": "dark_02-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "In darkness, trust easily turns into betrayal.",
+          "filename": "dark_02-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "dark_03",
+      "category": "night_start",
+      "variant": "11",
+      "priority": 50,
+      "max_duration_seconds": 6,
+      "takes": {
+        "sr": {
+          "text": "Niko ne zna šta će doneti sledeće jutro.",
+          "filename": "dark_03-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "No one knows what the next morning will bring.",
+          "filename": "dark_03-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "dark_04",
+      "category": "night_start",
+      "variant": "12",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Tišina je zavladala ulicama.",
+          "filename": "dark_04-sr.mp3",
+          "status": "pending",
+          "active": false
+        },
+        "en": {
+          "text": "Silence has taken over the streets.",
+          "filename": "dark_04-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "morning_01",
+      "category": "morning_start",
+      "variant": "1",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Sunce izlazi. Grad se budi.",
+          "filename": "morning_01-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "The sun rises. The city awakens.",
+          "filename": "morning_01-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "morning_02",
+      "category": "morning_start",
+      "variant": "2",
+      "priority": 50,
+      "max_duration_seconds": 7,
+      "takes": {
+        "sr": {
+          "text": "Noć je završena. Vreme je za istinu.",
+          "filename": "morning_02-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "The night is over. It is time for the truth.",
+          "filename": "morning_02-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "morning_03",
+      "category": "morning_start",
+      "variant": "3",
+      "priority": 50,
+      "max_duration_seconds": 7,
+      "takes": {
+        "sr": {
+          "text": "Jutro je stiglo. Pogledajmo šta je noć donela.",
+          "filename": "morning_03-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "Morning has arrived. Let us see what the night has brought.",
+          "filename": "morning_03-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "morning_04",
+      "category": "morning_start",
+      "variant": "4",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Grad ponovo otvara oči.",
+          "filename": "morning_04-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "The city opens its eyes once more.",
+          "filename": "morning_04-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "morning_05",
+      "category": "morning_start",
+      "variant": "5",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Tama se povlači. Istina izlazi na videlo.",
+          "filename": "morning_05-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "Darkness fades. The truth comes to light.",
+          "filename": "morning_05-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "morning_06",
+      "category": "morning_start",
+      "variant": "6",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Još jedno jutro u gradu punom tajni.",
+          "filename": "morning_06-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "Another morning in a city full of secrets.",
+          "filename": "morning_06-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "morning_07",
+      "category": "morning_start",
+      "variant": "7",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Noć je iza nas.",
+          "filename": "morning_07-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "The night is behind us.",
+          "filename": "morning_07-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "morning_08",
+      "category": "morning_start",
+      "variant": "8",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Svanuo je novi dan.",
+          "filename": "morning_08-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "A new day has dawned.",
+          "filename": "morning_08-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "safe_01",
+      "category": "morning_no_deaths",
+      "variant": "1",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Svi su preživeli ovu noć.",
+          "filename": "safe_01-sr.mp3",
+          "status": "pending",
+          "original_text": "Ovoga puta niko nije izgubio život.",
+          "source": {
+            "version": "candidate2",
+            "filename": "safe_01-sr.mp3",
+            "sha256": "7a4b637af23ccc862171b2eca73b9eaaf86af0a2959929dddd265c122c7d5acc"
+          }
+        },
+        "en": {
+          "text": "This time, no lives were lost.",
+          "filename": "safe_01-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "safe_02",
+      "category": "morning_no_deaths",
+      "variant": "2",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Tokom ove noći niko nije izgubio život.",
+          "filename": "safe_02-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "No one lost their life this night.",
+          "filename": "safe_02-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "safe_03",
+      "category": "morning_no_deaths",
+      "variant": "3",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Noć je prošla bez novih žrtava.",
+          "filename": "safe_03-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "The night passed without new victims.",
+          "filename": "safe_03-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "safe_04",
+      "category": "morning_no_deaths",
+      "variant": "4",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Jutros nema novih žrtava.",
+          "filename": "safe_04-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "There are no new victims this morning.",
+          "filename": "safe_04-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "safe_05",
+      "category": "morning_no_deaths",
+      "variant": "5",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Grad je dočekao jutro bez gubitaka.",
+          "filename": "safe_05-sr.mp3",
+          "status": "pending",
+          "original_text": "Grad je dočekao jutro bez gubitaka.",
+          "source": {
+            "version": "candidate",
+            "filename": "safe_05-sr.mp3",
+            "sha256": "4e0aba5e4b4f6e0b28aadde601331534032120dd415c61c83ee8e2645219f97a"
+          }
+        },
+        "en": {
+          "text": "The city has welcomed the morning without losses.",
+          "filename": "safe_05-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "death_01",
+      "category": "morning_one_death",
+      "variant": "1",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Nisu svi dočekali jutro.",
+          "filename": "death_01-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "Not everyone lived to see the morning.",
+          "filename": "death_01-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "death_02",
+      "category": "morning_one_death",
+      "variant": "2",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Grad je tokom noći izgubio jednog stanovnika.",
+          "filename": "death_02-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "The city lost one resident during the night.",
+          "filename": "death_02-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "death_03",
+      "category": "morning_one_death",
+      "variant": "3",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Jedan život je ugašen.",
+          "filename": "death_03-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "One life has been lost.",
+          "filename": "death_03-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "death_04",
+      "category": "morning_one_death",
+      "variant": "4",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Noć je odnela jednu žrtvu.",
+          "filename": "death_04-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "The night has claimed one victim.",
+          "filename": "death_04-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "death_05",
+      "category": "morning_one_death",
+      "variant": "5",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Neko nije preživeo ovu noć.",
+          "filename": "death_05-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "Someone did not survive the night.",
+          "filename": "death_05-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "multi_01",
+      "category": "morning_multiple_deaths",
+      "variant": "1",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Noć je odnela više života.",
+          "filename": "multi_01-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "The night has claimed several lives.",
+          "filename": "multi_01-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "multi_02",
+      "category": "morning_multiple_deaths",
+      "variant": "2",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Grad se jutros suočava sa teškim gubicima.",
+          "filename": "multi_02-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "The city faces heavy losses this morning.",
+          "filename": "multi_02-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "multi_03",
+      "category": "morning_multiple_deaths",
+      "variant": "3",
+      "priority": 50,
+      "max_duration_seconds": 6,
+      "takes": {
+        "sr": {
+          "text": "Više stanovnika nije dočekalo svitanje.",
+          "filename": "multi_03-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "Several residents did not live to see the dawn.",
+          "filename": "multi_03-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "multi_04",
+      "category": "morning_multiple_deaths",
+      "variant": "4",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Ovo je bila mračna noć za grad.",
+          "filename": "multi_04-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "It was a dark night for the city.",
+          "filename": "multi_04-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "revive_01",
+      "category": "public_revival",
+      "variant": "1",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Jedan izgubljeni život je vraćen.",
+          "filename": "revive_01-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "One lost life has been restored.",
+          "filename": "revive_01-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "revive_02",
+      "category": "public_revival",
+      "variant": "2",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Sudbina je nekome pružila drugu priliku.",
+          "filename": "revive_02-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "Fate has granted someone a second chance.",
+          "filename": "revive_02-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "revive_03",
+      "category": "public_revival",
+      "variant": "3",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Neko se vratio među žive.",
+          "filename": "revive_03-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "Someone has returned to the living.",
+          "filename": "revive_03-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "discuss_01",
+      "category": "discussion_start",
+      "variant": "1",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Građani, vreme je za razgovor.",
+          "filename": "discuss_01-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "Citizens, it is time to talk.",
+          "filename": "discuss_01-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "discuss_02",
+      "category": "discussion_start",
+      "variant": "2",
+      "priority": 50,
+      "max_duration_seconds": 7,
+      "takes": {
+        "sr": {
+          "text": "Saslušajte jedni druge. Istina se možda krije među vama.",
+          "filename": "discuss_02-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "Listen to one another. The truth may be hidden among you.",
+          "filename": "discuss_02-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "discuss_03",
+      "category": "discussion_start",
+      "variant": "3",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Recite na koga sumnjate.",
+          "filename": "discuss_03-sr.mp3",
+          "status": "pending",
+          "original_text": "Podelite svoje sumnje.",
+          "source": {
+            "version": "candidate2",
+            "filename": "discuss_03-sr.mp3",
+            "sha256": "e1e39ec191c64989a49aff2cfc34832484e62c8f13250e58ad9cb0b974c89b1a"
+          }
+        },
+        "en": {
+          "text": "Share your suspicions.",
+          "filename": "discuss_03-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "discuss_04",
+      "category": "discussion_start",
+      "variant": "4",
+      "priority": 50,
+      "max_duration_seconds": 6,
+      "takes": {
+        "sr": {
+          "text": "Kome verujete, a ko vas obmanjuje?",
+          "filename": "discuss_04-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "Who do you trust, and who is deceiving you?",
+          "filename": "discuss_04-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "discuss_05",
+      "category": "discussion_start",
+      "variant": "5",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Vreme je da iznesete svoje optužbe.",
+          "filename": "discuss_05-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "It is time to voice your accusations.",
+          "filename": "discuss_05-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "discuss_06",
+      "category": "discussion_start",
+      "variant": "6",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Pažljivo birajte reči.",
+          "filename": "discuss_06-sr.mp3",
+          "status": "pending",
+          "original_text": "Birajte svoje reči pažljivo.",
+          "source": {
+            "version": "candidate2",
+            "filename": "discuss_06-sr.mp3",
+            "sha256": "9f0381f89748d485a3313e25bd23e491c8ceee471c5ea47edb747d6f248dbff2"
+          }
+        },
+        "en": {
+          "text": "Choose your words carefully.",
+          "filename": "discuss_06-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "vote_01",
+      "category": "vote_start",
+      "variant": "1",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Vreme je za glasanje.",
+          "filename": "vote_01-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "It is time to vote.",
+          "filename": "vote_01-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "vote_02",
+      "category": "vote_start",
+      "variant": "2",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Grad mora doneti odluku.",
+          "filename": "vote_02-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "The city must make a decision.",
+          "filename": "vote_02-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "vote_03",
+      "category": "vote_start",
+      "variant": "3",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Razgovor je završen. Odlučite.",
+          "filename": "vote_03-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "The discussion is over. Make your decision.",
+          "filename": "vote_03-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "vote_04",
+      "category": "vote_start",
+      "variant": "4",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Svaka odluka ima posledice. Glasajte pažljivo.",
+          "filename": "vote_04-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "Every decision has consequences. Vote carefully.",
+          "filename": "vote_04-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "vote_05",
+      "category": "vote_start",
+      "variant": "5",
+      "priority": 50,
+      "max_duration_seconds": 6,
+      "takes": {
+        "sr": {
+          "text": "Sudbina grada je u vašim rukama.",
+          "filename": "vote_05-sr.mp3",
+          "status": "pending",
+          "original_text": "Sudbina grada je u vašim rukama.",
+          "source": {
+            "version": "candidate",
+            "filename": "vote_05-sr.mp3",
+            "sha256": "8d7a6c762efec7b848216ec0cb772ce7859a39523717fd5041fdbd34d9545eab"
+          }
+        },
+        "en": {
+          "text": "The fate of the city is in your hands.",
+          "filename": "vote_05-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "vote_06",
+      "category": "vote_start",
+      "variant": "6",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Vreme za odluku je stiglo.",
+          "filename": "vote_06-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "The time to decide has come.",
+          "filename": "vote_06-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "result_01",
+      "category": "vote_elimination",
+      "variant": "1",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Odluka je doneta.",
+          "filename": "result_01-sr.mp3",
+          "status": "pending",
+          "original_text": "Grad je doneo presudu.",
+          "source": {
+            "version": "candidate2",
+            "filename": "result_01-sr.mp3",
+            "sha256": "80bdd9d9cb2a77b98979a15a06ac8e677f49af74ff502839258e91b0dc287291"
+          }
+        },
+        "en": {
+          "text": "The city has delivered its verdict.",
+          "filename": "result_01-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "result_02",
+      "category": "vote_elimination",
+      "variant": "2",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Jedan igrač je eliminisan glasanjem.",
+          "filename": "result_02-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "One player was eliminated by the vote.",
+          "filename": "result_02-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "tie_01",
+      "category": "vote_tie_no_elimination",
+      "variant": "1",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Glasovi su izjednačeni. Niko nije eliminisan.",
+          "filename": "tie_01-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "The vote is tied. No one is eliminated.",
+          "filename": "tie_01-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "tie_02",
+      "category": "vote_tie_no_elimination",
+      "variant": "2",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Grad nije uspeo da donese odluku.",
+          "filename": "tie_02-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "The city could not reach a decision.",
+          "filename": "tie_02-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "no_elim_01",
+      "category": "vote_no_elimination",
+      "variant": "1",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Glasanje je završeno bez eliminacije.",
+          "filename": "no_elim_01-sr.mp3",
+          "status": "pending",
+          "original_text": "Glasanje je završeno bez eliminacije.",
+          "source": {
+            "version": "candidate",
+            "filename": "no_elim_01-sr.mp3",
+            "sha256": "00c0780af48779e5e9efaa1e0eb84240ad5d85d8942bd36e53c46c777487bf8d"
+          }
+        },
+        "en": {
+          "text": "The vote has ended without an elimination.",
+          "filename": "no_elim_01-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "no_elim_02",
+      "category": "vote_no_elimination",
+      "variant": "2",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Niko nije izbačen iz igre glasanjem.",
+          "filename": "no_elim_02-sr.mp3",
+          "status": "pending",
+          "original_text": "Ovoga puta niko nije eliminisan glasanjem.",
+          "source": {
+            "version": "candidate2",
+            "filename": "no_elim_02-sr.mp3",
+            "sha256": "04312f5e111049c96786c3d18bc9feac5d8cf6a78eb6329b5362ad410fd119eb"
+          }
+        },
+        "en": {
+          "text": "This time, no one was eliminated by the vote.",
+          "filename": "no_elim_02-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "win_mafia_01",
+      "category": "win_mafia",
+      "variant": "1",
+      "priority": 100,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Mafija odnosi pobedu.",
+          "filename": "win_mafia_01-sr.mp3",
+          "status": "pending",
+          "original_text": "Grad je pao. Mafija je pobedila.",
+          "source": {
+            "version": "candidate2",
+            "filename": "win_mafia_01-sr.mp3",
+            "sha256": "114431c0021b586dd876de2f567da3e352484bf2e749564872eb1dd6974b2e6f"
+          }
+        },
+        "en": {
+          "text": "The city has fallen. The mafia wins.",
+          "filename": "win_mafia_01-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "win_mafia_02",
+      "category": "win_mafia",
+      "variant": "2",
+      "priority": 100,
+      "max_duration_seconds": 8,
+      "takes": {
+        "sr": {
+          "text": "Poverenje je uništeno. Senke sada vladaju gradom. Mafija odnosi pobedu.",
+          "filename": "win_mafia_02-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "Trust has been destroyed. Shadows now rule the city. The mafia claims victory.",
+          "filename": "win_mafia_02-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "win_town_01",
+      "category": "win_town",
+      "variant": "1",
+      "priority": 100,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Pravda je pobedila. Grad je slobodan.",
+          "filename": "win_town_01-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "Justice has prevailed. The city is free.",
+          "filename": "win_town_01-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "win_town_02",
+      "category": "win_town",
+      "variant": "2",
+      "priority": 100,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Partija je završena. Građani odnose pobedu.",
+          "filename": "win_town_02-sr.mp3",
+          "status": "pending",
+          "original_text": "Tama je poražena. Građani odnose pobedu.",
+          "source": {
+            "version": "candidate",
+            "filename": "win_town_02-sr.mp3",
+            "sha256": "46bc0db6dcff2e0e9f5299e957d552112f5dda845626c13c5cca285f350e8987"
+          }
+        },
+        "en": {
+          "text": "Darkness has been defeated. The citizens claim victory.",
+          "filename": "win_town_02-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "win_killer_01",
+      "category": "win_serial_killer",
+      "variant": "1",
+      "priority": 100,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Ostao je samo jedan. Serijski ubica je pobedio.",
+          "filename": "win_killer_01-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "Only one remains. The serial killer wins.",
+          "filename": "win_killer_01-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "win_killer_02",
+      "category": "win_serial_killer",
+      "variant": "2",
+      "priority": 100,
+      "max_duration_seconds": 8,
+      "takes": {
+        "sr": {
+          "text": "Serijski ubica je jedini preživeli.",
+          "filename": "win_killer_02-sr.mp3",
+          "status": "pending",
+          "original_text": "Grad je utihnuo. Serijski ubica je poslednji preživeli.",
+          "source": {
+            "version": "candidate2",
+            "filename": "win_killer_02-sr.mp3",
+            "sha256": "4e925852af8a4e7a97637ad776ac18d831aaace419f2b6557fe9585a4af2f53b"
+          }
+        },
+        "en": {
+          "text": "The city has fallen silent. The serial killer is the last survivor.",
+          "filename": "win_killer_02-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "win_jester_01",
+      "category": "win_jester",
+      "variant": "1",
+      "priority": 100,
+      "max_duration_seconds": 7,
+      "takes": {
+        "sr": {
+          "text": "Grad je odigrao upravo onako kako je Luda želela. Luda pobeđuje.",
+          "filename": "win_jester_01-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "The city played right into the Jester's hands. The Jester wins.",
+          "filename": "win_jester_01-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "win_jester_02",
+      "category": "win_jester",
+      "variant": "2",
+      "priority": 100,
+      "max_duration_seconds": 8,
+      "takes": {
+        "sr": {
+          "text": "Kakva ironija. Poraz je bio najveća pobeda. Luda je pobedila.",
+          "filename": "win_jester_02-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "What an irony. Defeat was the greatest victory of all. The Jester wins.",
+          "filename": "win_jester_02-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "win_exec_01",
+      "category": "win_executioner",
+      "variant": "1",
+      "priority": 100,
+      "max_duration_seconds": 6,
+      "takes": {
+        "sr": {
+          "text": "Njegov plan je uspeo. Dželat je pobednik ove partije.",
+          "filename": "win_exec_01-sr.mp3",
+          "status": "pending",
+          "original_text": "Presuda je izvršena. Dželat je pobedio.",
+          "source": {
+            "version": "candidate4_2",
+            "filename": "win_exec_01_v4_2-sr.mp3",
+            "sha256": "b55fb328806a161d3beb10cd4b02dbf03067a9b93b8dc5857028407077462177"
+          }
+        },
+        "en": {
+          "text": "The sentence has been carried out. The Executioner wins.",
+          "filename": "win_exec_01-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "win_exec_02",
+      "category": "win_executioner",
+      "variant": "2",
+      "priority": 100,
+      "max_duration_seconds": 8,
+      "takes": {
+        "sr": {
+          "text": "Grad je izrekao presudu koju je Dželat čekao. Dželat odnosi pobedu.",
+          "filename": "win_exec_02-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "The city delivered the verdict the Executioner was waiting for. The Executioner wins.",
+          "filename": "win_exec_02-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "draw_01",
+      "category": "game_draw",
+      "variant": "1",
+      "priority": 100,
+      "max_duration_seconds": 7,
+      "takes": {
+        "sr": {
+          "text": "Igra je završena. Ovoga puta nema pobednika.",
+          "filename": "draw_01-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "The game is over. This time, there is no winner.",
+          "filename": "draw_01-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "draw_02",
+      "category": "game_draw",
+      "variant": "2",
+      "priority": 100,
+      "max_duration_seconds": 7,
+      "takes": {
+        "sr": {
+          "text": "Sve je završeno, ali niko nije odneo pobedu.",
+          "filename": "draw_02-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "It is all over, but no one has claimed victory.",
+          "filename": "draw_02-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "rematch_01",
+      "category": "rematch",
+      "variant": "1",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Nova partija. Nove tajne.",
+          "filename": "rematch_01-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "A new game. New secrets.",
+          "filename": "rematch_01-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "rematch_02",
+      "category": "rematch",
+      "variant": "2",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Grad vam pruža još jednu priliku.",
+          "filename": "rematch_02-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "The city offers you another chance.",
+          "filename": "rematch_02-en.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "rematch_03",
+      "category": "rematch",
+      "variant": "3",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Karte će ponovo biti podeljene.",
+          "filename": "rematch_03-sr.mp3",
+          "status": "pending"
+        },
+        "en": {
+          "text": "The cards will be dealt once again.",
+          "filename": "rematch_03-en.mp3",
+          "status": "pending"
+        }
+      }
+    }
+  ]
+}

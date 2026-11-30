@@ -1,0 +1,243 @@
+{
+  "version": 2,
+  "events": [
+    {
+      "id": "win_mafia_01",
+      "category": "win_mafia",
+      "variant": "1",
+      "priority": 100,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Grad je pao. Mafija je pobedila.",
+          "filename": "win_mafia_01-sr.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "win_killer_02",
+      "category": "win_serial_killer",
+      "variant": "2",
+      "priority": 100,
+      "max_duration_seconds": 8,
+      "takes": {
+        "sr": {
+          "text": "Grad je utihnuo. Serijski ubica je poslednji preživeli.",
+          "filename": "win_killer_02-sr.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "win_exec_01",
+      "category": "win_executioner",
+      "variant": "1",
+      "priority": 100,
+      "max_duration_seconds": 6,
+      "takes": {
+        "sr": {
+          "text": "Presuda je izvršena. Dželat je pobedio.",
+          "filename": "win_exec_01-sr.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "start_05",
+      "category": "game_start",
+      "variant": "5",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Savezništva, izdaje i tajne. Dobro došli u Mafiju.",
+          "filename": "start_05-sr.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "night_01",
+      "category": "night_start",
+      "variant": "1",
+      "priority": 50,
+      "max_duration_seconds": 6,
+      "takes": {
+        "sr": {
+          "text": "Grad tone u san. Ali mafija nikada ne spava.",
+          "filename": "night_01-sr.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "night_06",
+      "category": "night_start",
+      "variant": "6",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Grad spava. Opasnost vreba.",
+          "filename": "night_06-sr.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "dark_01",
+      "category": "night_start",
+      "variant": "9",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Senke ponovo vladaju gradom.",
+          "filename": "dark_01-sr.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "dark_04",
+      "category": "night_start",
+      "variant": "12",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Tišina je zavladala ulicama.",
+          "filename": "dark_04-sr.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "safe_01",
+      "category": "morning_no_deaths",
+      "variant": "1",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Ovoga puta niko nije izgubio život.",
+          "filename": "safe_01-sr.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "safe_05",
+      "category": "morning_no_deaths",
+      "variant": "5",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Grad je dočekao jutro bez gubitaka.",
+          "filename": "safe_05-sr.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "discuss_03",
+      "category": "discussion_start",
+      "variant": "3",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Podelite svoje sumnje.",
+          "filename": "discuss_03-sr.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "discuss_06",
+      "category": "discussion_start",
+      "variant": "6",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Birajte svoje reči pažljivo.",
+          "filename": "discuss_06-sr.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "vote_05",
+      "category": "vote_start",
+      "variant": "5",
+      "priority": 50,
+      "max_duration_seconds": 6,
+      "takes": {
+        "sr": {
+          "text": "Sudbina grada je u vašim rukama.",
+          "filename": "vote_05-sr.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "result_01",
+      "category": "vote_elimination",
+      "variant": "1",
+      "priority": 50,
+      "max_duration_seconds": 4,
+      "takes": {
+        "sr": {
+          "text": "Grad je doneo presudu.",
+          "filename": "result_01-sr.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "no_elim_01",
+      "category": "vote_no_elimination",
+      "variant": "1",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Glasanje je završeno bez eliminacije.",
+          "filename": "no_elim_01-sr.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "no_elim_02",
+      "category": "vote_no_elimination",
+      "variant": "2",
+      "priority": 50,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Ovoga puta niko nije eliminisan glasanjem.",
+          "filename": "no_elim_02-sr.mp3",
+          "status": "pending"
+        }
+      }
+    },
+    {
+      "id": "win_town_02",
+      "category": "win_town",
+      "variant": "2",
+      "priority": 100,
+      "max_duration_seconds": 5,
+      "takes": {
+        "sr": {
+          "text": "Partija je završena. Građani odnose pobedu.",
+          "filename": "win_town_02-sr.mp3",
+          "status": "pending"
+        }
+      }
+    }
+  ]
+}

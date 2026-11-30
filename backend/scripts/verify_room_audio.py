@@ -22,12 +22,18 @@ def verify(base_url):
     sim.request(audio, expected=401)
     waiting = sim.request(audio, player=host)
     require(set(waiting) == {"contextId", "gameId", "revision", "activePlayerId", "candidateId",
-            "transferring", "members", "proposal", "scene"}, "audio response includes unexpected data")
+            "transferring", "members", "proposal", "scene", "narratorLanguage"}, "audio response includes unexpected data")
     require(all(set(member) == {"playerId", "consent", "available"} for member in waiting["members"]),
             "audio members include unexpected data")
     require(waiting["scene"] == {"phase": "WAITING", "round": 0, "votingDeadline": None, "winner": None,
-                                 "nightDeadline": None, "eliminated": 0, "revived": 0, "voteOutcome": None},
+                                 "nightDeadline": None, "eliminated": 0, "revived": 0, "voteOutcome": None, "phaseDeadline": None},
             "lobby audio scene contains unexpected information")
+    require(waiting["narratorLanguage"] == "sr", "default narrator language is not Serbian")
+    run(guest, "SET_NARRATOR_LANGUAGE", expected=403, narratorLanguage="en", revision=waiting["revision"])
+    run(host, "SET_NARRATOR_LANGUAGE", expected=400, narratorLanguage="fr", revision=waiting["revision"])
+    run(host, "SET_NARRATOR_LANGUAGE", narratorLanguage="en", revision=waiting["revision"])
+    waiting = sim.request(audio, player=guest)
+    require(waiting["narratorLanguage"] == "en", "guest did not see the room narrator language")
     for player in (host, guest):
         sim.request(room + "/presence", player=player, expected=204, method="POST")
     run(outsider, "SELECT", expected=403, playerId=guest.id, revision=waiting["revision"])
@@ -52,7 +58,10 @@ def verify(base_url):
     new = run(guest, "ACQUIRE", instanceId=guest_device, sequence=0)["grant"]
     require(new["epoch"] > old["epoch"], "handoff did not issue a new generation")
     started = sim.game_call("/start", data={})
-    require(sim.request(audio, player=host)["scene"]["phase"] == "ROLE_REVEAL", "start did not change audio scene")
+    current = sim.request(audio, player=host)
+    require(current["scene"]["phase"] == "ROLE_REVEAL", "start did not change audio scene")
+    require(current["scene"]["phaseDeadline"], "role reveal deadline is missing")
+    require(current["narratorLanguage"] == "en", "start discarded the room narrator language")
     run(guest, "ACQUIRE", expected=409, scope=waiting, instanceId=guest_device, epoch=new["epoch"], sequence=1)
     run(guest, "RELEASE", scope=waiting, instanceId=guest_device, epoch=new["epoch"])
     sim.game_call("/leave", guest, {"gameId": started["gameId"]}, expected=202)

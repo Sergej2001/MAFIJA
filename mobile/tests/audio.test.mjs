@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { AudioManager } from '../src/audio/manager.ts';
 import { createPreferenceStore, defaults, preferenceStorage, validatePreferences } from '../src/audio/preferences.ts';
 
@@ -95,6 +96,8 @@ test('narrows music and atmosphere by 70% during ordered non-overlapping narrati
   assert.equal(players[2].released, true);
   assert.equal(players[3].playing, true);
   players[3].options.ended();
+  assert.equal(players[0].gain, .5 * .3);
+  await delay(250);
   assert.equal(players[0].gain, .5);
   assert.equal(players[1].gain, .35);
   manager.stopAll();

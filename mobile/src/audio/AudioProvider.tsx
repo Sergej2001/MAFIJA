@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { AppState, Platform } from 'react-native';
 
 import { useRoom } from '../stores/RoomContext';
+import { narrationAssets } from './narrationAssets';
 import { effectCatalog } from './effectCatalog';
 import { soundtrack } from './soundtrack';
 import { expoAudioAdapter } from './expoAdapter';
@@ -47,7 +48,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
   ));
   const [publicManager] = useState(() => new AudioManager(
     expoAudioAdapter,
-    { ...soundtrack, ...effectCatalog },
+    { ...soundtrack, ...effectCatalog, ...narrationAssets },
     preferenceStore.getSnapshot().preferences,
   ));
   const roomAudio = useRoomAudio(session, publicManager, manager, ready && transferPilotSupported, clockOffset);

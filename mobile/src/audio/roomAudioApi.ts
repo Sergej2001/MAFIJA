@@ -2,6 +2,8 @@ import { request } from '../services/roomService';
 import type { AudioGrant } from './lease';
 import type { PublicScene } from './scenes';
 
+export type NarratorLanguage = 'sr' | 'en';
+
 export type AudioStatus = {
   contextId: string;
   gameId: string | null;
@@ -11,10 +13,12 @@ export type AudioStatus = {
   transferring: boolean;
   members: { playerId: string; consent: boolean; available: boolean }[];
   scene: PublicScene;
+  narratorLanguage: NarratorLanguage;
   proposal: { requestId: string; playerId: string } | null;
 };
 export type AudioCommand = {
-  action: 'SELECT' | 'ACCEPT' | 'DECLINE' | 'WITHDRAW' | 'READY' | 'UNAVAILABLE' | 'ACQUIRE' | 'RELEASE';
+  action: 'SELECT' | 'ACCEPT' | 'DECLINE' | 'WITHDRAW' | 'READY' | 'UNAVAILABLE' | 'ACQUIRE' | 'RELEASE' | 'SET_NARRATOR_LANGUAGE';
+  narratorLanguage?: NarratorLanguage;
   playerId?: string;
   requestId?: string;
   instanceId?: string;

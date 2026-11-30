@@ -6,6 +6,7 @@ export type PublicScene = {
   round: number;
   votingDeadline: string | null;
   winner: Winner | null;
+  phaseDeadline?: string | null;
   nightDeadline?: string | null;
   eliminated?: number;
   revived?: number;

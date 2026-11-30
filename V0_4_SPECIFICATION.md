@@ -221,3 +221,43 @@ scenarijima. Odobreno je svih 25 postojećih CC0 efekata.
 Fizički prenos zvuka između dva uređaja, duge petlje, svih šest
 pojedinačnih završnica, Android i browser ostaju otvoreni za završno
 testiranje v0.4. [Evidencija provera](MANUAL_TEST_PLAN.md)
+
+### Dvojezični javni narator etape F
+
+Narator koristi 159 lokalno upakovanih snimaka istog glasa. Jezik se
+čuva u sobi kroz revanš, podrazumevano je srpski, a domaćin ga menja
+preko autentifikovane audio komande sa važećim kontekstom i revizijom.
+Sledeći snimak čita izabrani jezik kada dođe na red. Lokalni jezik
+interfejsa i sačuvana podešavanja naratora ostaju nezavisni.
+
+Najave se biraju pri opaženom javnom prelazu, po kontekstu, fazi, rundi
+i kategoriji. Prva noć koristi duže varijante, a kasnije noći, jutro
+i glasanje favorizuju kraće. Mafijaški međukrugovi ostaju deo iste logičke faze.
+Stari red se prekida pri novom prelazu, a novi rok se proverava i posle
+učitavanja snimka. Reconnect i prenos počinju od tihe polazne tačke.
+Dobrovoljni odlazak, mete, privatni nalazi i pojedinačne sposobnosti
+nemaju naratorske događaje.
+
+Reprodukcija koristi postojeću saglasnost i javnu audio dozvolu unutar
+razvojne iOS zaštite. Govor smanjuje muziku i ambijent na 30% trenutnog
+nivoa, javne efekte na 20%, a po završetku vraća muziku i ambijent kroz
+180 ms. Završnica prekida zastarele najave i koristi objavljenog pobednika
+uz odgovarajuću muzičku temu. Faze i tekstualni prikaz ostaju nezavisni.
+[Mapiranje i fizičke provere](docs/NARRATION_GENERATION.md)
+
+Konačni aktivni katalog sadrži 159 lokalnih najava, 79 na srpskom i
+80 na engleskom. Šesnaest srpskih snimaka zamenjeno je pojedinačno
+potvrđenim verzijama. Srpski `dark_04` je arhiviran, a engleski ostaje
+aktivan. Svaki jezik bira iz sopstvenih dostupnih varijanti istog javnog
+događaja. Svih 159 aktivnih snimaka je prihvaćeno. Korisnik je izričito
+potvrdio svih 80 engleskih snimaka i svih 14 završnih provera na
+fizičkom iPhone-u. Paket sadrži 199 produkcijskih audio fajlova i
+zauzima 11.251.355 B. [Rezultati fizičkih provera](MANUAL_TEST_PLAN.md)
+
+### Naredna etapa G
+
+Preostale provere za v0.4 obuhvataju sinhronizaciju javnog audija između
+uređaja, prekid i povratak mreže, zaključavanje, pozadinu i prenos glavnog
+audio uređaja pri aktivnoj najavi ili dugoj petlji. Fizički Android i
+browser reprodukcija ostaju otvoreni. Cinema Party je zaseban plan za
+v0.4.1-alpha.

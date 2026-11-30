@@ -22,6 +22,7 @@ class CustomFixtureTest(unittest.TestCase):
             ("custom-mafia-long", 1, "MAFIOSO", 60),
             ("custom-two-runoffs", 2, "MAFIOSO", 60),
             ("custom-rematch", 1, "MAFIOSO", 15),
+            ("narration-town-win", 1, "CIVILIAN", 15),
         ):
             with self.subTest(name=name):
                 plan = load(name)

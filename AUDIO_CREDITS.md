@@ -158,3 +158,62 @@ CC0 zamene.
 | [Sadiquecat, zvono crkve u Rouvenacu 850511](https://freesound.org/people/Sadiquecat/sounds/850511/) | CC0 | `850511.wav` | laleksic `bell.wav`, usporeno zasebno za noć i jutro |
 | [Mihacappy, stamp_4presses 814248](https://freesound.org/people/Mihacappy/sounds/814248/) | CC0 | `814248.wav` | laleksic `switch_off.wav` |
 | [qubodup, Climax Wooden Hit 215164](https://freesound.org/people/qubodup/sounds/215164/) | Stranica navodi CC BY 4.0, opis CC BY 3.0 | `215164.flac` | rubberduck `wood_hammer_01.ogg`, CC0 |
+
+## Naracija etape F
+
+Svih 160 produkcijskih snimaka generisano je 30. novembra 2026.
+Izvor je ElevenLabs Text to Speech, model `eleven_v4`, glas
+`gj8FhZgVxv1DkXq2Dm8b`, Stability 0,50, Similarity boost 0,75,
+izvorni format `mp3_44100_128` i plaćena Starter pretplata. Isti
+glas koristi se za srpski i engleski. ElevenLabs dokumentuje
+komercijalna prava za sadržaj generisan tokom plaćene pretplate,
+uz uslove korišćenja, prava na ulazni sadržaj i pravila dozvoljene
+upotrebe. Licenca za tada generisani sadržaj ostaje posle isteka
+pretplate. [TTS prava korišćenja](https://elevenlabs.io/docs/overview/capabilities/text-to-speech)
+· [Pretplata i licenca posle isteka](https://elevenlabs.io/docs/help-center/account/general/what-happens-to-my-content-after-my-subscription-ends)
+
+Obrada zadržava tempo i unutrašnje pauze. Spoljašnja tišina skraćena
+je prema nivou govora uz rezervu na obe ivice i kratke prelaze. Nivoi
+govora približeni su RMS metodom uz ograničen vrh pre izvoza. Produkcijski
+format je mono AAC-LC u M4A na 44,1 kHz, sa ciljem od 64 kb/s. Izvezeni
+fajlovi su ponovo dekodirani radi merenja trajanja i vršnog nivoa.
+
+| Jezik | Snimci | Trajanje | Originali (B) | Produkcija (B) |
+| --- | ---: | ---: | ---: | ---: |
+| Srpski | 80 | 242,90 s | 3.980.707 | 2.395.681 |
+| Engleski | 80 | 244,34 s | 4.017.484 | 2.406.914 |
+| Ukupno | 160 | 487,24 s | 7.998.191 | 4.802.595 |
+
+Ukupno **200 produkcijskih audio fajlova zauzima 11.337.924 bajta**.
+Svih 160 snimaka je unutar predviđenog trajanja. Najviši vrh izvezenih
+uzoraka je −3,67 dBFS, a RMS aktivnog govora je između −20,41 i
+−17,99 dBFS. [Merenja i obrada po fajlu](mobile/scripts/narration_processing_report.json)
+· [Tekst i javna namena](mobile/scripts/narration_catalog.json)
+
+### Konačna srpska naracija posle manuelnog pregleda
+
+Dana 30. novembra 2026. uvedeno je 16 prihvaćenih srpskih zamena
+iz četiri kruga ponovnog generisanja, pod istim uslovima korišćenja
+i sa istim odobrenim glasom i parametrima. Izbor i SHA-256 svakog MP3
+izvora evidentirani su u katalogu i izveštaju. Svih 80 engleskih AAC
+snimaka ima isti SHA-256 pre i posle integracije.
+
+| Aktivni materijal | Fajlovi | Trajanje naracije | Bajtovi |
+| --- | ---: | ---: | ---: |
+| Naracija SR | 79 | 232,82 s | 2.309.112 |
+| Naracija EN | 80 | 244,34 s | 2.406.914 |
+| Naracija ukupno | 159 | 477,16 s | 4.716.026 |
+| Muzika, ambijenti i efekti | 40 | — | 6.535.329 |
+| **Produkcijski paket** | **199** | — | **11.251.355** |
+
+Šesnaest zamena zauzima 408.805 bajtova AAC, uz 664.399 bajtova MP3
+izvora. Njihov glas je između −18,17 i −18,04 dBFS RMS, a najviši
+vrh je −3,81 dBFS. Najduža izmerena početna tišina je 0,10 s,
+a završna 0,18 s po pragu merenja iz pripreme. `dark_04-sr` ostaje
+čitljiv u lokalnoj arhivi izvan aktivnog paketa.
+[Izabrani izvori](mobile/scripts/narration_review/accepted.json)
+· [Merenja po fajlu](mobile/scripts/narration_processing_report.json)
+
+Svih 159 aktivnih snimaka prihvaćeno je. Korisnik je neposredno
+potvrdio svih 80 engleskih snimaka i završni prolaz naratora na
+fizičkom iPhone-u. [Manuelni plan](MANUAL_TEST_PLAN.md)

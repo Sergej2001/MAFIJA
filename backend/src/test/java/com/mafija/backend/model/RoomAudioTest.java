@@ -209,6 +209,26 @@ class RoomAudioTest {
     }
 
     @Test
+    void narratorLanguageIsHostOnlyAndPersistsAcrossGames() {
+        var status = audio.status();
+        assertEquals("sr", status.narratorLanguage());
+        var english = new RoomAudio.Command(SET_NARRATOR_LANGUAGE, status.contextId(), status.gameId(),
+                null, null, null, null, null, status.revision(), "en");
+        expect(403, () -> audio.execute(guest, english));
+        var invalid = new RoomAudio.Command(SET_NARRATOR_LANGUAGE, status.contextId(), status.gameId(),
+                null, null, null, null, null, status.revision(), "fr");
+        expect(400, () -> audio.execute(host, invalid));
+        assertEquals("en", audio.execute(host, english).status().narratorLanguage());
+        expect(409, () -> audio.execute(host, english));
+        room.addPlayer(new Player("Fourth", false));
+        room.startGame(List.of(Role.MAFIOSO, Role.CIVILIAN, Role.CIVILIAN, Role.CIVILIAN));
+        assertEquals("en", audio.status().narratorLanguage());
+        room.getGameState().finishAtDepartureBoundary(new GameResult(Winner.DRAW, 1, List.of()));
+        room.resetGame();
+        assertEquals("en", audio.status().narratorLanguage());
+    }
+
+    @Test
     void audioScenePublishesOnlyNightDeadlineAndAggregateMorningResults() {
         var fourth = new Player("Fourth", false);
         room.addPlayer(fourth);
@@ -217,22 +237,22 @@ class RoomAudioTest {
         List.of(host, guest, other, fourth).forEach(player -> game.markPlayerReady(player.getId()));
         var night = game.getParallelNightState();
         var deadline = night.getDeadline();
-        assertEquals(new RoomAudio.Scene("NIGHT", 1, null, null, deadline, 0, 0, null), audio.status().scene());
+        assertEquals(new RoomAudio.Scene("NIGHT", 1, null, null, deadline, 0, 0, null, deadline), audio.status().scene());
 
         clock.advanceTo(deadline.plusMillis(1));
         assertTrue(night.resolveDeadline(Set.of(), Set.of()));
         game.completeParallelNight(new NightResult(1, List.of(guest.getId()), host.getId(), List.of(other.getId())), null);
-        assertEquals(new RoomAudio.Scene("DAY_RESULTS", 1, null, null, null, 1, 1, null), audio.status().scene());
+        assertEquals(new RoomAudio.Scene("DAY_RESULTS", 1, null, null, null, 1, 1, null, game.getDayState().getDeadline()), audio.status().scene());
     }
 
     @Test
     void audioSceneCarriesOnlyPublicPhaseAndPublishedWinner() {
-        assertEquals(new RoomAudio.Scene("WAITING", 0, null, null, null, 0, 0, null), audio.status().scene());
+        assertEquals(new RoomAudio.Scene("WAITING", 0, null, null, null, 0, 0, null, null), audio.status().scene());
         room.addPlayer(new Player("Fourth", false));
         room.startGame(List.of(Role.MAFIOSO, Role.CIVILIAN, Role.CIVILIAN, Role.CIVILIAN));
-        assertEquals(new RoomAudio.Scene("ROLE_REVEAL", 1, null, null, null, 0, 0, null), audio.status().scene());
+        assertEquals(new RoomAudio.Scene("ROLE_REVEAL", 1, null, null, null, 0, 0, null, room.getGameState().getRoleRevealDeadline()), audio.status().scene());
         room.getGameState().finishAtDepartureBoundary(new GameResult(Winner.DRAW, 1, List.of()));
-        assertEquals(new RoomAudio.Scene("GAME_OVER", 1, null, Winner.DRAW, null, 0, 0, null), audio.status().scene());
+        assertEquals(new RoomAudio.Scene("GAME_OVER", 1, null, Winner.DRAW, null, 0, 0, null, null), audio.status().scene());
         room.resetGame();
         assertEquals("WAITING", audio.status().scene().phase());
     }

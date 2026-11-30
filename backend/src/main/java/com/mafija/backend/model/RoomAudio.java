@@ -12,15 +12,20 @@ import java.util.UUID;
 
 /** All operations run under the owning room's lock. */
 public final class RoomAudio {
-    public enum Action { SELECT, ACCEPT, DECLINE, WITHDRAW, READY, UNAVAILABLE, ACQUIRE, RELEASE }
+    public enum Action { SELECT, ACCEPT, DECLINE, WITHDRAW, READY, UNAVAILABLE, ACQUIRE, RELEASE, SET_NARRATOR_LANGUAGE }
     public record Command(Action action, UUID contextId, UUID gameId, UUID playerId, UUID requestId,
-                          UUID instanceId, Long epoch, Long sequence, Long revision) {}
+                          UUID instanceId, Long epoch, Long sequence, Long revision, String narratorLanguage) {
+        public Command(Action action, UUID contextId, UUID gameId, UUID playerId, UUID requestId,
+                       UUID instanceId, Long epoch, Long sequence, Long revision) {
+            this(action, contextId, gameId, playerId, requestId, instanceId, epoch, sequence, revision, null);
+        }
+    }
     public record Member(UUID playerId, boolean consent, boolean available) {}
     public record Proposal(UUID requestId, UUID playerId) {}
     public record Scene(String phase, int round, Instant votingDeadline, Winner winner,
-                        Instant nightDeadline, int eliminated, int revived, VoteOutcome voteOutcome) {}
+                        Instant nightDeadline, int eliminated, int revived, VoteOutcome voteOutcome, Instant phaseDeadline) {}
     public record Status(UUID contextId, UUID gameId, long revision, UUID activePlayerId, UUID candidateId,
-                         boolean transferring, List<Member> members, Proposal proposal, Scene scene) {}
+                         boolean transferring, List<Member> members, Proposal proposal, Scene scene, String narratorLanguage) {}
     public record Grant(UUID contextId, UUID gameId, long epoch, long sequence, Instant expiresAt, Instant serverTime) {}
     public record Result(Status status, Grant grant) {}
     private record Ready(UUID instanceId, Instant expiry) {}
@@ -38,6 +43,7 @@ public final class RoomAudio {
     private boolean draining;
     private long epoch;
     private long revision;
+    private String narratorLanguage = "sr";
 
     RoomAudio(Room room) {
         this.room = room;
@@ -69,21 +75,27 @@ public final class RoomAudio {
                 .map(player -> new Member(player.getId(), consent.containsKey(player.getId()),
                         available(player.getId(), now))).toList();
         return new Status(context, gameId, revision, lease == null ? null : lease.player(),
-                candidate(now), draining, members, proposal, scene());
+                candidate(now), draining, members, proposal, scene(), narratorLanguage);
     }
 
     private Scene scene() {
         var game = room.getGameState();
-        if (game == null) return new Scene("WAITING", 0, null, null, null, 0, 0, null);
+        if (game == null) return new Scene("WAITING", 0, null, null, null, 0, 0, null, null);
         var phase = game.getPhase();
         var deadline = phase == GamePhase.VOTING ? game.getDayState().getDeadline() : null;
         var result = phase == GamePhase.GAME_OVER ? game.getGameResult() : null;
         var nightDeadline = phase == GamePhase.NIGHT ? game.getParallelNightState().getDeadline() : null;
         var morning = phase == GamePhase.DAY_RESULTS ? game.getNightResult() : null;
         var vote = phase == GamePhase.VOTE_RESULTS ? game.getDayState().getVoteResult() : null;
+        var phaseDeadline = switch (phase) {
+            case ROLE_REVEAL -> game.getRoleRevealDeadline();
+            case NIGHT -> nightDeadline;
+            case DAY_RESULTS, DISCUSSION, VOTING, VOTE_RESULTS -> game.getDayState().getDeadline();
+            case GAME_OVER -> null;
+        };
         return new Scene(phase.name(), game.getRound(), deadline, result == null ? null : result.winner(),
                 nightDeadline, morning == null ? 0 : morning.eliminatedPlayerIds().size(),
-                morning == null ? 0 : morning.revivedPlayerIds().size(), vote == null ? null : vote.outcome());
+                morning == null ? 0 : morning.revivedPlayerIds().size(), vote == null ? null : vote.outcome(), phaseDeadline);
     }
 
     public Result execute(Player actor, Command command) {
@@ -102,6 +114,16 @@ public final class RoomAudio {
 
         Grant grant = null;
         switch (command.action()) {
+            case SET_NARRATOR_LANGUAGE -> {
+                if (!actor.isHost()) fail(HttpStatus.FORBIDDEN);
+                if (!Objects.equals(command.revision(), revision)) fail(HttpStatus.CONFLICT);
+                if (!"sr".equals(command.narratorLanguage()) && !"en".equals(command.narratorLanguage()))
+                    fail(HttpStatus.BAD_REQUEST);
+                if (!narratorLanguage.equals(command.narratorLanguage())) {
+                    narratorLanguage = command.narratorLanguage();
+                    revision++;
+                }
+            }
             case SELECT -> {
                 if (!actor.isHost()) fail(HttpStatus.FORBIDDEN);
                 if (!Objects.equals(command.revision(), revision)) fail(HttpStatus.CONFLICT);

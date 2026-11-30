@@ -387,6 +387,31 @@ class LocalDepartureHttpTest {
     }
 
     @Test
+    void onlyMafiosoEliminatedByDayVotePublishesTownAudioFinale() throws Exception {
+        prepareRoles(List.of(MAFIOSO, CIVILIAN, CIVILIAN, CIVILIAN, CIVILIAN), null);
+        ready();
+        ballot(0, 1, 1, 200);
+        tickNight();
+        tickDay();
+        assertEquals(DISCUSSION, game.getPhase());
+        tickDay();
+        assertEquals(VOTING, game.getPhase());
+
+        for (int voter : new int[] {2, 3, 4}) {
+            request("/game/day/vote", voter, Map.of("gameId", game.getGameId(), "round", 1,
+                    "skip", false, "targetId", id(0))).andExpect(status().isOk());
+        }
+        if (game.getPhase() == VOTING) tickDay();
+        assertEquals(VOTE_RESULTS, game.getPhase());
+        assertEquals(VoteOutcome.ELIMINATED, room.audio().status().scene().voteOutcome());
+        assertNull(room.audio().status().scene().winner());
+        tickDay();
+        assertEquals(GAME_OVER, game.getPhase());
+        assertEquals(Winner.TOWN, room.audio().status().scene().winner());
+        assertEquals(game.getGameId(), room.audio().status().gameId());
+    }
+
+    @Test
     void discussionBoundaryRechecksVictoryWhenSerialKillerAndLastMafiosoLeave() throws Exception {
         prepareRoles(List.of(MAFIOSO, CIVILIAN, SERIAL_KILLER, DETECTIVE, CIVILIAN, CIVILIAN, CIVILIAN, CIVILIAN), null);
         ready();

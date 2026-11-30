@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="sr-Latn">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Narration Review</title>
+<style>
+  :root { color-scheme: dark; font: 16px system-ui; background:#121316; color:#eee; }
+  body { max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+  section { border: 1px solid #464650; background:#1d1e23; padding:1.25rem; border-radius:12px; margin:1rem 0; }
+  nav, .controls { display:flex; flex-wrap:wrap; gap:.65rem; align-items:center; }
+  button, select, textarea { font: inherit; padding:.5rem; } button { cursor:pointer; }
+  textarea, audio { width:100%; box-sizing:border-box; } h1,h2 { margin-top:0; }
+  [role=status] { color:#ffda95; } blockquote { margin:1rem 0; font-size:1.2rem; }
+</style>
+<h1>Narration Review</h1>
+<p id="progress" role="status">Učitavanje…</p>
+<nav>
+  <button id="englishPending" disabled>Neocenjeni engleski AAC</button>
+  <label>Jezik <select id="language"><option value="">Svi</option><option value="sr">Srpski</option><option value="en">Engleski</option></select></label>
+  <label>Kategorija <select id="category"><option value="">Sve</option></select></label>
+  <label>Status <select id="filter"><option value="">Svi</option><option value="pending">Za pregled</option><option value="good">Dobri</option><option value="regenerate">Za ponovno generisanje</option><option value="skipped">Preskočeni</option></select></label>
+  <label><input id="compare" type="checkbox"> Samo ponovo generisani</label>
+  <label><input id="advance" type="checkbox"> Automatski sledeći</label>
+</nav>
+<section id="clip" hidden>
+  <h2 id="title"></h2>
+  <p id="detail"></p>
+  <blockquote id="expected"></blockquote>
+  <label>Produkcijski AAC <audio id="production" controls preload="none"></audio></label>
+  <details><summary>Originalni MP3 za poređenje</summary><p id="originalExpected"></p><audio id="original" controls preload="none"></audio></details>
+  <section id="comparison" hidden>
+    <p id="candidateExpected"></p>
+    <label>Prvi kandidat (MP3) <audio id="candidate" controls preload="none"></audio></label>
+  </section>
+  <section id="comparison2" hidden>
+    <p id="candidate2Expected"></p>
+    <label>Drugi kandidat (MP3) <audio id="candidate2" controls preload="none"></audio></label>
+  </section>
+  <section id="comparison3_1" hidden>
+    <p id="candidate3_1Expected"></p>
+    <label>Četvrti pokušaj · kandidat 1 (MP3) <audio id="candidate3_1" controls preload="none"></audio></label>
+  </section>
+  <section id="comparison3_2" hidden>
+    <p id="candidate3_2Expected"></p>
+    <label>Četvrti pokušaj · kandidat 2 (MP3) <audio id="candidate3_2" controls preload="none"></audio></label>
+  </section>
+  <section id="comparison3_3" hidden>
+    <p id="candidate3_3Expected"></p>
+    <label>Četvrti pokušaj · kandidat 3 (MP3) <audio id="candidate3_3" controls preload="none"></audio></label>
+  </section>
+  <section id="comparison4_1" hidden>
+    <p id="candidate4_1Expected"></p>
+    <label>Peti pokušaj · kandidat 1 (MP3) <audio id="candidate4_1" controls preload="none"></audio></label>
+  </section>
+  <section id="comparison4_2" hidden>
+    <p id="candidate4_2Expected"></p>
+    <label>Peti pokušaj · kandidat 2 (MP3) <audio id="candidate4_2" controls preload="none"></audio></label>
+  </section>
+  <section id="comparison4_3" hidden>
+    <p id="candidate4_3Expected"></p>
+    <label>Peti pokušaj · kandidat 3 (MP3) <audio id="candidate4_3" controls preload="none"></audio></label>
+  </section>
+  <p><label>Verzija koju ocenjuješ <select id="reviewVersion"></select></label></p>
+  <p id="ratingTarget" role="status"></p>
+  <p><button id="pickBest">Označi ocenjivanu verziju kao najbolju</button> <span id="best" role="status"></span></p>
+  <p><label>Napomena <textarea id="note" rows="3"></textarea></label></p>
+  <div class="controls">
+    <button data-rate="good">Dobar snimak</button>
+    <button data-rate="regenerate">Generisati ponovo</button>
+    <button data-rate="skipped">Preskoči</button>
+    <button id="previous">Prethodni</button>
+    <button id="next">Sledeći</button>
+  </div>
+</section>
+<p id="empty" hidden>Nema snimaka za izabrane filtere.</p>
+<div class="controls">
+  <button id="exportBad" disabled>Izvezi produkciju za ponovno generisanje</button>
+  <button id="exportBadCandidates" disabled>Izvezi odbijene kandidate</button>
+  <button id="exportAll" disabled>Izvezi kompletan izveštaj</button>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const cacheKey = 'mafija-narration-review-v1';
+const statuses = { pending:'za pregled', good:'dobar', regenerate:'za generisanje', skipped:'preskočen' };
+const fields = ['language', 'category', 'filter'];
+let catalog = [];
+let state = { ratings:{}, filters:{ language:'sr' }, advance:true };
+let current;
+function save() {
+  try { localStorage.setItem(cacheKey, JSON.stringify(state)); }
+  catch { $('progress').textContent = 'Čuvanje u browseru nije uspelo. Izvezi izveštaj pre zatvaranja.'; }
+}
+const versions = { production:'Produkcijski AAC', original:'Originalni MP3', candidate:'Prvi kandidat', candidate2:'Drugi kandidat',
+  candidate3_1:'Četvrti pokušaj · kandidat 1', candidate3_2:'Četvrti pokušaj · kandidat 2',
+  candidate3_3:'Četvrti pokušaj · kandidat 3',
+  candidate4_1:'Peti pokušaj · kandidat 1', candidate4_2:'Peti pokušaj · kandidat 2',
+  candidate4_3:'Peti pokušaj · kandidat 3' };
+const versionIds = Object.keys(versions);
+const candidateIds = versionIds.slice(2);
+function hasCandidate(row) { return candidateIds.some(id => row[id]); }
+function available(row, version) { return version === 'production' || version === 'original' || Boolean(row[version]); }
+function selectedVersion(row) {
+  if (state.version && available(row, state.version)) return state.version;
+  if (state.compare) return bestVersion(row) ?? candidateIds.findLast(id => row[id]) ?? 'production';
+  return 'production';
+}
+function ratingKey(row, version) {
+  if (version === 'production') return row.file;
+  if (version === 'candidate') return row.file + ':' + row.candidate.digest;
+  return [row.file, version, row[version]?.digest].join(':');
+}
+function rating(row, version = selectedVersion(row)) {
+  const review = state.ratings[ratingKey(row, version)];
+  if (version === row.acceptedVersion && review?.confirmed !== true) {
+    return { ...review, status:'good' };
+  }
+  return review;
+}
+function bestVersion(row) {
+  const picked = state.best?.[row.file];
+  if (picked && available(row, picked.version) && picked.key === ratingKey(row, picked.version)) return picked.version;
+  return row.acceptedVersion ?? null;
+}
+function visible() {
+  return catalog.filter(row => (!state.filters.language || row.language === state.filters.language)
+    && (!state.filters.category || row.category === state.filters.category)
+    && (!state.compare || hasCandidate(row))
+    && (!state.filters.filter || (rating(row)?.status || 'pending') === state.filters.filter));
+}
+function render(file) {
+  const list = visible();
+  const row = list.find(item => item.file === file) ?? list[0];
+  const counts = ['sr','en'].map(lang => {
+    const items = catalog.filter(item => item.language === lang && (!state.compare || hasCandidate(item)));
+    const evaluated = items.filter(item => ['good','regenerate'].includes(rating(item)?.status)).length;
+    const skipped = items.filter(item => rating(item)?.status === 'skipped').length;
+    return lang.toUpperCase() + ' ' + evaluated + '/' + items.length + ' ocenjenih, ' + skipped + ' preskočenih';
+  });
+  $('progress').textContent = (state.compare ? 'Kandidati: ' : '') + counts.join(' · ') + ' · ' + list.length + ' u filteru';
+  $('clip').hidden = !row;
+  $('empty').hidden = Boolean(row);
+  current = row;
+  if (!row) {
+    for (const id of versionIds) $(id).pause();
+    save();
+    return;
+  }
+  state.file = row.file;
+  const result = rating(row) ?? {};
+  $('title').textContent = row.id + ' · ' + row.language.toUpperCase();
+  $('detail').textContent = [row.category,row.file,row.seconds + ' s',statuses[result.status ?? 'pending'],
+    ...(row.archived ? ['arhivirano · isključeno iz aktivne naracije'] : []),
+    ...(row.priority ? ['prioritetno preslušavanje završnice'] : [])].join(' · ');
+  $('expected').textContent = row.text;
+  $('originalExpected').textContent = 'Očekivani tekst originala: ' + row.originalText;
+  $('note').value = result.note ?? '';
+  const version = selectedVersion(row);
+  const selector = $('reviewVersion');
+  selector.replaceChildren(...versionIds.filter(id => available(row, id)).map(id => new Option(versions[id], id)));
+  selector.value = version;
+  $('ratingTarget').textContent = 'Ocenjuješ: ' + versions[version] + ' · ' + statuses[result.status ?? 'pending'];
+  const best = bestVersion(row);
+  $('best').textContent = best ? 'Najbolja verzija: ' + versions[best] : 'Najbolja verzija još nije izabrana';
+  for (const [id, section] of [['candidate','comparison'], ['candidate2','comparison2'],
+    ...[3,4].flatMap(attempt => [1,2,3].map(slot => [`candidate${attempt}_${slot}`, `comparison${attempt}_${slot}`]))]) {
+    const clip = row[id];
+    $(section).hidden = !clip;
+    $(id + 'Expected').textContent = clip ? 'Očekivani tekst: ' + clip.text : '';
+    const audio = $(id);
+    const url = clip ? '/' + id + '/' + clip.filename + '?v=' + clip.digest : null;
+    if (audio.getAttribute('src') !== url) {
+      audio.pause();
+      if (url) audio.src = url;
+      else { audio.removeAttribute('src'); audio.load(); }
+    }
+  }
+  for (const [id, file] of [['production',row.file],['original',row.original]]) {
+    const audio = $(id);
+    const url = '/' + id + '/' + file;
+    if (audio.getAttribute('src') !== url) { audio.pause(); audio.src = url; }
+  }
+  const index = list.indexOf(row);
+  $('previous').disabled = index === 0;
+  $('next').disabled = index === list.length - 1;
+  save();
+}
+function move(offset) {
+  const list = visible();
+  const next = list[list.indexOf(current) + offset];
+  if (next) render(next.file);
+}
+for (const id of versionIds) {
+  $(id).onplay = () => {
+    for (const other of versionIds) if (other !== id) $(other).pause();
+  };
+}
+$('previous').onclick = () => move(-1);
+$('next').onclick = () => move(1);
+$('reviewVersion').onchange = () => { state.version = $('reviewVersion').value; render(current.file); };
+$('pickBest').onclick = () => {
+  if (!current) return;
+  const version = selectedVersion(current);
+  (state.best ??= {})[current.file] = { version, key:ratingKey(current, version) };
+  render(current.file);
+};
+$('note').oninput = () => {
+  if (!current) return;
+  state.ratings[ratingKey(current, selectedVersion(current))] = { status:'pending', ...rating(current), note:$('note').value };
+  save();
+};
+for (const button of document.querySelectorAll('[data-rate]')) button.onclick = () => {
+  if (!current) return;
+  const list = visible();
+  const index = list.indexOf(current);
+  const file = current.file;
+  state.ratings[ratingKey(current, selectedVersion(current))] = { status:button.dataset.rate, confirmed:true, note:$('note').value };
+  render(state.advance ? list[index + 1]?.file ?? file : file);
+};
+for (const id of fields) $(id).onchange = () => {
+  state.filters[id] = $(id).value;
+  render(state.file);
+};
+$('compare').onchange = () => {
+  state.compare = $('compare').checked;
+  state.version = undefined;
+  state.filters.filter = '';
+  $('filter').value = '';
+  render(state.file);
+};
+$('englishPending').onclick = () => {
+  state.compare = false;
+  state.version = 'production';
+  state.filters = { language:'en', category:'', filter:'pending' };
+  $('compare').checked = false;
+  for (const id of fields) $(id).value = state.filters[id];
+  render(state.file);
+};
+$('advance').onchange = () => { state.advance = $('advance').checked; save(); };
+function exportRows(scope) {
+  return catalog.flatMap(row => {
+    const reviews = Object.fromEntries(versionIds.filter(id => available(row, id))
+      .map(id => [id, { status:'pending', note:'', ...rating(row, id) }]));
+    const best = bestVersion(row);
+    if (scope === 'full') return [{ ...row, ...reviews.production, reviews, bestVersion:best }];
+    if (row.archived) return [];
+    if (scope === 'production') {
+      return !best && reviews.production.status === 'regenerate'
+        ? [{ ...row, target:'production', review:reviews.production }] : [];
+    }
+    const attempts = [candidateIds.filter(id => id.startsWith('candidate4_')),
+      candidateIds.filter(id => id.startsWith('candidate3_')), ['candidate2'], ['candidate']];
+    const latest = attempts.find(group => group.some(id => row[id])) ?? [];
+    return best || latest.some(id => reviews[id]?.status === 'good') ? []
+      : latest.filter(id => reviews[id]?.status === 'regenerate')
+        .map(id => ({ id:row.id, language:row.language, original:row.original, target:'candidate',
+          version:id, filename:row[id].filename, digest:row[id].digest, text:row[id].text, review:reviews[id] }));
+  });
+}
+function download(scope) {
+  const report = exportRows(scope);
+  const url = URL.createObjectURL(new Blob([JSON.stringify(report,null,2) + '\n'], { type:'application/json' }));
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = { production:'narration-production-regenerate.json',
+    candidate:'narration-candidates-regenerate.json', full:'narration-review-report.json' }[scope];
+  anchor.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+$('exportBad').onclick = () => download('production');
+$('exportBadCandidates').onclick = () => download('candidate');
+$('exportAll').onclick = () => download('full');
+(async () => {
+  try {
+    try { const saved = localStorage.getItem(cacheKey); if (saved) state = JSON.parse(saved); } catch { /* Defaults. */ }
+    const response = await fetch('/catalog');
+    if (!response.ok) throw Error(response.status);
+    catalog = await response.json();
+    for (const category of [...new Set(catalog.map(item => item.category))].sort()) $('category').add(new Option(category,category));
+    for (const id of fields) $(id).value = state.filters[id] ?? '';
+    $('advance').checked = state.advance;
+    $('compare').checked = Boolean(state.compare);
+    render(state.file);
+    $('englishPending').disabled = $('exportBad').disabled = $('exportBadCandidates').disabled = $('exportAll').disabled = false;
+  } catch { $('progress').textContent = 'Katalog nije učitan. Proveri lokalni server.'; }
+})();
+</script>
+</html>

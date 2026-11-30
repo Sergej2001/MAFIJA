@@ -422,3 +422,50 @@ potvrdi korisnika. Provere su obuhvatile:
 Za završno testiranje v0.4 ostaju fizički prenos između dva uređaja,
 duge audio petlje, svih šest pojedinačnih završnica, Android i browser.
 [Komande i scenariji](docs/AUDIO_EFFECTS_PILOT.md)
+
+## v0.4 etapa F — dvojezični narator
+
+Korisnik je potvrdio izgovor oba pilot snimka i generisanje svih 160 prvobitnih originala.
+[Komande i očekivanja](docs/NARRATION_GENERATION.md)
+
+Naknadno fizičko testiranje etape F na iPhone-u prošlo je **25/27**.
+Potvrđeni su promena jezika, muzika, atmosfera, efekti i vibracije.
+Tada su otvorene ostale prirodnost izgovora i prijavljena završna najava.
+Svih 160 snimaka dostupno je za ocenjivanje, sa 24 završnice na vrhu
+po jeziku. [Narration Review i ponovljiv scenario](docs/NARRATION_GENERATION.md#narration-review-posle-manuelnog-testa-etape-f)
+
+Manuelni pregled naracije potvrdio je da je „tama“ u srpskoj najavi
+pobede grada zvučala kao „dama“. Označeno je još 16 srpskih snimaka.
+Označeni snimci su zatim poslati na ponovno generisanje i preslušavanje.
+[Komande i poređenje](docs/NARRATION_GENERATION.md#ponovno-generisanje-17-srpskih-snimaka)
+
+Od 17 preslušanih ponovo generisanih srpskih kandidata prihvaćeno je pet.
+Ostalih 12 je prošlo kroz naredne krugove pregleda i pojedinačnog izbora.
+
+Integrisano je 16 pojedinačno prihvaćenih srpskih zamena, uključujući
+drugi kandidat petog pokušaja za Dželata. `dark_04-sr` je arhiviran.
+Korisnik je eksplicitno potvrdio svih 80 engleskih AAC snimaka.
+Prihvaćen je ceo aktivni katalog od 159 snimaka, 79 SR i 80 EN.
+Paket sadrži 199 audio fajlova i zauzima 11.251.355 B.
+
+Svih **14 završnih provera na fizičkom iPhone-u** je prošlo:
+
+1. Prirodan zvuk integrisane srpske naracije.
+2. Ispravan rad engleske naracije.
+3. Pobeda građana.
+4. Pobeda mafije.
+5. Pobeda serijskog ubice.
+6. Pobeda Lude.
+7. Pobeda Dželata.
+8. Nerešen ishod partije.
+9. Promena jezika naratora tokom partije.
+10. Tišina pri tajnim noćnim akcijama.
+11. Utišavanje muzike tokom govora i vraćanje nivoa nakon najave.
+12. Nesmetani tajmeri i prelazi između faza.
+13. Naracija bez javnog interneta uz lokalnu mrežu.
+14. Početak nove partije nakon završetka prethodne.
+
+Otvorene su fizičke provere Androida i browsera, sinhronizacija više
+uređaja, prekid i povratak veze, zaključavanje, pozadina i prenos
+glavnog audio uređaja u punoj konfiguraciji naracije.
+[Završna provera](docs/NARRATION_GENERATION.md#završni-produkcijski-pregled)

@@ -323,6 +323,12 @@ ponovljivi koraci su u [planu manuelnih provera](MANUAL_TEST_PLAN.md).
 | v0.6.0-alpha | Ilustracije, animacije i vizuelni efekti |
 | v0.7.0-alpha i kasnije | Javna infrastruktura i dalji razvoj prema postojećem planu |
 
+Etapa F završena je sa 14/14 fizičkih provera na iPhone-u i 159
+prihvaćenih snimaka naracije. Pred završnu proveru v0.4 ostaju
+sinhronizacija između uređaja, prekidi veze, pozadinski rad, prenos
+glavnog audio uređaja i fizička provera Androida i browsera.
+[Plan manuelnih provera](MANUAL_TEST_PLAN.md)
+
 ### Plan pripreme javne infrastrukture
 
 Za v0.7.0-alpha planirani su životni vek i automatsko čišćenje soba,

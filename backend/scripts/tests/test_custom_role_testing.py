@@ -44,6 +44,22 @@ class CustomFixtureTest(unittest.TestCase):
                 self.assertEqual([target], plan["firstNight"]["Mafia"]["MAFIA_KILL"])
                 self.assertFalse(plan["autoDiscussionSkip"])
 
+    def test_long_audio_fixture_uses_round_specific_day_ballots(self):
+        plan = load("audio-regression-long")
+        bot = {"nickname": "Civil B", "token": "fixture"}
+        for round_number, target in ((1, None), (2, None), (3, "mafia")):
+            game = {"phase": "VOTING", "gameId": "game", "round": round_number}
+            state = {**game, "canVote": True, "voted": False, "allowEliminationSkip": True,
+                     "availableTargets": [{"id": "mafia", "nickname": "Mafia"}]}
+            with patch.object(simulator.api, "get_day", return_value=state), patch.object(
+                simulator.api, "request", return_value=(200, {})
+            ) as request, patch.object(simulator.api, "code", "123456", create=True):
+                simulator.play_day(game, [bot], plan)
+                self.assertEqual(target, request.call_args.kwargs["data"]["targetId"])
+        invalid = {**plan, "laterDayVotes": {"2": {"Civil B": "unknown"}}}
+        with self.assertRaisesRegex(ValueError, "Later-day votes"):
+            simulator.validate_plan(invalid)
+
     def test_mismatched_preset_stops_before_join(self):
         plan = load("custom-detective-short")
         settings = simulator.scenario_room_settings(plan)

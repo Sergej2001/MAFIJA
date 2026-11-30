@@ -260,7 +260,7 @@ zauzima 11.251.355 B. [Rezultati fizičkih provera](MANUAL_TEST_PLAN.md)
 | --- | --- |
 | G | Finalizacija lokalnih audio podešavanja i pristup iz lobija i partije. Završeno uz 27/27 provera na fizičkom iPhone-u. |
 | H | Sinhronizacija i oporavak. Završeno uz 34/34 fizičke provere na dva iPhone-a. |
-| I | Kompletna fizička regresija izdanja, uključujući otvorene Android i browser provere. |
+| I | Završena automatizovana regresija i 6/6 kritičnih fizičkih provera na dva iPhone-a za razvojni checkpoint. Puna fizička matrica ima [zasebne rokove](docs/AUDIO_FINAL_REGRESSION_PLAN.md#otvorene-provere-i-rokovi). |
 | J | Izdanje v0.4.0-alpha. |
 
 Dugme **Lični zvuk i vibracije** u audio panelu lobija i partije

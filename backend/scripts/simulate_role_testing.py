@@ -109,6 +109,14 @@ def validate_plan(plan):
         for bot, target in votes.items()
     ):
         raise ValueError("First-day votes must name a bot and a different player, or null to skip.")
+    later_votes = plan.get("laterDayVotes", {})
+    if not isinstance(later_votes, dict) or any(
+        not round_key.isdecimal() or int(round_key) < 2 or not isinstance(ballots, dict)
+        or any(bot not in bot_roles or (target is not None and (target == bot or target not in names))
+               for bot, target in ballots.items())
+        for round_key, ballots in later_votes.items()
+    ):
+        raise ValueError("Later-day votes must map rounds to valid bot targets or null.")
     if type(plan.get("autoDiscussionSkip", True)) is not bool:
         raise ValueError("autoDiscussionSkip must be a boolean.")
     preset = plan.get("customSettings")
@@ -298,8 +306,11 @@ def play_day(game, living_bots, plan):
             if state["voted"]:
                 continue
             choices = ranked_targets(state["availableTargets"], plan["seed"], "day", game["round"], bot["nickname"])
-            if (game["round"] == 1 or plan.get("repeatDayVotes", False)) and bot["nickname"] in plan["firstDayVotes"]:
-                target = plan["firstDayVotes"][bot["nickname"]]
+            round_votes = plan.get("laterDayVotes", {}).get(str(game["round"]))
+            if round_votes is None:
+                round_votes = plan["firstDayVotes"] if game["round"] == 1 or plan.get("repeatDayVotes", False) else {}
+            if bot["nickname"] in round_votes:
+                target = round_votes[bot["nickname"]]
                 choices = [player for player in choices if player["nickname"] == target]
             if not choices and state.get("allowEliminationSkip") is False:
                 continue

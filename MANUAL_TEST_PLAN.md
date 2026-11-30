@@ -613,3 +613,22 @@ bez napomena ili prijavljenih problema.
 Potvrda je funkcionalna. Precizna vremena, broj ponavljanja i snimci
 nisu dostavljeni. Android i browser ostaju za etapu I.
 [Plan završne regresije](docs/AUDIO_FINAL_REGRESSION_PLAN.md)
+
+## v0.4 etapa I — završna regresija
+
+Korisnik je na dva fizička iPhone-a potvrdio svih šest kritičnih
+provera za razvojni checkpoint v0.4-alpha.
+
+| Provera | Rezultat |
+| --- | --- |
+| Lobi i početak igre sa javnim zvukom na jednom uređaju | Prošlo |
+| Privatnost zvuka i vibracija pri izboru mete i nalazu Detektiva | Prošlo |
+| Promena jezika naratora i nezavisne jačine muzike i ambijenta | Prošlo |
+| Kompletna CUSTOM partija i odgovarajuća najava i muzika završnice | Prošlo |
+| Revanš sa novim gameId, sačuvanim podešavanjima i aktuelnom scenom | Prošlo |
+| Prestanak sobnog zvuka po izlasku dok drugi telefon ostaje u partiji | Prošlo |
+
+Puna višepartijska provera, nativna memorija, Android i web ostaju
+otvoreni po ranije dogovorenim rokovima. Prethodne potvrde F, G i H
+ostaju evidentirane.
+[Komande, checklista i rokovi](docs/AUDIO_FINAL_REGRESSION_PLAN.md#kritična-provera-za-razvojni-checkpoint-v04-alpha)

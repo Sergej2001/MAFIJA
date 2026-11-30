@@ -4,6 +4,7 @@ import {
   StyleSheet,
 } from 'react-native';
 
+import { useOptionalAudio } from '../../audio/AudioProvider';
 import { Colors } from '../../constants/colors';
 
 type AppButtonProps = {
@@ -19,11 +20,12 @@ export function AppButton({
   variant = 'primary',
   disabled = false,
 }: AppButtonProps) {
+  const audio = useOptionalAudio();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled }}
-      onPress={onPress}
+      onPress={() => { audio?.feedback('click'); onPress(); }}
       disabled={disabled}
       style={({ pressed }) => [
         styles.button,

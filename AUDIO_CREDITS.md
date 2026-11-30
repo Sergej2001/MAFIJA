@@ -87,3 +87,74 @@ veličine nakon uključivanja bara.
 cd ~/Documents/MAFIJA
 python3 mobile/scripts/prepare_soundtrack.py "$HOME/Downloads/MAFIJA-audio-originals" --bar-reviewed
 ```
+
+## Zvučni efekti etape E
+
+Svi izvorni snimci u tabeli su pod [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/),
+sa dozvoljenom preradom i komercijalnom distribucijom. Preuzeti su 30. novembra
+2026. Kenney ZIP paketi preuzeti su sa autorovih OpenGameArt stranica.
+[Interface Sounds](https://opengameart.org/content/interface-sounds) i
+[Casino Audio](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips)
+
+Za svaki fajl uklonjeni su višak tišine i dugi repovi. Primena kratkih
+prelaza, usklađivanja RMS-a i rezerve vrha do −8 dBFS pre enkodovanja
+zajednička je svim fajlovima. Izvoz je AAC/M4A, 44,1 kHz,
+sa ciljem od 64 kb/s. Tabela prikazuje trajanje pripremljenog isečka
+pre AAC enkodovanja. Dodatna obrada je navedena po fajlu.
+
+| Fajl | Original | Autor i izvor | Dodatna obrada | Sekunde | Bajtova | Namena |
+| --- | --- | --- | --- | ---: | ---: | --- |
+| `click.m4a` | `click_001.ogg` | [Kenney](https://kenney.nl/assets/interface-sounds) | Osnovna obrada | 0.057 | 4645 | Klik |
+| `menu-open.m4a` | `DAEDAL_Impact_003_SubDrop.wav` | [DAEDAL](https://daedal.art/resources/cinematic-impacts/) | Obrnuto | 0.460 | 8532 | Otvaranje menija |
+| `menu-close.m4a` | `DAEDAL_Impact_003_SubDrop.wav` | [DAEDAL](https://daedal.art/resources/cinematic-impacts/) | Osnovna obrada | 0.460 | 8282 | Zatvaranje menija |
+| `confirm.m4a` | `confirmation_001.ogg` | [Kenney](https://kenney.nl/assets/interface-sounds) | Brzina ×0.9 | 0.322 | 6284 | Potvrde i promena uređaja |
+| `invalid.m4a` | `error_003.ogg` | [Kenney](https://kenney.nl/assets/interface-sounds) | Brzina ×0.82 | 0.380 | 6346 | Neispravna akcija |
+| `notice.m4a` | `bong_001.ogg` | [Kenney](https://kenney.nl/assets/interface-sounds) | Brzina ×0.92 | 0.134 | 4933 | Obaveštenje i diskusija |
+| `door-open.m4a` | `door_creak_open.wav` | [laleksic](https://opengameart.org/content/various-sound-effects) | Osnovna obrada | 0.950 | 11662 | Kreiranje sobe |
+| `door-close.m4a` | `door_close.wav` | [laleksic](https://opengameart.org/content/various-sound-effects) | Osnovna obrada | 0.605 | 9035 | Odlazak igrača |
+| `door-bell.m4a` | `bell.wav` | [laleksic](https://opengameart.org/content/various-sound-effects) | Osnovna obrada | 0.520 | 7300 | Dolazak igrača |
+| `start.m4a` | `DAEDAL_Impact_011_Boom.wav` | [DAEDAL](https://daedal.art/resources/cinematic-impacts/) | Osnovna obrada | 0.950 | 11718 | Početak partije |
+| `cards-deal.m4a` | `card-fan-1.ogg` | [Kenney](https://kenney.nl/assets/casino-audio) | Osnovna obrada | 0.580 | 8915 | Deljenje karata |
+| `card-flip.m4a` | `card-slide-3.ogg` | [Kenney](https://kenney.nl/assets/casino-audio) | Osnovna obrada | 0.350 | 6808 | Okretanje karte |
+| `role-reveal.m4a` | `DAEDAL_Impact_008_SubDrop.wav` | [DAEDAL](https://daedal.art/resources/cinematic-impacts/) | Osnovna obrada | 0.650 | 10150 | Otkrivanje uloge |
+| `night-bell.m4a` | `bell.wav` | [laleksic](https://opengameart.org/content/various-sound-effects) | Brzina ×0.62 | 1.100 | 10898 | Početak noći |
+| `warning.m4a` | `tick_004.ogg` | [Kenney](https://kenney.nl/assets/interface-sounds) | Brzina ×0.8 | 0.069 | 4917 | Istek noćnog roka |
+| `town-bell.m4a` | `bell.wav` | [laleksic](https://opengameart.org/content/various-sound-effects) | Brzina ×0.82 | 0.887 | 9751 | Početak jutra |
+| `morning.m4a` | `DAEDAL_Impact_034_Hit.wav` | [DAEDAL](https://daedal.art/resources/cinematic-impacts/) | Osnovna obrada | 0.570 | 8630 | Jutarnji rezultati |
+| `elimination.m4a` | `DAEDAL_Impact_046_Boom.wav` | [DAEDAL](https://daedal.art/resources/cinematic-impacts/) | Osnovna obrada | 0.830 | 10391 | Javna eliminacija |
+| `mystery.m4a` | `DAEDAL_Impact_013_SubDrop.wav` | [DAEDAL](https://daedal.art/resources/cinematic-impacts/) | Osnovna obrada | 0.540 | 9067 | Bez eliminacije i nerešeno glasanje |
+| `rise.m4a` | `DAEDAL_Impact_018_SubDrop.wav` | [DAEDAL](https://daedal.art/resources/cinematic-impacts/) | Obrnuto | 0.680 | 10637 | Javno oživljavanje |
+| `vote-start.m4a` | `DAEDAL_Impact_019_Hit.wav` | [DAEDAL](https://daedal.art/resources/cinematic-impacts/) | Osnovna obrada | 0.630 | 8984 | Početak glasanja |
+| `stamp.m4a` | `switch_off.wav` | [laleksic](https://opengameart.org/content/various-sound-effects) | Brzina ×0.9 | 0.275 | 6501 | Potvrda glasa |
+| `gavel.m4a` | `wood_hammer_01.ogg` | [rubberduck](https://opengameart.org/content/100-cc0-metal-and-wood-sfx) | Osnovna obrada | 0.294 | 5536 | Kraj glasanja |
+| `finish.m4a` | `DAEDAL_Impact_041_Boom.wav` | [DAEDAL](https://daedal.art/resources/cinematic-impacts/) | Osnovna obrada | 0.850 | 11099 | Kraj partije |
+| `cards-shuffle.m4a` | `card-shuffle.ogg` | [Kenney](https://kenney.nl/assets/casino-audio) | Osnovna obrada | 0.900 | 10360 | Revanš |
+
+Efekti zauzimaju **211.381 bajt**. Svi produkcijski muzički, ambijentalni
+i efekt fajlovi zajedno zauzimaju **6.535.329 bajtova**. Svih 25 AAC
+fajlova uspešno je dekodirano. Najviši vrh uzorka posle kompresije bio
+je −5,7 dBFS.
+
+Za ponovnu obradu raspakuj izvore iz tabele u direktorijum izvan
+repozitorijuma, sa poddirektorijumima `interface`, `casino`,
+`cinematic`, `recorded` i `wood`. Relativne putanje su u skripti.
+Pokreni `python3 mobile/scripts/prepare_effects.py /putanja/do/paketa`
+iz korena projekta na macOS-u uz `afconvert`, NumPy i SoundFile.
+
+### Zamene i originali za ručno preuzimanje
+
+Tyrbo Door & Switch Sounds je objavljen kao CC0, a preuzimanje zahteva
+nalog. Obrađeni snimci vrata i prekidača dolaze iz CC0 zbirke autora
+laleksic. [Tyrbo Door & Switch Sounds](https://tyrbo.ai/free-game-assets/tyrbo-door-switch-sounds)
+
+Freesound originali zahtevaju prijavu. Naziv u koloni služi za imenovanje
+lokalnog fajla ako se original naknadno preuzme. Trenutni katalog koristi
+CC0 zamene.
+
+| Original za preuzimanje | Licenca izvora | Lokalni naziv | Zamena u aplikaciji |
+| --- | --- | --- | --- |
+| [Breviceps, mešanje karata 447918](https://freesound.org/people/Breviceps/sounds/447918/) | CC0 | `447918.wav` | Kenney `card-shuffle.ogg` |
+| [qubodup, A Berlin Door Bell 183995](https://freesound.org/people/qubodup/sounds/183995/) | CC0 | `183995.flac` | laleksic `bell.wav` |
+| [Sadiquecat, zvono crkve u Rouvenacu 850511](https://freesound.org/people/Sadiquecat/sounds/850511/) | CC0 | `850511.wav` | laleksic `bell.wav`, usporeno zasebno za noć i jutro |
+| [Mihacappy, stamp_4presses 814248](https://freesound.org/people/Mihacappy/sounds/814248/) | CC0 | `814248.wav` | laleksic `switch_off.wav` |
+| [qubodup, Climax Wooden Hit 215164](https://freesound.org/people/qubodup/sounds/215164/) | Stranica navodi CC BY 4.0, opis CC BY 3.0 | `215164.flac` | rubberduck `wood_hammer_01.ogg`, CC0 |

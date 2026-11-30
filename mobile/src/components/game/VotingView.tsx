@@ -1,3 +1,4 @@
+import { useAudio } from '../../audio/AudioProvider';
 import { canShowSkip, phaseSeconds } from '../../services/phasePresentation';
 import { useState } from 'react';
 
@@ -39,6 +40,7 @@ export default function VotingView({
   round,
 }: Props) {
   const { session } = useRoom();
+  const { feedback } = useAudio();
   const { language } = useLanguage();
 
   const d = dayTranslations[language];
@@ -88,7 +90,7 @@ export default function VotingView({
         ? null
         : selection.targetId;
 
-    await submitVote(targetId);
+    if (await submitVote(targetId)) feedback('voteConfirmed');
   }
 
   const progress =
@@ -203,6 +205,7 @@ export default function VotingView({
                     key={player.id}
                     disabled={submitting}
                     onPress={() => {
+                      feedback('selectPlayer');
                       setSelection({
                         type: 'PLAYER',
                         targetId: player.id,
@@ -239,6 +242,7 @@ export default function VotingView({
                 <Pressable
                   disabled={submitting}
                   onPress={() => {
+                    feedback('selectPlayer');
                     setSelection({ type: 'SKIP' });
                   }}
                   style={[

@@ -1,15 +1,17 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Haptics from 'expo-haptics';
 import { createContext, useContext, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import { AppState, Platform } from 'react-native';
 
 import { useRoom } from '../stores/RoomContext';
+import { effectCatalog } from './effectCatalog';
 import { soundtrack } from './soundtrack';
 import { expoAudioAdapter } from './expoAdapter';
 import { AudioManager } from './manager';
 import { createPreferenceStore, preferenceStorage } from './preferences';
 import { useRoomAudio } from './useRoomAudio';
+import { useFeedback } from './useFeedback';
+import type { Effect } from './effects';
 import type { Preferences } from './preferences';
 
 export const AUDIO_PILOT_ENABLED = __DEV__ && process.env.EXPO_PUBLIC_AUDIO_PILOT === '1';
@@ -27,6 +29,8 @@ const AudioContext = createContext<{
   update(change: (current: Preferences) => Preferences): void;
   loadPreferences(): Promise<void>;
   vibrate(): void;
+  feedback(event: Effect): void;
+  markRoomEntry(event: 'roomCreated' | 'confirm'): void;
 } | null>(null);
 
 export function AudioProvider({ children }: { children: ReactNode }) {
@@ -38,15 +42,16 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     expoAudioAdapter,
     // Metro can discard the pilot catalog when compiling production bundles.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    { ...soundtrack, ...(AUDIO_PILOT_ENABLED ? require('./pilotCatalog').pilotCatalog : {}) },
+    { ...soundtrack, ...effectCatalog, ...(AUDIO_PILOT_ENABLED ? require('./pilotCatalog').pilotCatalog : {}) },
     preferenceStore.getSnapshot().preferences,
   ));
   const [publicManager] = useState(() => new AudioManager(
     expoAudioAdapter,
-    soundtrack,
+    { ...soundtrack, ...effectCatalog },
     preferenceStore.getSnapshot().preferences,
   ));
   const roomAudio = useRoomAudio(session, publicManager, manager, ready && transferPilotSupported, clockOffset);
+  const feedback = useFeedback(manager, ready && preferences.vibration, roomAudio.status);
   const identity = session?.sessionToken;
   const room = session?.room.id;
   const game = session?.room.gameId;
@@ -82,17 +87,17 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     <AudioContext.Provider value={{
       manager, roomAudio, transferPilotSupported, preferences, ready, storageError,
       update: preferenceStore.update, loadPreferences: preferenceStore.load,
-      vibrate: () => {
-        if (preferences.vibration) void Haptics.selectionAsync().catch(() => {});
-      },
+      ...feedback,
     }}>
       {children}
     </AudioContext.Provider>
   );
 }
 
+export function useOptionalAudio() { return useContext(AudioContext); }
+
 export function useAudio() {
-  const audio = useContext(AudioContext);
+  const audio = useOptionalAudio();
   if (!audio) throw new Error('AudioProvider is required');
   return audio;
 }

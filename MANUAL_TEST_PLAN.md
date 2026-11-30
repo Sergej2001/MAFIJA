@@ -408,3 +408,17 @@ ostaju fizički prolaz kompletne partije sa muzikom i ambijentima,
 svih šest završnica i prenos dugih petlji između uređaja, uključujući
 prekid mreže, zaključavanje i pozadinu. Fizički Android i reprodukcija
 u browseru ostaju otvoreni. [Koraci i očekivanja](docs/AUDIO_GAMEPLAY_PILOT.md)
+
+## v0.4 etapa E — zvučni efekti i vibracije
+
+Svih **19 manuelnih provera na fizičkom iPhone-u** je prošlo prema
+potvrdi korisnika. Provere su obuhvatile:
+
+- Objedinjena podešavanja, promenu jezika i zvučne efekte interfejsa i lobija.
+- Pokretanje partije, otkrivanje karata, početak noći i jutra, privatnost tajnih noćnih akcija i efekte eliminacije.
+- Glasanje, potvrdu glasa, vibracije u poslednje tri sekunde i završetak glasanja i partije.
+- Nezavisno isključivanje efekata i vibracija, zadovoljavajuću jačinu vibracija i očuvanje postojeće muzike i ambijenata.
+
+Za završno testiranje v0.4 ostaju fizički prenos između dva uređaja,
+duge audio petlje, svih šest pojedinačnih završnica, Android i browser.
+[Komande i scenariji](docs/AUDIO_EFFECTS_PILOT.md)

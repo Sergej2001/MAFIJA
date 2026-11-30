@@ -1,3 +1,4 @@
+import { useAudio } from '../../audio/AudioProvider';
 import { canShowSkip, phaseSeconds } from '../../services/phasePresentation';
 import { useEffect, useState } from 'react';
 
@@ -34,6 +35,7 @@ export default function DiscussionView({
   round,
 }: Props) {
   const { session, refreshVersion } = useRoom();
+  const { feedback } = useAudio();
   const { language, t } = useLanguage();
 
   const d = dayTranslations[language];
@@ -264,7 +266,7 @@ export default function DiscussionView({
                         !state.canVoteToSkipDiscussion
                       }
                       onPress={() => {
-                        void toggleDiscussionSkipVote();
+                        void toggleDiscussionSkipVote().then(accepted => { if (accepted) feedback('discussionVote'); });
                       }}
                     />
                   </>

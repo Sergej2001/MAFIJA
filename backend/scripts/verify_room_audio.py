@@ -25,7 +25,8 @@ def verify(base_url):
             "transferring", "members", "proposal", "scene"}, "audio response includes unexpected data")
     require(all(set(member) == {"playerId", "consent", "available"} for member in waiting["members"]),
             "audio members include unexpected data")
-    require(waiting["scene"] == {"phase": "WAITING", "round": 0, "votingDeadline": None, "winner": None},
+    require(waiting["scene"] == {"phase": "WAITING", "round": 0, "votingDeadline": None, "winner": None,
+                                 "nightDeadline": None, "eliminated": 0, "revived": 0, "voteOutcome": None},
             "lobby audio scene contains unexpected information")
     for player in (host, guest):
         sim.request(room + "/presence", player=player, expected=204, method="POST")

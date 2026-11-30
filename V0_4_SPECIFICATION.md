@@ -194,3 +194,30 @@ završnih ishoda i prenosa dugih petlji odložen je za završno testiranje
 v0.4. Fizički Android i reprodukcija u browseru ostaju otvoreni.
 Duge javne scene ostaju dostupne samo uz postojeću razvojnu iOS zaštitu,
 saglasnost i važeću audio dozvolu.
+
+### Zvučni efekti i vibracije etape E
+
+Audio katalog dodaje 25 CC0 efekata. Javni efekti prate uočene prelaze
+i javne ishode. Audio status daje javni noćni rok, broj javno objavljenih
+eliminacija i oživljavanja u jutarnjoj fazi i ishod dnevnog glasanja u
+rezultatima glasanja. Javni zvuk ostaje ograničen saglasnošću, važećom
+dozvolom i razvojnom iOS zaštitom. Reconnect i prenos uspostavljaju novu
+polaznu tačku, a nevažeća dozvola zaustavlja red i tekući zvuk.
+
+Lokalne akcije tokom noći nemaju zvuk ili vibraciju. Otkrivanje uloge
+ima isti zvuk i obrazac za svih 19 uloga. Podešavanja kategorije zvučnih
+efekata i vibracija ostaju nezavisna i koriste postojeće trajno
+skladište. [Katalog izvora](AUDIO_CREDITS.md) i
+[manuelni scenario](docs/AUDIO_EFFECTS_PILOT.md)
+
+Svih 19 manuelnih provera etape E na fizičkom iPhone-u je prošlo.
+Potvrđeni su objedinjena podešavanja i promena jezika, efekti interfejsa
+i lobija, prelazi igre, privatnost noćnih akcija, efekti eliminacije,
+glasanje, poslednje tri vibracije, završetak partije i nezavisno
+isključivanje efekata i vibracija. Jačina vibracija je ocenjena kao
+zadovoljavajuća. Postojeća muzika i ambijenti rade u potvrđenim
+scenarijima. Odobreno je svih 25 postojećih CC0 efekata.
+
+Fizički prenos zvuka između dva uređaja, duge petlje, svih šest
+pojedinačnih završnica, Android i browser ostaju otvoreni za završno
+testiranje v0.4. [Evidencija provera](MANUAL_TEST_PLAN.md)

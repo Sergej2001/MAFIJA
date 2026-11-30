@@ -1,3 +1,4 @@
+import { useOptionalAudio } from '../audio/AudioProvider';
 import { RoomAudioPanel } from '../audio/RoomAudioPanel';
 import { useEffect, useRef, useState } from 'react';
 
@@ -39,6 +40,7 @@ import { roomService } from '../services/roomService';
 import { getApiErrorMessage } from '../services/apiError';
 
 export default function GameScreen() {
+  const audio = useOptionalAudio();
   const { session, game, privateRole, clockOffset, connectionError, refreshRoom, leaveGame } = useRoom();
   const { language, t } = useLanguage();
   const g = gameTranslations[language];
@@ -81,6 +83,11 @@ export default function GameScreen() {
         (Date.parse(roleRevealDeadline) - (now + clockOffset)) / 1000
       )))
     : 0;
+
+  useEffect(() => {
+    if (game?.phase !== 'ROLE_REVEAL' || !privateRole || privateRole.ready) return;
+    audio?.feedback('reveal');
+  }, [audio, game, privateRole]);
 
   if (!session) {
     return <Redirect href="/" />;
@@ -159,6 +166,7 @@ export default function GameScreen() {
 
       if (currentGameId.current !== gameId) return;
 
+      audio?.feedback('roleConfirmed');
       refreshRoom();
     } catch (error) {
       if (currentGameId.current !== gameId) return;

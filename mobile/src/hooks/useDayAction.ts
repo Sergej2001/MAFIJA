@@ -237,6 +237,7 @@ export function useDayAction(
       setNow(receivedAt);
 
       setState(data);
+      return true;
 
     } catch (error) {
 
@@ -306,7 +307,7 @@ export function useDayAction(
     const skip =
       !state.votedToSkipDiscussion;
 
-    await performAction(() =>
+    return performAction(() =>
 
       dayService.setDiscussionSkipVote(
         roomCode,
@@ -355,7 +356,7 @@ export function useDayAction(
 
     const round = state.round;
 
-    await performAction(() =>
+    return performAction(() =>
 
       dayService.submitVote(
         roomCode,

@@ -6,6 +6,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static com.mafija.backend.model.RoomAudio.Action.*;
@@ -208,13 +209,30 @@ class RoomAudioTest {
     }
 
     @Test
+    void audioScenePublishesOnlyNightDeadlineAndAggregateMorningResults() {
+        var fourth = new Player("Fourth", false);
+        room.addPlayer(fourth);
+        room.startGame(List.of(Role.MAFIOSO, Role.CIVILIAN, Role.CIVILIAN, Role.CIVILIAN));
+        var game = room.getGameState();
+        List.of(host, guest, other, fourth).forEach(player -> game.markPlayerReady(player.getId()));
+        var night = game.getParallelNightState();
+        var deadline = night.getDeadline();
+        assertEquals(new RoomAudio.Scene("NIGHT", 1, null, null, deadline, 0, 0, null), audio.status().scene());
+
+        clock.advanceTo(deadline.plusMillis(1));
+        assertTrue(night.resolveDeadline(Set.of(), Set.of()));
+        game.completeParallelNight(new NightResult(1, List.of(guest.getId()), host.getId(), List.of(other.getId())), null);
+        assertEquals(new RoomAudio.Scene("DAY_RESULTS", 1, null, null, null, 1, 1, null), audio.status().scene());
+    }
+
+    @Test
     void audioSceneCarriesOnlyPublicPhaseAndPublishedWinner() {
-        assertEquals(new RoomAudio.Scene("WAITING", 0, null, null), audio.status().scene());
+        assertEquals(new RoomAudio.Scene("WAITING", 0, null, null, null, 0, 0, null), audio.status().scene());
         room.addPlayer(new Player("Fourth", false));
         room.startGame(List.of(Role.MAFIOSO, Role.CIVILIAN, Role.CIVILIAN, Role.CIVILIAN));
-        assertEquals(new RoomAudio.Scene("ROLE_REVEAL", 1, null, null), audio.status().scene());
+        assertEquals(new RoomAudio.Scene("ROLE_REVEAL", 1, null, null, null, 0, 0, null), audio.status().scene());
         room.getGameState().finishAtDepartureBoundary(new GameResult(Winner.DRAW, 1, List.of()));
-        assertEquals(new RoomAudio.Scene("GAME_OVER", 1, null, Winner.DRAW), audio.status().scene());
+        assertEquals(new RoomAudio.Scene("GAME_OVER", 1, null, Winner.DRAW, null, 0, 0, null), audio.status().scene());
         room.resetGame();
         assertEquals("WAITING", audio.status().scene().phase());
     }

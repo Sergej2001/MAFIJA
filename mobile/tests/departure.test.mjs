@@ -191,6 +191,7 @@ test('game departure confirmation can be cancelled and redirects home only after
   const values = [];
   const createElement = (type, props, ...children) => ({ type, props, children });
   const { default: GameScreen } = await mockModule('../src/app/game.tsx', {
+    useOptionalAudio: () => null,
     React: { createElement },
     useState: initial => {
       const index = cursor++;

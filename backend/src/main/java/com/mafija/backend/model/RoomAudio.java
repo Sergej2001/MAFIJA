@@ -17,7 +17,8 @@ public final class RoomAudio {
                           UUID instanceId, Long epoch, Long sequence, Long revision) {}
     public record Member(UUID playerId, boolean consent, boolean available) {}
     public record Proposal(UUID requestId, UUID playerId) {}
-    public record Scene(String phase, int round, Instant votingDeadline, Winner winner) {}
+    public record Scene(String phase, int round, Instant votingDeadline, Winner winner,
+                        Instant nightDeadline, int eliminated, int revived, VoteOutcome voteOutcome) {}
     public record Status(UUID contextId, UUID gameId, long revision, UUID activePlayerId, UUID candidateId,
                          boolean transferring, List<Member> members, Proposal proposal, Scene scene) {}
     public record Grant(UUID contextId, UUID gameId, long epoch, long sequence, Instant expiresAt, Instant serverTime) {}
@@ -73,11 +74,16 @@ public final class RoomAudio {
 
     private Scene scene() {
         var game = room.getGameState();
-        if (game == null) return new Scene("WAITING", 0, null, null);
+        if (game == null) return new Scene("WAITING", 0, null, null, null, 0, 0, null);
         var phase = game.getPhase();
         var deadline = phase == GamePhase.VOTING ? game.getDayState().getDeadline() : null;
         var result = phase == GamePhase.GAME_OVER ? game.getGameResult() : null;
-        return new Scene(phase.name(), game.getRound(), deadline, result == null ? null : result.winner());
+        var nightDeadline = phase == GamePhase.NIGHT ? game.getParallelNightState().getDeadline() : null;
+        var morning = phase == GamePhase.DAY_RESULTS ? game.getNightResult() : null;
+        var vote = phase == GamePhase.VOTE_RESULTS ? game.getDayState().getVoteResult() : null;
+        return new Scene(phase.name(), game.getRound(), deadline, result == null ? null : result.winner(),
+                nightDeadline, morning == null ? 0 : morning.eliminatedPlayerIds().size(),
+                morning == null ? 0 : morning.revivedPlayerIds().size(), vote == null ? null : vote.outcome());
     }
 
     public Result execute(Player actor, Command command) {

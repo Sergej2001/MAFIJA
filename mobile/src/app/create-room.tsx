@@ -1,3 +1,4 @@
+import { useAudio } from '../audio/AudioProvider';
 import { useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -13,6 +14,7 @@ import { getApiErrorMessage, getCustomApiErrorMessage } from '../services/apiErr
 import { roomSettingsDraft, validateRoomSettings } from '../services/roomSettings';
 
 export default function CreateRoomScreen() {
+  const { feedback, markRoomEntry } = useAudio();
   const { t, language } = useLanguage();
   const router = useRouter();
   const { beginSession } = useRoom();
@@ -31,6 +33,7 @@ export default function CreateRoomScreen() {
     const name = nickname.trim();
 
     if (name.length < 2 || name.length > 20) {
+      feedback('invalid');
       setError(t.createRoom.invalidName);
       return;
     }
@@ -41,9 +44,11 @@ export default function CreateRoomScreen() {
 
     try {
       const session = await roomService.createRoom({ nickname: name, ...settings });
+      markRoomEntry('roomCreated');
       await beginSession(session);
       router.replace('/lobby');
     } catch (error) {
+      feedback('invalid');
       Alert.alert(t.network.error, getCustomApiErrorMessage(error, language) ?? getApiErrorMessage(error, t.network));
     } finally {
       submitting.current = false;

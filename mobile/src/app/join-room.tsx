@@ -1,3 +1,4 @@
+import { useAudio } from '../audio/AudioProvider';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -13,6 +14,7 @@ import { getApiErrorMessage } from '../services/apiError';
 
 export default function JoinRoomScreen() {
   const { t } = useLanguage();
+  const { markRoomEntry } = useAudio();
   const router = useRouter();
   const { beginSession } = useRoom();
 
@@ -57,6 +59,7 @@ export default function JoinRoomScreen() {
         }
       );
 
+      markRoomEntry('confirm');
       await beginSession(session);
 
       router.replace('/lobby');

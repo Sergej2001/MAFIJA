@@ -5,6 +5,7 @@ import type { RoomSession } from '../types/room';
 import { localGrantDeadline } from './lease';
 import type { AudioGrant } from './lease';
 import type { AudioManager } from './manager';
+import { createEffectTimeline, createPublicEffectQueue } from './effects';
 import { createScenePlayback } from './scenes';
 import { roomAudioApi } from './roomAudioApi';
 import type { AudioCommand, AudioStatus } from './roomAudioApi';
@@ -16,6 +17,7 @@ export function useRoomAudio(session: RoomSession | null, publicManager: AudioMa
   const [playing, setPlaying] = useState(false);
   const offset = useRef(clockOffset);
   useLayoutEffect(() => { offset.current = clockOffset; }, [clockOffset]);
+  const previousOwner = useRef<{ token: string; roomId: string; gameId: string | null; phase: string; at: number } | null>(null);
   const controls = useRef<{
     refresh(): void;
     send(action: AudioCommand): void;
@@ -51,10 +53,40 @@ export function useRoomAudio(session: RoomSession | null, publicManager: AudioMa
       () => Date.now() + offset.current,
     );
 
+    const timeline = createEffectTimeline();
+    let effectPhase = '';
+    let priorDevice: { id: string; at: number; context: string } | undefined;
+    const effects = createPublicEffectQueue(publicManager, () =>
+      !disposed && foreground && current !== null && performance.now() < deadline
+      && (scope?.scene.phase !== 'VOTING'
+        || Date.parse(scope.scene.votingDeadline ?? '') - (Date.now() + offset.current) > 10000),
+    );
+
+    function observeEffects(status: AudioStatus, carry = false) {
+      const phase = `${status.contextId}/${status.scene.round}/${status.scene.phase}`;
+      if (effectPhase !== phase) {
+        effects.reset();
+        effectPhase = phase;
+      }
+      effects.enqueue(timeline.observe(status.contextId, status.scene,
+        status.members.map(member => member.playerId), carry));
+    }
+
+    function reconcileSound() {
+      if (scope?.scene.phase === 'VOTING' && Date.parse(scope.scene.votingDeadline ?? '') - (Date.now() + offset.current) <= 10000) {
+        effects.reset();
+      }
+      scenes.reconcile();
+      if (timeline.tick(Date.now() + offset.current).nightWarning) effects.enqueue(['warning']);
+    }
+
     function stop() {
       generation++;
       clearInterval(sceneTick);
       clearTimeout(expiry);
+      effects.reset();
+      timeline.reset();
+      effectPhase = '';
       scenes.reset();
       privateManager.setOutputAllowed(true);
       setPlaying(false);
@@ -65,10 +97,19 @@ export function useRoomAudio(session: RoomSession | null, publicManager: AudioMa
       if (scope) void api.command(scope, { action: 'UNAVAILABLE', instanceId }).catch(() => {});
     }
 
+    function rememberOwner() {
+      if (current && scope && token && roomId && gameId !== undefined && performance.now() < deadline) {
+        previousOwner.current = { token, roomId, gameId, phase: scope.scene.phase, at: performance.now() };
+      }
+    }
+
     function apply(value: AudioStatus) {
       if (disposed || value.gameId !== gameId) return false;
       // All reads and mutations go through one in-flight request chain.
       scope = value;
+      if (value.activePlayerId && value.activePlayerId !== playerId) {
+        priorDevice = { id: value.activePlayerId, at: performance.now(), context: value.contextId };
+      }
       if (token && roomId) setSnapshot({ token, roomId, status: value });
       return true;
     }
@@ -92,7 +133,7 @@ export function useRoomAudio(session: RoomSession | null, publicManager: AudioMa
           if (action.action === 'ACCEPT') withdrawalPending = false;
         } else {
           if (!apply(await api.read(requests.signal))) {
-            if (current) stop();
+            if (current) { rememberOwner(); stop(); }
             return;
           }
         }
@@ -101,7 +142,10 @@ export function useRoomAudio(session: RoomSession | null, publicManager: AudioMa
           stop();
           return;
         }
-        if (current) scenes.observe(scope.contextId, scope.scene);
+        if (current) {
+          observeEffects(scope);
+          scenes.observe(scope.contextId, scope.scene);
+        }
         const consent = scope.members.find(member => member.playerId === playerId)?.consent;
         if (!pilotReady || !consent || withdrawalPending) {
           if (current) stop();
@@ -137,9 +181,21 @@ export function useRoomAudio(session: RoomSession | null, publicManager: AudioMa
           privateManager.setOutputAllowed(false);
           publicManager.setPlaysInSilentMode(true);
           setPlaying(true);
-          sceneTick = setInterval(scenes.reconcile, 100);
+          sceneTick = setInterval(reconcileSound, 100);
         }
+        const prior = starting ? previousOwner.current : null;
+        if (starting) previousOwner.current = null;
+        const carry = Boolean(prior && prior.token === token && prior.roomId === roomId && prior.gameId !== gameId
+          && performance.now() - prior.at < 5000
+          && ((prior.phase === 'WAITING' && result.status.scene.phase === 'ROLE_REVEAL')
+            || (prior.phase === 'GAME_OVER' && result.status.scene.phase === 'WAITING')));
+        observeEffects(result.status, carry);
         scenes.observe(result.status.contextId, result.status.scene);
+        if (starting && !carry && priorDevice?.context === result.status.contextId
+          && performance.now() - priorDevice.at < 6000) {
+          effects.enqueue(['deviceChanged']);
+          priorDevice = undefined;
+        }
       } catch {
         if (!disposed && generation === requestGeneration) {
           commandsFailed = Boolean(action);
@@ -179,6 +235,7 @@ export function useRoomAudio(session: RoomSession | null, publicManager: AudioMa
     const interval = setInterval(() => { void refresh(); }, 2000);
     void refresh();
     return () => {
+      rememberOwner();
       disposed = true;
       requests.abort();
       clearInterval(interval);

@@ -563,3 +563,53 @@ pored odvojenih **Audio podešavanja sobe**.
 | 25 | Reset uključuje vibracije i sve audio kategorije. | OK |
 | 26 | Reset ne menja jezik aplikacije ni jezik naratora. | OK |
 | 27 | Reset ne menja glavnog audio uređaja, saglasnost ni pravila sobe. | OK |
+
+## v0.4 etapa H — sinhronizacija i oporavak audio sistema
+
+Pripremljene su dve kontrolisane postave sa dva iPhone-a i četiri bota.
+Korisnik je potvrdio **34/34 uspešnih provera na dva fizička iPhone-a**,
+bez napomena ili prijavljenih problema.
+[Komande, scenariji i merenja](docs/AUDIO_RECOVERY_TEST_PLAN.md)
+
+### Potvrđeni rezultati etape H
+
+| # | Provera | Status |
+| ---: | --- | --- |
+| 1 | Samo glavni uređaj reprodukuje javnu muziku i naratora. | OK |
+| 2 | Slanje predloga za prenos ne prekida reprodukciju. | OK |
+| 3 | Odbijanje predloga zadržava trenutni audio uređaj. | OK |
+| 4 | Otkazivanje predloga tokom muzike ne prekida reprodukciju. | OK |
+| 5 | Otkazivanje predloga tokom naracije ne prekida govor. | OK |
+| 6 | Istovremeno prihvatanje i otkazivanje ne izaziva konflikt reprodukcije. | OK |
+| 7 | Prenos tokom muzike u lobiju radi bez preklapanja. | OK |
+| 8 | Prenos tokom noćne muzike i ambijenta radi bez preklapanja. | OK |
+| 9 | Prenos tokom govora naratora radi bez preklapanja. | OK |
+| 10 | Prenos tokom dnevne diskusije pravilno radi. | OK |
+| 11 | Prenos tokom glasanja pravilno radi. | OK |
+| 12 | Prenos tokom završnice pravilno radi. | OK |
+| 13 | Gubitak Wi-Fi veze glavnog uređaja zaustavlja njegov javni zvuk. | OK |
+| 14 | Rezervni uređaj automatski preuzima reprodukciju ako je podoban. | OK |
+| 15 | Nema preklapanja zvuka pri gubitku mreže. | OK |
+| 16 | Povratak Wi-Fi veze ne oduzima zvuk novom vlasniku. | OK |
+| 17 | Višestruki brzi prekidi i povratak veze ne izazivaju duplu reprodukciju. | OK |
+| 18 | Promena faze tokom diskonekcije ne izaziva reprodukciju zastarele scene. | OK |
+| 19 | Prethodne naratorske najave se ne ponavljaju nakon povratka veze. | OK |
+| 20 | Zaključavanje glavnog telefona zaustavlja javnu reprodukciju. | OK |
+| 21 | Drugi podoban telefon preuzima zvuk bez preklapanja. | OK |
+| 22 | Otključavanje starog telefona ne izaziva duplu reprodukciju. | OK |
+| 23 | Odlazak aplikacije u pozadinu zaustavlja javni zvuk. | OK |
+| 24 | Povratak aplikacije u prvi plan ne ponavlja stare najave. | OK |
+| 25 | Potpuno zatvaranje aplikacije omogućava bezbedan prelazak na rezervni uređaj. | OK |
+| 26 | Ponovno pokretanje aplikacije ne remeti trenutnog vlasnika zvuka. | OK |
+| 27 | Napuštanje sobe glavnog uređaja pokreće izbor podobne rezerve. | OK |
+| 28 | Povlačenje saglasnosti pokreće izbor podobne rezerve. | OK |
+| 29 | Eliminisani igrač može ostati glavni audio uređaj. | OK |
+| 30 | Promena domaćina ne izaziva neovlašćenu reprodukciju. | OK |
+| 31 | Partija se nastavlja normalno kada nema podobnog audio uređaja. | OK |
+| 32 | Lokalni zvučni efekti i vibracije ostaju nezavisni. | OK |
+| 33 | Tajne akcije nisu otkrivene zvukom. | OK |
+| 34 | Novi javni događaji pravilno pokreću naraciju nakon prenosa. | OK |
+
+Potvrda je funkcionalna. Precizna vremena, broj ponavljanja i snimci
+nisu dostavljeni. Android i browser ostaju za etapu I.
+[Plan završne regresije](docs/AUDIO_FINAL_REGRESSION_PLAN.md)

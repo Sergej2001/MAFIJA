@@ -17,13 +17,14 @@ export type AudioStatus = {
   proposal: { requestId: string; playerId: string } | null;
 };
 export type AudioCommand = {
-  action: 'SELECT' | 'ACCEPT' | 'DECLINE' | 'WITHDRAW' | 'READY' | 'UNAVAILABLE' | 'ACQUIRE' | 'RELEASE' | 'SET_NARRATOR_LANGUAGE';
+  action: 'SELECT' | 'ACCEPT' | 'DECLINE' | 'CANCEL_PROPOSAL' | 'WITHDRAW' | 'READY' | 'UNAVAILABLE' | 'ACQUIRE' | 'RELEASE' | 'SET_NARRATOR_LANGUAGE';
   narratorLanguage?: NarratorLanguage;
   playerId?: string;
   requestId?: string;
   instanceId?: string;
   epoch?: number;
   sequence?: number;
+  readinessSequence?: number;
   revision?: number;
 };
 
@@ -37,4 +38,9 @@ export function roomAudioApi(code: string, token: string) {
         method: 'POST', headers, signal, body: JSON.stringify({ contextId: scope.contextId, gameId: scope.gameId, ...action }),
       }),
   };
+}
+
+export function cancelProposalCommand(status: Pick<AudioStatus, 'proposal' | 'revision'>): AudioCommand | undefined {
+  if (!status.proposal) return;
+  return { action: 'CANCEL_PROPOSAL', requestId: status.proposal.requestId, revision: status.revision };
 }

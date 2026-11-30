@@ -57,17 +57,20 @@ export class AudioManager {
   private preferences: Preferences;
   private readonly disableRevisions = new Map<Category, number>();
   private now: () => number;
+  private readonly trace?: (event: string) => void;
 
   constructor(
     adapter: AudioAdapter,
     catalog: Readonly<Record<string, AudioSource>>,
     preferences: Preferences,
     now = () => performance.now(),
+    trace?: (event: string) => void,
   ) {
     this.adapter = adapter;
     this.catalog = catalog;
     this.preferences = preferences;
     this.now = now;
+    this.trace = trace;
   }
 
   setScope(scope: string | null) {
@@ -193,6 +196,7 @@ export class AudioManager {
       // Keep the old track alive if the replacement cannot start.
       this.applyVolume(voice);
       player.play();
+      this.trace?.('native-play-called');
       for (const old of this.voices) {
         if (old.category === category && old !== voice && old !== previous) this.release(old);
       }
@@ -320,5 +324,6 @@ export class AudioManager {
     this.voices.delete(voice);
     if (this.current.get(voice.category) === voice) this.current.delete(voice.category);
     voice.player.release();
+    this.trace?.('native-release-called');
   }
 }

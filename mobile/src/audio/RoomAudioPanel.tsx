@@ -6,12 +6,13 @@ import { Colors } from '../constants/colors';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useRoom } from '../stores/RoomContext';
 import { useAudio } from './AudioProvider';
+import { cancelProposalCommand } from './roomAudioApi';
 
 const labels = {
   sr: {
     title: 'Glavni audio uređaj', none: 'Nema aktivnog uređaja', transfer: 'Prenos reprodukcije',
     waiting: 'Čeka odgovor', available: 'Spreman', consent: 'Ima saglasnost', unavailable: 'Bez saglasnosti',
-    optIn: 'Daj saglasnost za javni zvuk', accept: 'Prihvati', decline: 'Odbij', withdraw: 'Povuci saglasnost',
+    optIn: 'Daj saglasnost za javni zvuk', accept: 'Prihvati', decline: 'Odbij', cancel: 'Otkaži predlog', withdraw: 'Povuci saglasnost',
     pilot: 'Eksperimentalni prenos · dozvoli javni zvuk i u tihom režimu', active: 'Pilot reprodukcija aktivna',
     settings: 'Audio podešavanja sobe', local: 'Lični zvuk i vibracije',
     narrator: 'Jezik javnog naratora',
@@ -20,7 +21,7 @@ const labels = {
   en: {
     title: 'Main audio device', none: 'No active device', transfer: 'Transferring playback',
     waiting: 'Awaiting response', available: 'Ready', consent: 'Consented', unavailable: 'No consent',
-    optIn: 'Consent to public audio', accept: 'Accept', decline: 'Decline', withdraw: 'Withdraw consent',
+    optIn: 'Consent to public audio', accept: 'Accept', decline: 'Decline', cancel: 'Cancel proposal', withdraw: 'Withdraw consent',
     pilot: 'Experimental transfer · allow public audio in Silent Mode', active: 'Pilot playback active',
     settings: 'Room audio settings', local: 'Personal sound and vibration',
     narrator: 'Public narrator language',
@@ -75,9 +76,13 @@ function SharedRoomAudioControls() {
         </View>}
         {request && <Text style={styles.info}>{t.waiting} · {name(request.playerId)}</Text>}
         {host && !granted && <AppButton variant="secondary" title={t.optIn} onPress={() => send({ action: 'ACCEPT' })} />}
+        {host && request && <AppButton variant="secondary" title={t.cancel} onPress={() => {
+          const command = cancelProposalCommand(status);
+          if (command) send(command);
+        }} />}
         {request?.playerId === self && <View style={styles.buttons}>
-          <AppButton title={t.accept} onPress={() => send({ action: 'ACCEPT', requestId: request.requestId })} />
-          <AppButton variant="secondary" title={t.decline} onPress={() => send({ action: 'DECLINE', requestId: request.requestId })} />
+          <AppButton title={t.accept} onPress={() => send({ action: 'ACCEPT', requestId: request.requestId, revision: status.revision })} />
+          <AppButton variant="secondary" title={t.decline} onPress={() => send({ action: 'DECLINE', requestId: request.requestId, revision: status.revision })} />
         </View>}
         {granted && <AppButton variant="secondary" title={t.withdraw} onPress={() => send({ action: 'WITHDRAW' })} />}
         {transferPilotSupported && <View style={styles.buttons}>

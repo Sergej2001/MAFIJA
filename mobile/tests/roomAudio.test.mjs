@@ -64,3 +64,16 @@ test('stopping the public bus leaves the private bus and its preferences intact'
   assert.equal(broadcast.released, true);
   privateManager.stopAll();
 });
+
+test('readiness ordering survives rapid lifecycle flips and resets only for a new instance', async () => {
+  const { createReadinessCommands } = await import('../src/audio/lease.ts');
+  const current = createReadinessCommands('first');
+  const commands = [
+    current('READY', 1), current('UNAVAILABLE', 2), current('READY', 2),
+    current('UNAVAILABLE', 2), current('READY', 2),
+  ];
+  assert.deepEqual(commands.map(command => command.readinessSequence), [1, 2, 3, 4, 5]);
+  assert.ok(commands.every(command => command.instanceId === 'first' && !('sequence' in command)));
+  const restarted = createReadinessCommands('second');
+  assert.deepEqual(restarted('READY', 2), { action: 'READY', instanceId: 'second', revision: 2, readinessSequence: 1 });
+});

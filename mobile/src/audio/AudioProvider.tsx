@@ -8,6 +8,7 @@ import { narrationAssets } from './narrationAssets';
 import { effectCatalog } from './effectCatalog';
 import { soundtrack } from './soundtrack';
 import { expoAudioAdapter } from './expoAdapter';
+import { tracePublicAudio } from './lease';
 import { AudioManager } from './manager';
 import { createPreferenceStore, preferenceStorage } from './preferences';
 import { useRoomAudio } from './useRoomAudio';
@@ -49,7 +50,7 @@ export function AudioProvider({ children }: { children: ReactNode }) {
   const [publicManager] = useState(() => new AudioManager(
     expoAudioAdapter,
     { ...soundtrack, ...effectCatalog, ...narrationAssets },
-    preferenceStore.getSnapshot().preferences,
+    preferenceStore.getSnapshot().preferences, undefined, tracePublicAudio,
   ));
   const roomAudio = useRoomAudio(session, publicManager, manager, ready && transferPilotSupported, clockOffset);
   const feedback = useFeedback(manager, ready && preferences.vibration, roomAudio.status, ready);

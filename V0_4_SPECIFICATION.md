@@ -259,7 +259,7 @@ zauzima 11.251.355 B. [Rezultati fizičkih provera](MANUAL_TEST_PLAN.md)
 | Etapa | Obim |
 | --- | --- |
 | G | Finalizacija lokalnih audio podešavanja i pristup iz lobija i partije. Završeno uz 27/27 provera na fizičkom iPhone-u. |
-| H | Sinhronizacija više uređaja, prekid i povratak mreže, zaključavanje, pozadina i prenos glavnog audio uređaja. |
+| H | Sinhronizacija i oporavak. Završeno uz 34/34 fizičke provere na dva iPhone-a. |
 | I | Kompletna fizička regresija izdanja, uključujući otvorene Android i browser provere. |
 | J | Izdanje v0.4.0-alpha. |
 
@@ -294,3 +294,16 @@ Automatizovane provere treba da pokriju zakašnjele odgovore, istek i
 obnovu dozvole, ogradu pri prenosu i vraćanje na odgovarajuću scenu.
 Fizička podrška za Android i browser procenjuje se odvojeno uz
 postojeće razvojne zaštite, browser gest i ponašanje skrivenog taba.
+
+H dodaje redosled READY i UNAVAILABLE po instanci i audio kontekstu.
+Registrovanje nove instance traži aktuelnu reviziju. Zastareli redni
+brojevi i penzionisane instance se odbijaju. Ponavljanje važeće
+komande ne menja rok spremnosti. CANCEL_PROPOSAL traži domaćina,
+tačan ID predloga i reviziju. Otkazivanje ostavlja saglasnost, scenu
+i trenutnog vlasnika dozvole. Trajanje dozvole ostaje do 5 s.
+Korisnik je potvrdio 34/34 fizičkih provera na dva iPhone-a, bez
+prijavljenog preklapanja u potvrđenim scenarijima. Precizna vremena
+nisu dostavljena. Ovaj rezultat ne garantuje trenutak nativnog stopa
+u svim uslovima suspendovanja. Android i browser ostaju za etapu I,
+uz postojeću razvojnu iOS zaštitu. [Plan etape I](docs/AUDIO_FINAL_REGRESSION_PLAN.md)
+[Plan fizičke provere i ograničenja](docs/AUDIO_RECOVERY_TEST_PLAN.md)

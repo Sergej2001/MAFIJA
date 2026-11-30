@@ -226,3 +226,33 @@ test('folding local controls leaves the phase view and its selection key intact 
   assert.ok(nodes(GameScreen()).some(node => node.type === 'GameOverView'));
   assert.ok(nodes(RoomAudioPanel()).some(node => node.type === 'AudioPreferenceControls'));
 });
+
+test('only the host can cancel the displayed proposal and supplies its ID and revision', async () => {
+  const { cancelProposalCommand } = await load('../src/audio/roomAudioApi.ts', { request: () => {} });
+  let playerId = 'host';
+  let language = 'sr';
+  const status = { revision: 7, narratorLanguage: 'sr', proposal: { requestId:'latest', playerId:'guest' }, members:[] };
+  const sent = [];
+  const { RoomAudioPanel } = await load('../src/audio/RoomAudioPanel.tsx', {
+    ...ui, React:{...ui.React, Fragment:'Fragment'}, Switch:'Switch', AudioPreferenceControls:'AudioPreferenceControls',
+    useState: () => [true, () => {}], useLanguage: () => ({ language }), cancelProposalCommand,
+    useRoom: () => ({ session:{ playerId, room:{ players:[{ id:'host', host:true }, { id:'guest' }] } } }),
+    useAudio: () => ({ roomAudio:{ status, send:command => sent.push(command) } }),
+  });
+  function shared() {
+    const component = nodes(RoomAudioPanel()).find(node => typeof node.type === 'function');
+    return nodes(component.type());
+  }
+  const titles = () => shared().map(node => node.props?.title);
+  shared().find(node => node.props?.title === 'Otkaži predlog').props.onPress();
+  assert.deepEqual(sent, [{ action:'CANCEL_PROPOSAL', requestId:'latest', revision:7 }]);
+  language = 'en';
+  assert.ok(titles().includes('Cancel proposal'));
+  playerId = 'guest';
+  assert.ok(!titles().includes('Cancel proposal'));
+  shared().find(node => node.props?.title === 'Accept').props.onPress();
+  assert.deepEqual(sent[1], { action:'ACCEPT', requestId:'latest', revision:7 });
+  status.proposal = null;
+  playerId = 'host';
+  assert.ok(!titles().includes('Cancel proposal'));
+});

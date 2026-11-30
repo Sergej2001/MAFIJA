@@ -5,19 +5,25 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /** All operations run under the owning room's lock. */
 public final class RoomAudio {
-    public enum Action { SELECT, ACCEPT, DECLINE, WITHDRAW, READY, UNAVAILABLE, ACQUIRE, RELEASE, SET_NARRATOR_LANGUAGE }
+    public enum Action { SELECT, ACCEPT, DECLINE, CANCEL_PROPOSAL, WITHDRAW, READY, UNAVAILABLE, ACQUIRE, RELEASE, SET_NARRATOR_LANGUAGE }
     public record Command(Action action, UUID contextId, UUID gameId, UUID playerId, UUID requestId,
-                          UUID instanceId, Long epoch, Long sequence, Long revision, String narratorLanguage) {
+                          UUID instanceId, Long epoch, Long sequence, Long revision, String narratorLanguage, Long readinessSequence) {
         public Command(Action action, UUID contextId, UUID gameId, UUID playerId, UUID requestId,
                        UUID instanceId, Long epoch, Long sequence, Long revision) {
-            this(action, contextId, gameId, playerId, requestId, instanceId, epoch, sequence, revision, null);
+            this(action, contextId, gameId, playerId, requestId, instanceId, epoch, sequence, revision, null, null);
+        }
+        public Command(Action action, UUID contextId, UUID gameId, UUID playerId, UUID requestId,
+                       UUID instanceId, Long epoch, Long sequence, Long revision, String narratorLanguage) {
+            this(action, contextId, gameId, playerId, requestId, instanceId, epoch, sequence, revision, narratorLanguage, null);
         }
     }
     public record Member(UUID playerId, boolean consent, boolean available) {}
@@ -28,12 +34,15 @@ public final class RoomAudio {
                          boolean transferring, List<Member> members, Proposal proposal, Scene scene, String narratorLanguage) {}
     public record Grant(UUID contextId, UUID gameId, long epoch, long sequence, Instant expiresAt, Instant serverTime) {}
     public record Result(Status status, Grant grant) {}
-    private record Ready(UUID instanceId, Instant expiry) {}
+    private record Ready(UUID instanceId, long sequence, Action action, Instant expiry) {
+        boolean fresh(Instant now) { return expiry != null && expiry.isAfter(now); }
+    }
     private record Lease(UUID player, UUID instance, UUID contextId, UUID gameId, long epoch,
                          long sequence, Instant expiry) {}
 
     private final Room room;
     private final Map<UUID, Ready> ready = new HashMap<>();
+    private final Map<UUID, Set<UUID>> retiredInstances = new HashMap<>();
     private final Map<UUID, Boolean> consent = new HashMap<>();
     private UUID context = UUID.randomUUID();
     private UUID gameId;
@@ -55,14 +64,21 @@ public final class RoomAudio {
         proposal = null;
         requested = null;
         ready.clear();
+        retiredInstances.clear();
         draining = lease != null;
         revision++;
     }
 
     void remove(UUID member) {
+        withdraw(member);
+        ready.remove(member);
+        retiredInstances.remove(member);
+    }
+
+    private void withdraw(UUID member) {
         if (proposal != null && member.equals(proposal.playerId())) proposal = null;
         if (member.equals(requested)) requested = null;
-        ready.remove(member);
+        ready.computeIfPresent(member, (id, device) -> new Ready(device.instanceId(), device.sequence(), device.action(), null));
         consent.remove(member);
         if (lease != null && member.equals(lease.player())) draining = true;
         revision++;
@@ -138,10 +154,18 @@ public final class RoomAudio {
                 }
                 revision++;
             }
+            case CANCEL_PROPOSAL -> {
+                if (!actor.isHost()) fail(HttpStatus.FORBIDDEN);
+                if (!Objects.equals(command.revision(), revision) || proposal == null
+                        || !proposal.requestId().equals(command.requestId())) fail(HttpStatus.CONFLICT);
+                proposal = null;
+                revision++;
+            }
             case ACCEPT, DECLINE -> {
                 boolean hostOptIn = actor.isHost() && command.requestId() == null && command.action() == Action.ACCEPT;
-                if (!hostOptIn && (proposal == null || !proposal.playerId().equals(id)
-                        || !proposal.requestId().equals(command.requestId()))) fail(HttpStatus.CONFLICT);
+                if (!hostOptIn && (!Objects.equals(command.revision(), revision) || proposal == null
+                        || !proposal.playerId().equals(id) || !proposal.requestId().equals(command.requestId())))
+                    fail(HttpStatus.CONFLICT);
                 if (command.action() == Action.ACCEPT) {
                     consent.put(id, true);
                     if (!hostOptIn) requested = id;
@@ -149,23 +173,38 @@ public final class RoomAudio {
                 if (proposal != null && proposal.playerId().equals(id)) proposal = null;
                 revision++;
             }
-            case WITHDRAW -> remove(id);
-            case READY -> {
-                if (command.instanceId() == null) fail(HttpStatus.BAD_REQUEST);
-                var existing = ready.get(id);
-                if (existing != null && existing.expiry().isAfter(now)
-                        && !existing.instanceId().equals(command.instanceId())) fail(HttpStatus.CONFLICT);
-                if (!room.hasFreshPresence(id, now)) fail(HttpStatus.CONFLICT);
-                ready.put(id, new Ready(command.instanceId(), now.plusSeconds(5)));
-            }
-            case UNAVAILABLE -> {
-                var existing = ready.get(id);
-                if (existing != null && existing.instanceId().equals(command.instanceId())) ready.remove(id);
-            }
+            case WITHDRAW -> withdraw(id);
+            case READY, UNAVAILABLE -> updateReadiness(id, command, now);
             case ACQUIRE -> grant = acquire(id, command, now);
             case RELEASE -> throw new IllegalStateException("Handled above");
         }
         return new Result(status(), grant);
+    }
+
+    private void updateReadiness(UUID id, Command command, Instant now) {
+        var instance = command.instanceId();
+        var sequence = command.readinessSequence();
+        if (instance == null || sequence == null || sequence < 1) fail(HttpStatus.BAD_REQUEST);
+        var existing = ready.get(id);
+        boolean newInstance = existing == null || !existing.instanceId().equals(instance);
+        if (newInstance) {
+            // Revision fences first commands that were sent before a newer instance registered.
+            if (!Objects.equals(command.revision(), revision)
+                    || retiredInstances.getOrDefault(id, Set.of()).contains(instance)
+                    || (existing != null && existing.fresh(now))) fail(HttpStatus.CONFLICT);
+        } else {
+            if (sequence < existing.sequence() || (sequence == existing.sequence() && command.action() != existing.action()))
+                fail(HttpStatus.CONFLICT);
+            if (sequence == existing.sequence()) return;
+        }
+        boolean available = command.action() == Action.READY;
+        if (available && !room.hasFreshPresence(id, now)) fail(HttpStatus.CONFLICT);
+        if (newInstance) {
+            if (existing != null) retiredInstances.computeIfAbsent(id, key -> new HashSet<>()).add(existing.instanceId());
+            revision++;
+        }
+        // Keep the high-water mark after expiry or UNAVAILABLE within the same context.
+        ready.put(id, new Ready(instance, sequence, command.action(), available ? now.plusSeconds(5) : null));
     }
 
     private Grant acquire(UUID id, Command command, Instant now) {
@@ -224,7 +263,7 @@ public final class RoomAudio {
 
     private boolean available(UUID id, Instant now) {
         var device = ready.get(id);
-        return consent.containsKey(id) && device != null && device.expiry().isAfter(now) && room.hasFreshPresence(id, now);
+        return consent.containsKey(id) && device != null && device.fresh(now) && room.hasFreshPresence(id, now);
     }
 
     private static void fail(HttpStatus status) {

@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import * as Crypto from 'expo-crypto';
+import { ApiError } from '../services/roomApiError';
 import type { RoomSession } from '../types/room';
-import { localGrantDeadline } from './lease';
+import { createReadinessCommands, localGrantDeadline, tracePublicAudio as trace } from './lease';
 import type { AudioGrant } from './lease';
 import type { AudioManager } from './manager';
 import { createEffectTimeline, createPublicEffectQueue } from './effects';
@@ -37,6 +38,8 @@ export function useRoomAudio(session: RoomSession | null, publicManager: AudioMa
     if (!token || !code || !roomId || !playerId || gameId === undefined) return;
     const api = roomAudioApi(code, token);
     const instanceId = Crypto.randomUUID();
+    const readiness = createReadinessCommands(instanceId);
+    let readinessSent = false;
     let disposed = false;
     let foreground = AppState.currentState == null || AppState.currentState === 'active';
     let scope: AudioStatus | null = null;
@@ -117,8 +120,17 @@ export function useRoomAudio(session: RoomSession | null, publicManager: AudioMa
       const previous = current;
       current = null;
       deadline = 0;
-      if (previous) void api.command(previous, { action: 'RELEASE', instanceId, epoch: previous.epoch }).catch(() => {});
-      if (scope) void api.command(scope, { action: 'UNAVAILABLE', instanceId }).catch(() => {});
+      trace('players-stop-requested');
+      if (previous) {
+        trace('lease-release-request', previous.sequence);
+        void api.command(previous, { action: 'RELEASE', instanceId, epoch: previous.epoch })
+          .then(() => trace('lease-release-response')).catch(() => {});
+      }
+      if (scope && readinessSent) {
+        const command = readiness('UNAVAILABLE', scope.revision);
+        trace(command.action, command.readinessSequence);
+        void api.command(scope, command).catch(() => {});
+      }
     }
 
     function rememberOwner() {
@@ -151,12 +163,27 @@ export function useRoomAudio(session: RoomSession | null, publicManager: AudioMa
       try {
         if (action && !scope) return;
         if (action && scope) {
-          const result = await api.command(scope, action, requests.signal);
-          if (!apply(result.status)) return;
+          let result;
+          try {
+            trace(action.action);
+            result = await api.command(scope, action, requests.signal);
+            trace(`${action.action}-response`);
+          } catch (error) {
+            if (error instanceof ApiError && (error.status === 403 || error.status === 409)
+                && (action.action === 'CANCEL_PROPOSAL' || action.action === 'ACCEPT' || action.action === 'DECLINE')) {
+              commandsFailed = true;
+              refreshQueued = true;
+              return;
+            }
+            throw error;
+          }
+          if (disposed || generation !== requestGeneration || !foreground || !apply(result.status)) return;
           if (action.action === 'WITHDRAW') return;
           if (action.action === 'ACCEPT') withdrawalPending = false;
         } else {
-          if (!apply(await api.read(requests.signal))) {
+          const result = await api.read(requests.signal);
+          if (disposed || generation !== requestGeneration || !foreground) return;
+          if (!apply(result)) {
             if (current) { rememberOwner(); stop(); }
             return;
           }
@@ -177,7 +204,10 @@ export function useRoomAudio(session: RoomSession | null, publicManager: AudioMa
           return;
         }
 
-        const ready = await api.command(scope, { action: 'READY', instanceId }, requests.signal);
+        const readyCommand = readiness('READY', scope.revision);
+        readinessSent = true;
+        trace(readyCommand.action, readyCommand.readinessSequence);
+        const ready = await api.command(scope, readyCommand, requests.signal);
         if (disposed || generation !== requestGeneration || !foreground || !apply(ready.status) || !scope) return;
         const audioStatus = ready.status;
         if (audioStatus.transferring || audioStatus.candidateId !== playerId) {
@@ -201,11 +231,16 @@ export function useRoomAudio(session: RoomSession | null, publicManager: AudioMa
         current = result.grant;
         deadline = next;
         clearTimeout(expiry);
-        expiry = setTimeout(stop, Math.max(0, deadline - performance.now()));
+        expiry = setTimeout(() => {
+          trace('lease-expiry');
+          stop();
+        }, Math.max(0, deadline - performance.now()));
+        trace(starting ? 'lease-grant' : 'lease-renew', result.grant.sequence);
         if (starting) {
           privateManager.setOutputAllowed(false);
           publicManager.setPlaysInSilentMode(true);
           setPlaying(true);
+          trace('public-playback-enabled');
           sceneTick = setInterval(reconcileSound, 100);
         }
         const prior = starting ? previousOwner.current : null;
@@ -254,6 +289,7 @@ export function useRoomAudio(session: RoomSession | null, publicManager: AudioMa
       stop,
     };
     const subscription = AppState.addEventListener('change', state => {
+      trace(`lifecycle-${state}`);
       foreground = state === 'active';
       if (foreground) void refresh();
       else stop();

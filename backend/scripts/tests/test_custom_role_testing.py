@@ -31,6 +31,19 @@ class CustomFixtureTest(unittest.TestCase):
                 if host == "DETECTIVE":
                     self.assertEqual("REQUIRED", rules["roleStatuses"]["DETECTIVE"])
 
+    def test_audio_handoff_fixtures_keep_two_phone_sessions_and_control_elimination(self):
+        for name, target in (("audio-handoff-phases", "Civil A"), ("audio-handoff-eliminated", "Observer")):
+            with self.subTest(name=name):
+                plan = load(name)
+                settings = simulator.scenario_room_settings(plan)
+                self.assertEqual(["Observer"], plan["manualPlayers"])
+                self.assertEqual(6, len(plan["bots"]) + 1)
+                self.assertEqual("REQUIRED", settings["customRules"]["roleStatuses"]["DETECTIVE"])
+                self.assertEqual((60, 120, 45), (settings["customRules"]["nightSeconds"],
+                                                  settings["discussionTime"], settings["customRules"]["votingSeconds"]))
+                self.assertEqual([target], plan["firstNight"]["Mafia"]["MAFIA_KILL"])
+                self.assertFalse(plan["autoDiscussionSkip"])
+
     def test_mismatched_preset_stops_before_join(self):
         plan = load("custom-detective-short")
         settings = simulator.scenario_room_settings(plan)

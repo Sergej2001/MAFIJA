@@ -21,6 +21,7 @@ class RoomAudioTest {
     private final RoomAudio audio = room.audio();
     private final UUID hostDevice = UUID.randomUUID();
     private final UUID guestDevice = UUID.randomUUID();
+    private long readinessSequence;
 
     RoomAudioTest() {
         room.addPlayer(guest);
@@ -289,6 +290,97 @@ class RoomAudioTest {
         assertEquals("WAITING", audio.status().scene().phase());
     }
 
+    @Test
+    void readinessOrdersBothDirectionsAndDuplicatesDoNotExtendFreshness() {
+        send(host, ACCEPT, null, null, null, null);
+        assertTrue(room.recordPresence(host.getSessionToken()));
+        var first = audio.status();
+        state(host, READY, hostDevice, 2, first);
+        expect(409, () -> state(host, UNAVAILABLE, hostDevice, 1, first));
+        assertEquals(host.getId(), audio.status().candidateId());
+        state(host, UNAVAILABLE, hostDevice, 4, first);
+        state(host, UNAVAILABLE, hostDevice, 4, first);
+        expect(409, () -> state(host, READY, hostDevice, 3, first));
+        expect(409, () -> state(host, READY, hostDevice, 4, first));
+        assertNull(audio.status().candidateId());
+        for (long sequence = 5; sequence < 11; sequence += 2) {
+            state(host, READY, hostDevice, sequence, first);
+            assertEquals(host.getId(), audio.status().candidateId());
+            state(host, UNAVAILABLE, hostDevice, sequence + 1, first);
+            assertNull(audio.status().candidateId());
+        }
+        state(host, READY, hostDevice, 11, first);
+        clock.advanceTo(clock.instant().plusSeconds(4));
+        state(host, READY, hostDevice, 11, first);
+        clock.advanceTo(clock.instant().plusSeconds(1));
+        assertNull(audio.status().candidateId());
+    }
+
+    @Test
+    void renewedInstanceFencesRetiredAndUnboundRequestsAndRematchChangesScope() {
+        send(host, ACCEPT, null, null, null, null);
+        assertTrue(room.recordPresence(host.getSessionToken()));
+        state(host, READY, hostDevice, 1, audio.status());
+        var previous = audio.status();
+        state(host, UNAVAILABLE, hostDevice, 2, previous);
+        var replacement = UUID.randomUUID();
+        state(host, READY, replacement, 1, previous);
+        var newGrant = acquire(host, replacement, null, 0);
+        expect(409, () -> state(host, UNAVAILABLE, hostDevice, 999, audio.status()));
+        expect(409, () -> state(host, READY, hostDevice, 999, audio.status()));
+        state(host, UNAVAILABLE, replacement, 2, audio.status());
+        expect(409, () -> state(host, READY, UUID.randomUUID(), 1, previous));
+        assertTrue(audio.status().transferring());
+        assertEquals(host.getId(), audio.status().activePlayerId());
+        send(host, RELEASE, replacement, newGrant.epoch(), null, null);
+        assertNull(audio.status().activePlayerId());
+
+        room.addPlayer(new Player("Fourth", false));
+        room.startGame(List.of(Role.MAFIOSO, Role.CIVILIAN, Role.CIVILIAN, Role.CIVILIAN));
+        var playing = audio.status();
+        expect(409, () -> state(host, READY, replacement, 3, previous));
+        state(host, READY, replacement, 1, playing);
+        room.getGameState().finishAtDepartureBoundary(new GameResult(Winner.DRAW, 1, List.of()));
+        room.resetGame();
+        expect(409, () -> state(host, UNAVAILABLE, replacement, 2, playing));
+        state(host, READY, replacement, 1, audio.status());
+
+        var anotherRoom = new Room("222222", new RoomSettings(4, 60, GameMode.CLASSIC), host, clock);
+        var crossRoom = new RoomAudio.Command(UNAVAILABLE, playing.contextId(), playing.gameId(),
+                null, null, replacement, null, null, playing.revision(), null, 99L);
+        expect(409, () -> anotherRoom.audio().execute(host, crossRoom));
+    }
+
+    @Test
+    void cancelAndAcceptAreExclusiveAndCancelPreservesDeviceConsentAndLease() {
+        var original = startHost();
+        propose(guest);
+        respond(guest, ACCEPT);
+        propose(guest);
+        var pending = audio.status();
+        var cancel = command(pending, CANCEL_PROPOSAL, null, pending.proposal().requestId());
+        var accept = command(pending, ACCEPT, null, pending.proposal().requestId());
+        expect(403, () -> audio.execute(other, cancel));
+        var result = audio.execute(host, cancel).status();
+        assertNull(result.proposal());
+        assertEquals(pending.scene(), result.scene());
+        assertEquals(host.getId(), result.activePlayerId());
+        assertTrue(result.members().stream().anyMatch(member -> guest.getId().equals(member.playerId()) && member.consent()));
+        expect(409, () -> audio.execute(guest, accept));
+        assertEquals(original.epoch(), acquire(host, hostDevice, original.epoch(), 1).epoch());
+
+        propose(guest);
+        var latest = audio.status();
+        expect(409, () -> audio.execute(host, cancel));
+        respond(guest, ACCEPT);
+        expect(409, () -> audio.execute(host, command(latest, CANCEL_PROPOSAL, null, latest.proposal().requestId())));
+    }
+
+    private void state(Player player, RoomAudio.Action action, UUID instance, long sequence, RoomAudio.Status scope) {
+        audio.execute(player, new RoomAudio.Command(action, scope.contextId(), scope.gameId(), null,
+                null, instance, null, null, scope.revision(), null, sequence));
+    }
+
     private RoomAudio.Grant startHost() {
         send(host, ACCEPT, null, null, null, null);
         ready(host, hostDevice);
@@ -322,7 +414,8 @@ class RoomAudioTest {
     private RoomAudio.Result send(Player player, RoomAudio.Action action, UUID instance, Long epoch, Long sequence, UUID request) {
         var status = audio.status();
         return audio.execute(player, new RoomAudio.Command(action, status.contextId(), status.gameId(),
-                null, request, instance, epoch, sequence, status.revision()));
+                null, request, instance, epoch, sequence, status.revision(), null,
+                action == READY || action == UNAVAILABLE ? ++readinessSequence : null));
     }
 
     private void expect(int status, Runnable action) {

@@ -13,8 +13,16 @@ def verify(base_url):
     audio = room + "/audio"
     host_device, guest_device = str(uuid4()), str(uuid4())
 
+    readiness = {}
+
     def run(player, action, expected=200, scope=None, **fields):
         scope = scope or sim.request(audio, player=player)
+        if action in ("READY", "UNAVAILABLE"):
+            instance = fields["instanceId"]
+            if "readinessSequence" not in fields:
+                fields["readinessSequence"] = readiness.get(instance, 0) + 1
+            readiness[instance] = max(readiness.get(instance, 0), fields["readinessSequence"])
+        fields.setdefault("revision", scope["revision"])
         return sim.request(audio, player=player, data={
             "action": action, "contextId": scope["contextId"], "gameId": scope["gameId"], **fields,
         }, expected=expected)
@@ -39,6 +47,11 @@ def verify(base_url):
     run(outsider, "SELECT", expected=403, playerId=guest.id, revision=waiting["revision"])
     run(host, "ACCEPT")
     run(host, "READY", instanceId=host_device)
+    run(host, "READY", instanceId=host_device, readinessSequence=3)
+    run(host, "UNAVAILABLE", expected=409, instanceId=host_device, readinessSequence=2)
+    run(host, "UNAVAILABLE", instanceId=host_device, readinessSequence=4)
+    run(host, "READY", expected=409, instanceId=host_device, readinessSequence=3)
+    run(host, "READY", instanceId=host_device)
     old = run(host, "ACQUIRE", instanceId=host_device, sequence=0)["grant"]
 
     def propose():
@@ -50,8 +63,17 @@ def verify(base_url):
     declined = run(guest, "DECLINE", requestId=request)["status"]
     require(declined["activePlayerId"] == host.id and not declined["transferring"], "decline disturbed playback")
     request = propose()
+    run(guest, "CANCEL_PROPOSAL", expected=403, requestId=request)
+    pending = sim.request(audio, player=host)
+    canceled = run(host, "CANCEL_PROPOSAL", scope=pending, requestId=request)["status"]
+    require(canceled["proposal"] is None and canceled["activePlayerId"] == host.id
+            and canceled["scene"] == pending["scene"], "cancel disrupted active playback")
+    run(guest, "ACCEPT", expected=409, scope=pending, requestId=request)
+    request = propose()
     run(guest, "READY", instanceId=guest_device)
-    accepted = run(guest, "ACCEPT", requestId=request)["status"]
+    pending = sim.request(audio, player=guest)
+    accepted = run(guest, "ACCEPT", scope=pending, requestId=request)["status"]
+    run(host, "CANCEL_PROPOSAL", expected=409, scope=pending, requestId=request)
     require(accepted["transferring"] and accepted["activePlayerId"] == host.id, "missing old-owner fence")
     run(guest, "ACQUIRE", expected=409, instanceId=guest_device, sequence=0)
     run(host, "RELEASE", instanceId=host_device, epoch=old["epoch"])
@@ -68,7 +90,7 @@ def verify(base_url):
     sim.request(audio, player=guest, expected=401)
     current = sim.request(audio, player=host)
     require(all(member["playerId"] != guest.id for member in current["members"]), "departed audio member retained")
-    sim.log("PASS audio authorization, consent, decline, fenced handoff, game scope and departure")
+    sim.log("PASS audio authorization, consent, readiness ordering, decline, cancellation, fenced handoff, game scope and departure")
 
 
 if __name__ == "__main__":

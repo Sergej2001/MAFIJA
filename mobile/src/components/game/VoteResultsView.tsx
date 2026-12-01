@@ -11,8 +11,10 @@ import {
   ActivityIndicator,
 } from 'react-native';
 
-import { Colors } from '../../constants/colors';
-import { AppButton } from '../ui/AppButton';
+import { investigation } from '../investigation/theme';
+import { InvestigationButton } from '../investigation/controls';
+import { PlayerDossier } from '../investigation/dossiers';
+import { CaseDocument, EvidenceStamp } from '../investigation/surfaces';
 import DayTimer from './DayTimer';
 
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -126,13 +128,9 @@ export default function VoteResultsView({
   return (
     <View style={styles.container}>
 
-      <Text style={styles.title}>
-        {d.day.toUpperCase()} {round}
-      </Text>
-
-      <Text style={styles.heading}>
-        {d.voteResults}
-      </Text>
+      <CaseDocument title={d.voteResults}>
+        <EvidenceStamp label={`${d.day} ${round}`} />
+      </CaseDocument>
 
       {requestError != null && (
         <View style={styles.card}>
@@ -140,9 +138,9 @@ export default function VoteResultsView({
             {getDayApiErrorMessage(requestError, d)}
           </Text>
 
-          <AppButton
-            title={d.retry}
-            variant="text"
+          <InvestigationButton
+            label={d.retry}
+            variant="paper"
             onPress={retry}
           />
         </View>
@@ -151,22 +149,15 @@ export default function VoteResultsView({
       {!result ? (
         <ActivityIndicator
           size="large"
-          color={Colors.gold}
+          color={investigation.color.accent}
         />
       ) : (
         <>
           <View style={styles.card}>
             {result.eliminatedPlayer ? (
               <>
-                <Text style={styles.icon}>💀</Text>
-
-                <Text style={styles.eliminated}>
-                  {eliminatedPlayerLabel(result.eliminatedPlayer, role => gameTranslations[language].roles[role].name)}
-                </Text>
-
-                <Text style={styles.heading}>
-                  {d.playerEliminated}
-                </Text>
+                <PlayerDossier name={eliminatedPlayerLabel(result.eliminatedPlayer, role => gameTranslations[language].roles[role].name)}
+                  language={language} status="eliminated" publicStatusLabel={d.playerEliminated} />
 
                 <Text style={styles.description}>
                   {d.roleRemainsSecret}
@@ -174,8 +165,6 @@ export default function VoteResultsView({
               </>
             ) : (
               <>
-                <Text style={styles.icon}>⚖️</Text>
-
                 <Text style={styles.success}>
                   {d.noElimination}
                 </Text>
@@ -279,55 +268,29 @@ const styles = StyleSheet.create({
     gap: 18,
   },
 
-  title: {
-    color: Colors.gold,
-    fontSize: 30,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-
-  heading: {
-    color: Colors.text,
-    fontSize: 24,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-
   card: {
-    backgroundColor: Colors.surface,
-    borderRadius: 20,
+    backgroundColor: investigation.color.paper,
+    borderRadius: investigation.border.corner,
     padding: 20,
     gap: 16,
   },
 
-  icon: {
-    fontSize: 65,
-    textAlign: 'center',
-  },
-
-  eliminated: {
-    color: Colors.error,
-    fontSize: 30,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-
   description: {
-    color: Colors.textSecondary,
+    color: investigation.color.secondary,
     fontSize: 15,
     lineHeight: 23,
     textAlign: 'center',
   },
 
   success: {
-    color: Colors.success,
+    color: investigation.color.active,
     fontSize: 22,
     fontWeight: '800',
     textAlign: 'center',
   },
 
   sectionTitle: {
-    color: Colors.gold,
+    color: investigation.color.accent,
     fontSize: 20,
     fontWeight: '800',
   },
@@ -345,13 +308,13 @@ const styles = StyleSheet.create({
 
   playerName: {
     flex: 1,
-    color: Colors.text,
+    color: investigation.color.ink,
     fontSize: 16,
     fontWeight: '600',
   },
 
   voteCount: {
-    color: Colors.gold,
+    color: investigation.color.accent,
     fontSize: 18,
     fontWeight: '800',
   },
@@ -359,29 +322,29 @@ const styles = StyleSheet.create({
   track: {
     width: '100%',
     height: 12,
-    backgroundColor: Colors.surfaceLight,
+    backgroundColor: investigation.color.paperLight,
     borderRadius: 10,
     overflow: 'hidden',
   },
 
   fill: {
     height: '100%',
-    backgroundColor: Colors.civilian,
+    backgroundColor: investigation.color.active,
     borderRadius: 10,
   },
 
   eliminatedFill: {
-    backgroundColor: Colors.error,
+    backgroundColor: investigation.color.destructive,
   },
 
   skipFill: {
     height: '100%',
-    backgroundColor: Colors.textSecondary,
+    backgroundColor: investigation.color.secondary,
     borderRadius: 10,
   },
 
   error: {
-    color: Colors.error,
+    color: investigation.color.destructive,
     textAlign: 'center',
   },
 });

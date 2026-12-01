@@ -355,3 +355,43 @@ test('lobby audio presentation retains host versus recipient command gates', asy
   buttons().find(button => button.props.label === 'Accept').props.onPress();
   assert.deepEqual(commands[1], { action: 'ACCEPT', requestId: 'p1', revision: 9 });
 });
+
+test('case closed renders each server outcome in both languages and retains final role details in Controller Mode', async () => {
+  const { dayTranslations } = await import('../src/i18n/dayTranslations.ts');
+  const { gameTranslations } = await import('../src/i18n/gameTranslations.ts');
+  const { investigation } = await import('../src/components/investigation/theme.ts');
+  const labels = {
+    MAFIA:'mafiaWins', TOWN:'townWins', JESTER:'jesterWins', SERIAL_KILLER:'serialKillerWins',
+    EXECUTIONER:'executionerWins', DRAW:'draw',
+  };
+  let language = 'sr';
+  let result;
+  let cursor = 0;
+  const { default: GameOverResultView } = await load('../src/components/game/GameOverResultView.tsx', {
+    ...ui, ...investigationUI, investigation, dayTranslations, gameTranslations,
+    React:{...ui.React, Fragment:'Fragment'}, ActivityIndicator:'ActivityIndicator',
+    EvidenceStamp:'EvidenceStamp', PlayerDossierGrid:'PlayerDossierGrid',
+    useRoom: () => ({ session:{ playerId:'self', room:{gameId:'game', players:[{id:'self', alive:false}]} } }),
+    useLanguage: () => ({ language }), useEffect: () => {},
+    useState: initial => [cursor++ === 0 ? result : initial, () => {}],
+  });
+  const props = {gameId:'game', roomCode:'123456', sessionToken:'fixture'};
+  for (language of ['sr', 'en']) {
+    for (const [winner, label] of Object.entries(labels)) {
+      result = { winner, round:2, winners:winner === 'DRAW' ? [] : [{id:'self', nickname:'Player'}],
+        playerRoles:[{id:'self', nickname:'Player', initialRole:'EXECUTIONER', finalRole:'JESTER'}] };
+      cursor = 0;
+      const full = nodes(GameOverResultView(props));
+      const title = dayTranslations[language][label];
+      assert.ok(full.some(node => node.type === 'Text' && node.children.includes(title)));
+      assert.ok(full.some(node => node.props?.stamp?.props.label === (language === 'sr' ? 'SLUČAJ ZATVOREN' : 'CASE CLOSED')));
+      cursor = 0;
+      const compact = nodes(GameOverResultView({...props, compact:true}));
+      assert.ok(!compact.some(node => node.type === 'Text' && node.children.includes(title)));
+      const dossiers = compact.find(node => node.type === 'PlayerDossierGrid').props.players;
+      assert.equal(dossiers[0].status, 'eliminated');
+      assert.ok(dossiers[0].detail.includes(gameTranslations[language].roles.EXECUTIONER.name));
+      assert.ok(dossiers[0].detail.includes(gameTranslations[language].roles.JESTER.name));
+    }
+  }
+});

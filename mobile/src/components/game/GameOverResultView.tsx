@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 
 import {
   View,
@@ -9,8 +10,11 @@ import {
 
 import { router } from 'expo-router';
 
-import { Colors } from '../../constants/colors';
-import { AppButton } from '../ui/AppButton';
+import { investigation } from '../investigation/theme';
+import { InvestigationButton } from '../investigation/controls';
+import type { DossierStatus } from '../investigation/presentation';
+import { InvestigationNotice, PlayerDossierGrid } from '../investigation/dossiers';
+import { CaseDocument, CaseFolder, DocumentText, EvidenceStamp, displayFont } from '../investigation/surfaces';
 
 import { useRoom } from '../../stores/RoomContext';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -28,13 +32,15 @@ import type {
 
 interface Props {
   compact?: boolean;
+  rematch?: ReactNode;
   roomCode: string;
   gameId: string;
   sessionToken: string;
 }
 
-export default function GameOverView({
+export default function GameOverResultView({
   compact = false,
+  rematch,
   roomCode,
   gameId,
   sessionToken,
@@ -87,50 +93,43 @@ export default function GameOverView({
     {
       title: string;
       description: string;
-      icon: string;
       color: string;
     }
   > = {
     MAFIA: {
       title: d.mafiaWins,
       description: d.mafiaWinsDescription,
-      icon: '🔫',
-      color: Colors.mafia,
+      color: investigation.team.mafia,
     },
 
     TOWN: {
       title: d.townWins,
       description: d.townWinsDescription,
-      icon: '🛡️',
-      color: Colors.success,
+      color: investigation.team.town,
     },
 
     JESTER: {
       title: d.jesterWins,
       description: d.jesterWinsDescription,
-      icon: '🃏',
-      color: Colors.neutral,
+      color: investigation.team.neutral,
     },
 
     SERIAL_KILLER: {
       title: d.serialKillerWins,
       description: d.serialKillerWinsDescription,
-      icon: '🗡️',
-      color: Colors.neutral,
+      color: investigation.team.neutral,
     },
 
     EXECUTIONER: {
       title: d.executionerWins,
       description: d.executionerWinsDescription,
-      icon: '⚔️',
-      color: Colors.neutral,
+      color: investigation.team.neutral,
     },
 
     DRAW: {
       title: d.draw,
       description: d.drawDescription,
-      icon: '⚖️',
-      color: Colors.textSecondary,
+      color: investigation.color.secondary,
     },
   };
 
@@ -142,6 +141,12 @@ export default function GameOverView({
       player => player.id === session?.playerId
     ) ?? false;
 
+  const roster = session?.room.gameId === gameId ? session.room.players : [];
+  function statusFor(playerId: string): DossierStatus {
+    const player = roster.find(entry => entry.id === playerId);
+    return player?.departed ? 'departed' : player?.alive === false ? 'eliminated' : 'active';
+  }
+
   function goToMainMenu() {
     clearSession(sessionToken);
     router.replace('/');
@@ -149,223 +154,44 @@ export default function GameOverView({
 
   return (
     <View style={styles.container}>
+      {error != null && <CaseDocument>
+        <InvestigationNotice message={getDayApiErrorMessage(error, d)} tone="error" />
+        <InvestigationButton label={d.retry} variant="paper" onPress={() => setRefreshKey(previous => previous + 1)} />
+      </CaseDocument>}
 
-      {!compact && <Text style={styles.title}>{d.gameOver.toUpperCase()}</Text>}
-
-      {error != null && (
-        <View style={styles.card}>
-          <Text style={styles.error}>
-            {getDayApiErrorMessage(error, d)}
-          </Text>
-
-          <AppButton
-            title={d.retry}
-            variant="text"
-            onPress={() => {
-              setRefreshKey(
-                previous => previous + 1
-              );
-            }}
-          />
-        </View>
-      )}
-
-      {!result || !info ? (
-        <ActivityIndicator
-          size="large"
-          color={Colors.gold}
-        />
-      ) : (
-        <>
-          {!compact && (
-          <View
-            style={[
-              styles.winnerCard,
-              { borderColor: info.color },
-            ]}
-          >
-            <Text style={styles.icon}>
-              {info.icon}
-            </Text>
-
-            <Text
-              style={[
-                styles.winnerTitle,
-                { color: info.color },
-              ]}
-            >
-              {info.title}
-            </Text>
-
-            <Text style={styles.description}>
-              {info.description}
-            </Text>
-          </View>
-
-          )}
-
-          {result.winner !== 'DRAW' && (
-            <View style={styles.card}>
-              <Text
-                style={[
-                  styles.personalResult,
-                  {
-                    color: hasWon
-                      ? Colors.success
-                      : Colors.error,
-                  },
-                ]}
-              >
-                {hasWon ? '🏆' : '💔'}{' '}
-                {hasWon ? d.youWon : d.youLost}
-              </Text>
-            </View>
-          )}
-
-          {result.winners.length > 0 && (
-            <View style={styles.card}>
-              <Text style={styles.heading}>
-                {d.winners}
-              </Text>
-
-              {result.winners.map(player => (
-                <View
-                  key={player.id}
-                  style={styles.playerRow}
-                >
-                  <Text style={styles.medal}>🏅</Text>
-
-                  <Text style={styles.playerName}>
-                    {player.nickname}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          )}
-
-          {result.playerRoles?.length > 0 && (
-            <View style={styles.card}>
-              <Text style={styles.heading}>{d.playerRoles}</Text>
-              {result.playerRoles.map(player => {
-                const roles = gameTranslations[language].roles;
-                return (
-                  <View key={player.id}>
-                    <Text style={styles.playerName}>{player.nickname}</Text>
-                    <Text style={styles.description}>{d.initialRole} · {roles[player.initialRole].name}</Text>
-                    <Text style={styles.description}>{d.finalRole} · {roles[player.finalRole].name}</Text>
-                  </View>
-                );
-              })}
-            </View>
-          )}
-
-          <View style={styles.card}>
-            <Text style={styles.description}>
-              {d.roundsPlayed}
-            </Text>
-
-            <Text style={styles.roundCount}>
-              {result.round}
-            </Text>
-          </View>
-        </>
-      )}
-
-      <AppButton
-        title={d.mainMenu}
-        onPress={goToMainMenu}
-      />
+      {!result || !info ? <ActivityIndicator size="large" color={investigation.color.light} /> : <>
+        {!compact && <CaseFolder>
+          <CaseDocument title={d.gameOver}
+            stamp={<EvidenceStamp label={language === 'sr' ? 'SLUČAJ ZATVOREN' : 'CASE CLOSED'} />}>
+            <Text accessibilityRole="header" style={[styles.winner, { color: info.color }]}>{info.title}</Text>
+            <DocumentText>{info.description}</DocumentText>
+          </CaseDocument>
+        </CaseFolder>}
+        {result.winner !== 'DRAW' &&
+          <InvestigationNotice message={hasWon ? d.youWon : d.youLost} tone={hasWon ? 'success' : 'info'} />}
+        {!compact && result.winners.length > 0 && <CaseDocument title={d.winners}>
+          <PlayerDossierGrid players={result.winners.map(player => ({
+            id: player.id, name: player.nickname, language, status: statusFor(player.id), detail: info.title,
+          }))} />
+        </CaseDocument>}
+        {result.playerRoles?.length > 0 && <CaseDocument title={d.playerRoles}>
+          <PlayerDossierGrid players={result.playerRoles.map(player => {
+            const roles = gameTranslations[language].roles;
+            return {
+              id: player.id, name: player.nickname, language, status: statusFor(player.id),
+              detail: `${d.initialRole} · ${roles[player.initialRole].name} / ${d.finalRole} · ${roles[player.finalRole].name}`,
+            };
+          })} />
+        </CaseDocument>}
+        {!compact && <CaseDocument title={d.roundsPlayed}><DocumentText>{result.round}</DocumentText></CaseDocument>}
+      </>}
+      {rematch}
+      <InvestigationButton label={d.mainMenu} variant="outline" onPress={goToMainMenu} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    gap: 20,
-  },
-
-  title: {
-    color: Colors.gold,
-    fontSize: 30,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-
-  winnerCard: {
-    borderWidth: 2,
-    backgroundColor: Colors.surface,
-    borderRadius: 25,
-    padding: 26,
-    gap: 20,
-    alignItems: 'center',
-  },
-
-  icon: {
-    fontSize: 90,
-  },
-
-  winnerTitle: {
-    fontSize: 30,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-
-  description: {
-    color: Colors.textSecondary,
-    fontSize: 16,
-    lineHeight: 24,
-    textAlign: 'center',
-  },
-
-  card: {
-    backgroundColor: Colors.surface,
-    padding: 20,
-    borderRadius: 18,
-    gap: 14,
-  },
-
-  personalResult: {
-    fontSize: 22,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-
-  heading: {
-    color: Colors.gold,
-    fontSize: 21,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-
-  playerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.surfaceLight,
-    padding: 12,
-    gap: 12,
-    borderRadius: 12,
-  },
-
-  medal: {
-    fontSize: 25,
-  },
-
-  playerName: {
-    color: Colors.text,
-    fontSize: 18,
-    fontWeight: '700',
-  },
-
-  roundCount: {
-    color: Colors.gold,
-    fontSize: 35,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-
-  error: {
-    color: Colors.error,
-    textAlign: 'center',
-  },
+  container: { gap: investigation.space.lg },
+  winner: { fontFamily: displayFont, fontSize: investigation.text.title, fontWeight: '900', textAlign: 'center' },
 });

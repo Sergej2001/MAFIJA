@@ -1,158 +1,73 @@
-import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-} from 'react-native';
-
+import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { Colors } from '../constants/colors';
-import { AppButton } from '../components/ui/AppButton';
+import { InvestigationButton } from '../components/investigation/controls';
+import { InvestigationNotice } from '../components/investigation/dossiers';
+import { InvestigationIcon } from '../components/investigation/InvestigationIcon';
+import { CaseDocument, CaseFolder, displayFont, DocumentText, InvestigationScreen } from '../components/investigation/surfaces';
+import { investigation } from '../components/investigation/theme';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useRoom } from '../stores/RoomContext';
 
+const { color, space, text, border } = investigation;
+
 export default function HomeScreen() {
   const router = useRouter();
-
   const { t } = useLanguage();
-
   const { restoring, storageError, sessionLoss, connectionError, retryRestore, dismissSessionLoss } = useRoom();
+  const version = Constants.expoConfig?.version;
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Pressable
-          accessibilityLabel={t.home.settings}
-          accessibilityRole="button"
-          hitSlop={8}
-          onPress={() => router.push('/settings')}
-        >
-          <Text style={styles.settings}>⚙</Text>
-        </Pressable>
+    <InvestigationScreen>
+      <View style={styles.tools}>
+        <InvestigationButton label={t.home.settings} variant="outline" iconOnly
+          icon={<InvestigationIcon name="settings" color={color.light} />} onPress={() => router.push('/settings')} />
+      </View>
+      <View style={styles.brand}>
+        <View aria-hidden style={styles.mark}>
+          <Text style={styles.monogram}>M</Text>
+        </View>
+        <Text accessibilityRole="header" style={styles.title}>MAFIJA</Text>
+        <Text style={styles.subtitle}>{t.home.subtitle}</Text>
       </View>
 
-      <View style={styles.content}>
-        <Text style={styles.logo}>♠</Text>
+      <CaseFolder>
+        <View aria-hidden style={styles.pin} />
+        <CaseDocument title={t.home.local}>
+          <DocumentText>{t.home.localDescription}</DocumentText>
+          {restoring && <InvestigationNotice message={connectionError ? t.reconnection.offline : t.reconnection.restoring} />}
+          {storageError && <InvestigationNotice message={t.reconnection.storageUnavailable} tone="warning" />}
+          {(storageError || (restoring && connectionError)) && (
+            <InvestigationButton label={t.reconnection.retry} variant="paper" onPress={retryRestore} />
+          )}
+          {sessionLoss && <>
+            <InvestigationNotice message={t.reconnection[sessionLoss]} tone="warning" />
+            <InvestigationButton label={t.reconnection.dismiss} variant="paper" onPress={dismissSessionLoss} />
+          </>}
+          <InvestigationButton label={t.home.createGame} disabled={restoring} onPress={() => router.push('/create-room')} />
+          <InvestigationButton label={t.home.joinGame} disabled={restoring} variant="paper" onPress={() => router.push('/join-room')} />
+        </CaseDocument>
+        <View style={styles.cinema}>
+          <Text accessibilityRole="header" style={styles.cinemaTitle}>Cinema Party TV</Text>
+          <DocumentText>{t.home.cinemaDescription}</DocumentText>
+        </View>
+      </CaseFolder>
 
-        <Text style={styles.title}>
-          {t.home.title}
-        </Text>
-
-        <Text style={styles.subtitle}>
-          {t.home.subtitle}
-        </Text>
-      </View>
-
-      <View style={styles.actions}>
-        {restoring && (
-          <Text accessibilityLiveRegion="polite" style={styles.version}>
-            {connectionError ? t.reconnection.offline : t.reconnection.restoring}
-          </Text>
-        )}
-
-        {storageError && (
-          <Text accessibilityLiveRegion="polite" style={styles.version}>
-            {t.reconnection.storageUnavailable}
-          </Text>
-        )}
-
-        {(storageError || (restoring && connectionError)) && (
-          <AppButton title={t.reconnection.retry} variant="text" onPress={retryRestore} />
-        )}
-
-        {sessionLoss && (
-          <>
-            <Text accessibilityLiveRegion="polite" style={styles.version}>
-              {t.reconnection[sessionLoss]}
-            </Text>
-            <AppButton title={t.reconnection.dismiss} variant="text" onPress={dismissSessionLoss} />
-          </>
-        )}
-
-        <AppButton
-          title={t.home.createGame}
-          disabled={restoring}
-          onPress={() => router.push('/create-room')}
-        />
-
-        <AppButton
-          title={t.home.joinGame}
-          disabled={restoring}
-          variant="secondary"
-          onPress={() => router.push('/join-room')}
-        />
-
-        <AppButton
-          title={t.home.howToPlay}
-          variant="text"
-          onPress={() => router.push('/rules')}
-        />
-      </View>
-
-      <Text style={styles.version}>
-        v0.1.0 · Alpha
-      </Text>
-    </SafeAreaView>
+      {version && <Text style={styles.version}>{t.home.version} {version}</Text>}
+    </InvestigationScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-    paddingHorizontal: 24,
-  },
-
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-    paddingTop: 12,
-  },
-
-  settings: {
-    color: Colors.gold,
-    fontSize: 30,
-  },
-
-  content: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-
-  logo: {
-    fontSize: 110,
-    color: Colors.gold,
-    marginBottom: 16,
-  },
-
-  title: {
-    fontSize: 52,
-    fontWeight: '900',
-    color: Colors.gold,
-    letterSpacing: 5,
-  },
-
-  subtitle: {
-    color: Colors.textSecondary,
-    fontSize: 17,
-    marginTop: 12,
-    letterSpacing: 1,
-  },
-
-  actions: {
-    gap: 14,
-    paddingBottom: 24,
-  },
-
-  version: {
-    textAlign: 'center',
-    color: Colors.textSecondary,
-    fontSize: 12,
-    paddingBottom: 10,
-    opacity: 0.6,
-  },
+  tools: { alignItems: 'flex-end' },
+  brand: { alignItems: 'center', gap: space.sm, paddingBottom: space.lg },
+  mark: { borderWidth: border.strong, borderColor: color.red, paddingHorizontal: space.md, paddingVertical: space.xs },
+  monogram: { color: color.light, fontFamily: displayFont, fontSize: text.title, fontWeight: '700' },
+  title: { color: color.light, fontFamily: displayFont, fontSize: 44, fontWeight: '700', letterSpacing: 3, textAlign: 'center' },
+  subtitle: { color: color.paper, fontFamily: displayFont, fontSize: text.body, textAlign: 'center' },
+  pin: { width: 8, height: 8, borderRadius: 4, backgroundColor: color.red, alignSelf: 'center' },
+  cinema: { gap: space.xs, padding: space.md, borderTopWidth: border.line, borderColor: color.edge },
+  cinemaTitle: { color: color.ink, fontFamily: displayFont, fontSize: text.body, fontWeight: '700' },
+  version: { color: color.paper, fontSize: text.small, textAlign: 'center' },
 });

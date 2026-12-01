@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
-import { Slider } from '@expo/ui/community/slider';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { AUDIO_CATEGORIES, defaults } from '../audio/preferences';
 import type { Preferences } from '../audio/preferences';
-import { InvestigationButton, InvestigationDialog, InvestigationSwitch } from '../components/investigation/controls';
+import { InvestigationButton, InvestigationDialog } from '../components/investigation/controls';
+import { InvestigationLanguageChoices, PanelSwitch, Volume } from '../components/investigation/settings';
 import { InvestigationNotice } from '../components/investigation/dossiers';
 import { CaseDocument, DocumentText } from '../components/investigation/surfaces';
 import type { InvestigationLanguage } from '../components/investigation/presentation';
@@ -17,7 +17,7 @@ import type { AudioDemoScenario, DemoDevice, DemoMix } from './investigationAudi
 
 const copy = {
   sr: {
-    audio: 'Zvuk', current: 'Trenutno izabran', names: { sr: 'Srpski', en: 'Engleski' }, on: 'Uključeno', off: 'Isključeno', settings: 'Podešavanja', close: 'Zatvori', room: 'Zvuk partije', personal: 'Lični zvuk',
+    audio: 'Zvuk', settings: 'Podešavanja', close: 'Zatvori', room: 'Zvuk partije', personal: 'Lični zvuk',
     main: 'Glavni audio uređaj', devices: 'Audio uređaji', ready: 'Spreman', consented: 'Ima saglasnost',
     noConsent: 'Bez saglasnosti', locked: 'Čeka otključavanje TV zvuka', pending: 'Predlog · čeka odgovor',
     allow: 'Daj saglasnost za javni zvuk', withdraw: 'Povuci saglasnost', accept: 'Prihvati', decline: 'Odbij', cancel: 'Otkaži predlog',
@@ -30,7 +30,7 @@ const copy = {
     demo: 'Demonstracioni prikaz', active: 'Aktivno', sound: 'Javni zvuk u tihom režimu (iPhone)',
   },
   en: {
-    audio: 'Sound', current: 'Currently selected', names: { sr: 'Serbian', en: 'English' }, on: 'On', off: 'Off', settings: 'Settings', close: 'Close', room: 'Game audio', personal: 'Personal audio',
+    audio: 'Sound', settings: 'Settings', close: 'Close', room: 'Game audio', personal: 'Personal audio',
     main: 'Main audio device', devices: 'Audio devices', ready: 'Ready', consented: 'Consented',
     noConsent: 'No consent', locked: 'Waiting for TV audio unlock', pending: 'Proposal · awaiting response',
     allow: 'Consent to public audio', withdraw: 'Withdraw consent', accept: 'Accept', decline: 'Decline', cancel: 'Cancel proposal',
@@ -46,54 +46,6 @@ const copy = {
 const categoryKeys = ['music', 'ambience', 'effects', 'narrator'] as const;
 const deviceName = { iphone: 'iPhone · Mila', other: 'iPhone · Aleksandar', tv: 'Cinema Party TV' };
 const devices: DemoDevice[] = ['iphone', 'other', 'tv'];
-
-export function InvestigationLanguageChoices({ language, locale, change }: {
-  language: InvestigationLanguage; locale: InvestigationLanguage; change?: (language: InvestigationLanguage) => void;
-}) {
-  const t = copy[locale];
-  return (
-    <View style={styles.language}>
-      <Text aria-live="polite" style={styles.currentLanguage}>{t.current}: {t.names[language]}</Text>
-      {change && <View style={styles.row}>
-        {(['sr', 'en'] as const).map(option => (
-          <InvestigationButton key={option} label={t.names[option]} icon={option === language ? '✓' : undefined}
-            variant={option === language ? 'primary' : 'paper'} selected={option === language} onPress={() => change(option)} />
-        ))}
-      </View>}
-    </View>
-  );
-}
-
-function PanelSwitch({ label, value, onChange, language }: {
-  label: string; value: boolean; onChange: (value: boolean) => void; language: InvestigationLanguage;
-}) {
-  return <InvestigationSwitch label={label} value={value} onChange={onChange} statusLabel={value ? copy[language].on : copy[language].off} />;
-}
-
-function Volume({ label, value, change }: { label: string; value: number; change: (value: number) => void }) {
-  const [focused, setFocused] = useState(false);
-  return (
-    <View>
-      <View style={styles.volumeLabel}>
-        <Text style={styles.volumeName}>{label}</Text>
-        <Text style={styles.percentage}>{value}%</Text>
-      </View>
-      <View style={[styles.volumeControl, focused && styles.volumeFocus]}
-        onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
-        {/* The platform slider keeps its input and accessibility behavior while the track stays themed. */}
-        <View aria-hidden pointerEvents="none" style={styles.trackFrame}>
-          <View style={styles.track}>
-            <View style={[styles.fill, { width: `${value}%` }]} />
-            <View style={[styles.thumb, { left: `${value}%` }]} />
-          </View>
-        </View>
-        <Slider accessibilityLabel={label} value={value} minimumValue={0} maximumValue={100}
-          step={1} minimumTrackTintColor={investigation.color.accent} maximumTrackTintColor={investigation.color.muted}
-          thumbTintColor={investigation.color.accent} style={styles.slider} onValueChange={change} />
-      </View>
-    </View>
-  );
-}
 
 type PersonalProps = {
   language: InvestigationLanguage;
@@ -216,23 +168,11 @@ export function InvestigationGeneralPreview({ language, preferences, setPreferen
   );
 }
 
-const { color, size, space, text } = investigation;
+const { color, text } = investigation;
 const styles = StyleSheet.create({
-  language: { gap: space.sm },
-  currentLanguage: { color: color.ink, fontSize: text.body, fontWeight: '700' },
   deviceTitle: { color: color.ink, fontSize: text.subtitle, fontWeight: '800' },
   divider: { borderBottomWidth: investigation.border.line, borderColor: color.muted },
-  volumeLabel: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space.sm },
-  volumeName: { flexShrink: 1, fontSize: text.body, color: color.ink },
-  percentage: { fontSize: text.body, fontWeight: '800', color: color.accent, fontVariant: ['tabular-nums'] },
-  volumeControl: { height: size.touch, borderWidth: investigation.border.line, borderColor: 'transparent' },
-  volumeFocus: { borderColor: color.focus },
-  trackFrame: { ...StyleSheet.absoluteFill, justifyContent: 'center', paddingHorizontal: space.md },
-  track: { height: 5, backgroundColor: color.muted, borderRadius: 3 },
-  fill: { height: '100%', backgroundColor: color.accent, borderRadius: 3 },
-  thumb: { position: 'absolute', top: -6, marginLeft: -8, width: 16, height: 16, borderRadius: 8, backgroundColor: color.accent },
 
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: investigation.space.sm },
-  slider: { height: size.touch, width: '100%', margin: 0, opacity: 0.01 },
   category: { gap: investigation.space.xs, paddingBottom: investigation.space.sm, borderBottomWidth: 1, borderColor: investigation.color.muted },
 });

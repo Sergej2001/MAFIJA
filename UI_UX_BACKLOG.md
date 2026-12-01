@@ -2,7 +2,13 @@
 
 Kompletan redizajn u v0.5.0-alpha obuhvata mobilnu aplikaciju i Cinema Party TV. Funkcionalni TV prikaz v0.4.1 koristi postojeći mobilni identitet. Ilustracije, animacije, filmske scene i tranzicije za oba klijenta planirane su za v0.6.0-alpha.
 
-Etapa A je završena. Korisnik je vizuelno odobrio svih osam TV ekrana u Criminal Investigation dizajnu i završne dorade. Fizička provera dizajna v0.5 na Philips-u ostaje otvorena. Etapa B je završena uz vizuelno odobrenje mobilnog Criminal Investigation Design Systema i demonstracionih panela. Etapa C čeka odobrenje koncepta početnog ekrana. [Design System i razvojni pregled](docs/V0_5_MOBILE_INVESTIGATION.md). [Specifikacija, rezultati i lokalni pregled](docs/V0_5_CINEMA_INVESTIGATION.md).
+Etapa A je završena. Korisnik je vizuelno odobrio svih osam TV ekrana u Criminal Investigation dizajnu i završne dorade. Fizička provera dizajna v0.5 na Philips-u ostaje otvorena. Etapa B je završena uz vizuelno odobrenje mobilnog Criminal Investigation Design Systema i demonstracionih panela. Etapa C je završena nakon fizičke potvrde 8/8 stavki. Etapa D čeka odobrenje vizuelnog koncepta. [Početni ekran i provere](docs/V0_5_MOBILE_HOME.md). [Design System i razvojni pregled](docs/V0_5_MOBILE_INVESTIGATION.md). [Specifikacija, rezultati i lokalni pregled](docs/V0_5_CINEMA_INVESTIGATION.md).
+
+Pre javnog izdanja, etapa I obuhvata kompletan **Kako se igra / How to Play**,
+pravila CLASSIC, EXTENDED i CUSTOM režima, pregled svih 19 uloga sa
+sposobnostima i uslovima pobede i funkcionalne kartice **Dosijei uloga**
+i **Pravila igre** na početnom ekranu. Sav sadržaj i kartice moraju biti
+dostupni na srpskom i engleskom.
 
 Primedbe sa pojedinačnog praktičnog testiranja v0.2.0-alpha na iPhone-u.
 

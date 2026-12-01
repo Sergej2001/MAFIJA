@@ -47,7 +47,7 @@ demonstracione podatke. Fizička čitljivost, VoiceOver/TalkBack i
 Android Back na uređaju ostaju za manuelnu proveru.
 
 Kompleksne ilustracije, animacije i konačni logo ostaju u v0.6.
-Etapa B je zaključena. Etapa C čeka odobrenje koncepta početnog ekrana.
+Etapa B je zaključena. Odobreni koncept početnog ekrana obrađuje [etapa C](V0_5_MOBILE_HOME.md).
 
 ## Rezultati provera
 

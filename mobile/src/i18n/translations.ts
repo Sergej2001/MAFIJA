@@ -4,9 +4,13 @@ export const translations = {
   sr: {
     home: {
       title: 'MAFIJA',
-      subtitle: 'Veruj samo sebi.',
-      createGame: 'Kreiraj igru',
-      joinGame: 'Pridruži se igri',
+      subtitle: 'Niko nije iznad sumnje',
+      local: 'Lokalna partija',
+      localDescription: 'Otvori slučaj ili se pridruži ekipi na istoj lokalnoj mreži.',
+      cinemaDescription: 'Za zajednički prikaz na televizoru pokreni lokalnu partiju. Domaćin aktivira Cinema Party TV u lobiju.',
+      version: 'Verzija',
+      createGame: 'Kreiraj sobu',
+      joinGame: 'Pridruži se sobi',
       howToPlay: 'Kako se igra?',
       settings: 'Podešavanja',
     },
@@ -118,9 +122,13 @@ export const translations = {
   en: {
     home: {
       title: 'MAFIA',
-      subtitle: 'Trust no one.',
-      createGame: 'Create game',
-      joinGame: 'Join game',
+      subtitle: 'No one is above suspicion',
+      local: 'Local game',
+      localDescription: 'Open a case or join your group on the same local network.',
+      cinemaDescription: 'For a shared TV display, start a local game. The host enables Cinema Party TV in the lobby.',
+      version: 'Version',
+      createGame: 'Create room',
+      joinGame: 'Join room',
       howToPlay: 'How to play?',
       settings: 'Settings',
     },

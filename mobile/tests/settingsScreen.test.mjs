@@ -38,37 +38,61 @@ function nodes(node) {
   return [node, ...node.children.flatMap(nodes)];
 }
 
-test('home exposes a single Settings entry and navigates to the shared screen', async () => {
+const investigationUI = {
+  InvestigationButton: 'InvestigationButton', InvestigationIcon: 'InvestigationIcon',
+  InvestigationScreen: 'InvestigationScreen', InvestigationNotice: 'InvestigationNotice',
+  InvestigationHeader: 'InvestigationHeader', InvestigationLanguageChoices: 'InvestigationLanguageChoices',
+  CaseDocument: 'CaseDocument', CaseFolder: 'CaseFolder', DocumentText: 'DocumentText',
+  investigation: { color: {}, space: {}, text: {}, border: {} }, displayFont: 'monospace',
+};
+
+test('home keeps real navigation, reports the configured version and gates room actions during restore', async () => {
   const navigated = [];
+  let restoring = false;
   const { default: Home } = await load('../src/app/index.tsx', {
-    ...ui, useRouter: () => ({ push: route => navigated.push(route) }),
-    useLanguage: () => ({ t: translations.sr }), useRoom: () => ({}),
+    ...ui, ...investigationUI, Constants: { expoConfig: { version: '3.2.1' } },
+    useRouter: () => ({ push: route => navigated.push(route) }),
+    useLanguage: () => ({ t: translations.sr }), useRoom: () => ({ restoring }),
   });
-  const pressables = nodes(Home()).filter(node => node.type === 'Pressable');
-  assert.equal(pressables.length, 1);
-  assert.equal(pressables[0].props.accessibilityLabel, 'Podešavanja');
-  pressables[0].props.onPress();
-  assert.deepEqual(navigated, ['/settings']);
+  const home = nodes(Home());
+  const buttons = home.filter(node => node.type === 'InvestigationButton');
+  assert.deepEqual(buttons.map(node => node.props.label), ['Podešavanja', 'Kreiraj sobu', 'Pridruži se sobi']);
+  buttons.forEach(node => node.props.onPress());
+  assert.deepEqual(navigated, ['/settings', '/create-room', '/join-room']);
+  assert.ok(home.some(node => node.children.includes('3.2.1')));
+  restoring = true;
+  assert.equal(nodes(Home()).find(n => n.props?.label === 'Kreiraj sobu').props.disabled, true);
 });
 
-test('the Settings language controls use the current language provider and localize both sections', async () => {
+test('the settings screen shares the language picker and keeps only personal controls', async () => {
   let language = 'sr';
   const { default: Settings } = await load('../src/app/settings.tsx', {
-    ...ui, AppScreen: 'AppScreen', AudioPreferenceControls: 'AudioPreferenceControls',
+    ...ui, ...investigationUI, AudioPreferenceControls: 'AudioPreferenceControls',
     AUDIO_PILOT_ENABLED: false, useRouter: () => ({}),
     useLanguage: () => ({ language, t: translations[language], setLanguage: value => { language = value; } }),
   });
   const initial = nodes(Settings());
-  assert.deepEqual(initial.filter(n => n.props?.accessibilityRole === 'header').map(n => n.children[0]),
-    ['Opšte', 'Zvuk i vibracije']);
-  const choices = initial.filter(n => n.props?.accessibilityRole === 'radio');
-  assert.equal(choices[0].props.accessibilityState.checked, true);
-  choices[1].props.onPress();
+  const choice = initial.find(node => node.type === 'InvestigationLanguageChoices');
+  assert.equal(choice.props.language, 'sr');
+  choice.props.change('en');
   const english = nodes(Settings());
-  assert.equal(english[0].props.title, 'Settings');
-  assert.deepEqual(english.filter(n => n.props?.accessibilityRole === 'header').map(n => n.children[0]),
-    ['General', 'Sound and vibration']);
-  assert.equal(english.some(n => n.props?.title === translations.en.settings.audioPilot), false);
+  assert.equal(english.find(n => n.type === 'InvestigationHeader').props.title, 'Settings');
+  assert.equal(english.find(n => n.type === 'InvestigationLanguageChoices').props.locale, 'en');
+  assert.equal(english.find(n => n.type === 'AudioPreferenceControls').props.appearance, 'investigation');
+  assert.equal(english.some(n => n.props?.label === translations.en.settings.audioPilot), false);
+});
+
+test('stored language is validated and the last selection wins across overlapping writes', async () => {
+  const { languagePreference } = await import('../src/i18n/languagePreference.ts');
+  let saved = 'invalid';
+  const storage = { getItem: async () => saved, setItem: async (_, language) => { saved = language; } };
+  const preference = languagePreference(storage);
+  assert.equal(await preference.read(), null);
+  await Promise.all([preference.save('en'), preference.save('sr'), preference.save('en')]);
+  assert.equal(await languagePreference(storage).read(), 'en');
+  const failing = languagePreference({ getItem: async () => { throw Error(); }, setItem: async () => { throw Error(); } });
+  assert.equal(await failing.read(), null);
+  await failing.save('en');
 });
 
 test('shared audio controls persist independent category values and vibration across reopening', async () => {

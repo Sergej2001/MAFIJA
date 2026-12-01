@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { InvestigationLanguageChoices } from '../components/investigation/settings';
 import { defaults } from '../audio/preferences';
-import { InvestigationAudioPreview, InvestigationGeneralPreview, InvestigationLanguageChoices } from './InvestigationSettingsPreview';
+import { InvestigationAudioPreview, InvestigationGeneralPreview } from './InvestigationSettingsPreview';
 import type { AudioDemoScenario } from './investigationAudioDemo';
 
 import {

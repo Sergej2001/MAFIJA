@@ -25,6 +25,10 @@ public class Room {
     private final Clock clock;
     private final RoomAudio audio = new RoomAudio(this);
 
+    private final RoomCinema cinema = new RoomCinema(this);
+
+    public RoomCinema cinema() { return cinema; }
+
     public RoomAudio audio() { return audio; }
 
     Instant audioTime() { return clock.instant(); }
@@ -118,6 +122,7 @@ public class Room {
         if (!gameState.requestDeparture(player.getId())) return false;
         audio.remove(player.getId());
         if (player.isHost()) {
+            cinema.hostChanged();
             player.setHost(false);
             var remaining = players.stream()
                     .filter(candidate -> gameState.departureStatus(candidate.getId()) == null)
@@ -308,7 +313,7 @@ public class Room {
                 .anyMatch(Player::isHost);
 
         if (!hostExists) {
-
+            cinema.hostChanged();
             players.getFirst().setHost(true);
         }
     }

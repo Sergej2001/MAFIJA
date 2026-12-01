@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>MAFIJA – TV Audio Pilot</title>
+  <link rel="stylesheet" href="./screen.css">
+  <script type="module" src="./audio-pilot.js"></script>
+</head>
+<body>
+  <main>
+    <h1>MAFIJA <span>TV Audio Pilot</span></h1>
+    <p id="audio-state" role="status">Audio je zaključan</p>
+    <section class="card" aria-label="Izolovani audio test">
+      <button id="unlock" type="button" disabled>Otključaj browser audio</button>
+      <button id="expire" type="button" disabled>Pusti lokalnu dozvolu da istekne</button>
+      <button id="stop-audio" type="button" disabled>Zaustavi audio</button>
+      <fieldset id="audio-controls" disabled>
+        <legend>Simulirani javni događaji</legend>
+        <label>Jezik naratora <select id="narrator-language"><option value="sr">Srpski</option><option value="en">English</option></select></label>
+        <button type="button" data-audio-phase="WAITING">Lobi</button>
+        <button type="button" data-audio-phase="ROLE_REVEAL">Početak</button>
+        <button type="button" data-audio-phase="NIGHT">Noć</button>
+        <button type="button" data-audio-phase="DAY_RESULTS">Jutro</button>
+        <button type="button" data-audio-phase="DISCUSSION">Diskusija</button>
+        <button type="button" data-audio-phase="VOTING">Glasanje</button>
+        <button type="button" data-audio-phase="VOTE_RESULTS">Rezultat</button>
+        <button type="button" data-audio-phase="GAME_OVER">Završnica</button>
+        <p><label>Master <input type="range" id="volume-master" min="0" max="100" value="100"></label></p>
+        <p><label>Muzika <input type="range" data-category="MUSIC" min="0" max="100" value="40"></label></p>
+        <p><label>Ambijent <input type="range" data-category="AMBIENCE" min="0" max="100" value="35"></label></p>
+        <p><label>Javni efekti <input type="range" data-category="SOUND_EFFECTS" min="0" max="100" value="70"></label></p>
+        <p><label>Narator <input type="range" data-category="NARRATOR" min="0" max="100" value="100"></label></p>
+      </fieldset>
+    </section>
+    <pre id="audio-diagnostics" aria-label="Dijagnostika"></pre>
+  </main>
+</body>
+</html>

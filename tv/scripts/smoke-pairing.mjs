@@ -1,0 +1,453 @@
+// Run against an isolated Cinema-profile JAR and a disposable Chrome DevTools profile.
+import assert from 'node:assert/strict';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+
+const origin = process.env.CINEMA_ORIGIN ?? 'http://127.0.0.1:18486';
+const debuggerUrl = process.env.CINEMA_CHROME_DEBUG ?? 'http://127.0.0.1:18491';
+const screenshotDir = process.env.CINEMA_SCREENSHOTS;
+if (screenshotDir) await mkdir(screenshotDir, { recursive: true });
+const target = await fetch(debuggerUrl + '/json/new?about:blank', { method: 'PUT' }).then(response => response.json());
+const socket = new WebSocket(target.webSocketDebuggerUrl);
+await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+const pending = new Map();
+const networkPaths = new Set();
+let next = 0;
+function send(method, params = {}) {
+  const id = ++next;
+  return new Promise((resolve, reject) => {
+    pending.set(id, { resolve, reject });
+    socket.send(JSON.stringify({ id, method, params }));
+  });
+}
+socket.onmessage = ({ data }) => {
+  const message = JSON.parse(data);
+  if (message.method === 'Network.requestWillBeSent') {
+    networkPaths.add(new URL(message.params.request.url).pathname);
+  }
+  const call = pending.get(message.id);
+  if (!call) return;
+  pending.delete(message.id);
+  if (message.error) call.reject(Error(message.error.message));
+  else call.resolve(message.result);
+};
+
+async function evaluate(expression, { gesture = false, promise = false } = {}) {
+  const response = await send('Runtime.evaluate', {
+    expression, returnByValue: true, userGesture: gesture, awaitPromise: promise,
+  });
+  assert.ok(!response.exceptionDetails, 'Browser evaluation failed');
+  return response.result.value;
+}
+
+async function waitState(expected) {
+  const deadline = Date.now() + 12000;
+  let state;
+  while (Date.now() < deadline) {
+    state = await evaluate("document.querySelector('#connection')?.dataset.state");
+    if (state === expected) return;
+    await delay(100);
+  }
+  assert.equal(state, expected, 'Unexpected browser state');
+}
+
+async function api(path, { body, token, cookie, requestOrigin = origin, expected = 200 } = {}) {
+  const headers = { Origin: requestOrigin };
+  if (token) headers['X-Session-Token'] = token;
+  if (cookie) headers.Cookie = cookie;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const response = await fetch(origin + '/api' + path, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  assert.equal(response.status, expected, path);
+  if (path.includes('/cinema')) assert.equal(response.headers.get('cache-control'), 'no-store');
+  return response;
+}
+
+async function createRoom(nickname, settings = {}) {
+  const response = await api('/rooms', {
+    body: { nickname, maxPlayers: 4, discussionTime: 60, gameMode: 'CLASSIC', ...settings }, expected: 201,
+  });
+  return response.json();
+}
+
+function cookieHeader(attributes) {
+  assert.ok(attributes, 'Missing Set-Cookie');
+  assert.match(attributes, /(?:^|;\s*)HttpOnly(?:;|$)/i);
+  assert.match(attributes, /(?:^|;\s*)SameSite=Strict(?:;|$)/i);
+  assert.match(attributes, /(?:^|;\s*)Path=\/api\/cinema(?:;|$)/i);
+  assert.equal(/(?:^|;\s*)Secure(?:;|$)/i.test(attributes), origin.startsWith('https:'));
+  return attributes.split(';')[0];
+}
+
+async function waitPhase(phase, limit = 2000) {
+  const deadline = Date.now() + limit;
+  let current;
+  while (Date.now() < deadline) {
+    current = await evaluate("!document.querySelector('#board').hidden && document.querySelector('#board').dataset.phase");
+    if (current === phase) {
+      assert.equal(await evaluate('globalThis.snapshotFetchPeak'), 1, 'Snapshot fetches overlap in this document');
+      return;
+    }
+    await delay(80);
+  }
+  assert.equal(current, phase, 'Unexpected rendered phase');
+}
+
+async function connectRoom(host) {
+  const room = '/rooms/' + host.room.code;
+  const act = async (action, attemptId) => (await api(room + '/cinema', {
+    token: host.sessionToken, body: { action, attemptId },
+  })).json();
+  secrets.push(host.sessionToken);
+  await act('ENABLE');
+  const { code } = await act('ISSUE');
+  secrets.push(code);
+  await evaluate(`document.querySelector('#room-code').value = ${JSON.stringify(host.room.code)};
+    document.querySelector('#pair-code').value = ${JSON.stringify(code)};
+    document.querySelector('#pairing').requestSubmit();`);
+  await waitState('waiting');
+  const status = await (await api(room + '/cinema', { token: host.sessionToken })).json();
+  await act('APPROVE', status.attemptId);
+  await waitPhase('WAITING', 5000);
+  const { cookies } = await send('Network.getCookies', { urls: [origin + '/api/cinema/snapshot'] });
+  const cookie = cookies.find(item => item.name === 'mafija_tv');
+  assert.ok(cookie);
+  secrets.push(cookie.value);
+  return { room, act, cookie: 'mafija_tv=' + cookie.value };
+}
+
+function setViewport(width, height) {
+  return send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+}
+
+async function capture(filename) {
+  if (!screenshotDir) return;
+  const { data } = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+  await writeFile(join(screenshotDir, filename + '.png'), Buffer.from(data, 'base64'));
+}
+
+async function verifyViewport(count, captureScreenshots = true) {
+  for (const [width, height] of [[1920,1080], [3840,2160]]) {
+    await setViewport(width, height);
+    assert.equal(await evaluate("document.querySelectorAll('#roster li').length"), count);
+    assert.ok(await evaluate('document.documentElement.scrollWidth === innerWidth && document.documentElement.scrollHeight === innerHeight'));
+    assert.ok(await evaluate("parseFloat(getComputedStyle(document.querySelector('#phase')).fontSize) >= innerHeight * .06"));
+    if (captureScreenshots) await capture(`lobby-${count}-${height}p`);
+  }
+  await setViewport(1920, 1080);
+}
+
+async function verifyFullscreen(language = 'en') {
+  const button = "document.querySelector('#fullscreen')";
+  const [enter, exit] = language === 'en' ? ['Full screen', 'Exit full screen'] : ['Ceo ekran', 'Izađi iz celog ekrana'];
+  async function waitFullscreen(active, label) {
+    const deadline = Date.now() + 2200;
+    while (Date.now() < deadline) {
+      if (await evaluate(`Boolean(document.fullscreenElement) === ${active} &&
+          ${button}.getAttribute('aria-pressed') === '${active}' &&
+          ${button}.textContent === ${JSON.stringify(label)}`)) return;
+      await delay(50);
+    }
+    const actual = await evaluate(`({ active: Boolean(document.fullscreenElement),
+      pressed: ${button}.getAttribute('aria-pressed'), label: ${button}.textContent,
+      error: !document.querySelector('#fullscreen-error').hidden })`);
+    assert.deepEqual(actual, { active, pressed: String(active), label, error: false });
+  }
+  assert.equal(await evaluate(`${button}.textContent`), enter);
+  await evaluate(`${button}.click()`, { gesture: true });
+  await waitFullscreen(true, exit);
+  if (language === 'en') await capture('fullscreen-lobby-en');
+  await evaluate(`${button}.click()`, { gesture: true });
+  await waitFullscreen(false, enter);
+  await setViewport(1920, 1080);
+}
+
+async function verifyPublishedLabels(snapshot) {
+  async function render(state, language, revision) {
+    return evaluate(`(async () => {
+      const board = await import('/tv/board.js');
+      board.showBoard(${JSON.stringify({ ...snapshot, state, publicRevision: revision })}, '${language}', performance.now());
+      return [document.querySelector('#phase').textContent, document.querySelector('#detail').textContent];
+    })()`, { promise: true });
+  }
+  const { state } = snapshot;
+  const winners = [
+    ['MAFIA', 'Mafia wins', 'Mafija je pobedila'],
+    ['TOWN', 'Town wins', 'Grad je pobedio'],
+    ['JESTER', 'Jester wins', 'Luda je pobedila'],
+    ['SERIAL_KILLER', 'Serial Killer wins', 'Serijski ubica je pobedio'],
+    ['EXECUTIONER', 'Executioner wins', 'Dželat je pobedio'],
+    ['DRAW', 'The game ends in a draw', 'Nerešen kraj partije'],
+  ];
+  const outcomes = [
+    ['TIE', 'Tied vote', 'Nerešeno glasanje'],
+    ['SKIPPED', 'No elimination', 'Bez eliminacije'],
+    ['NO_VOTES', 'No valid votes', 'Nema važećih glasova'],
+  ];
+  let revision = snapshot.publicRevision + 100;
+  await evaluate("window.dispatchEvent(new PageTransitionEvent('pagehide'))");
+  try {
+    await render({
+      ...state,
+      roster: state.roster.map((player, index) => ({ ...player, nickname: 'W'.repeat(18) + index })),
+    }, 'en', revision++);
+    await verifyViewport(20, false);
+    for (const [language, column] of [['en', 1], ['sr', 2]]) {
+      for (const row of winners) {
+        const [winner] = row;
+        const result = await render({ ...state, phase: 'GAME_OVER', winner }, language, revision++);
+        assert.equal(result[0], row[column]);
+        if (language === 'sr') await capture('winner-' + winner.toLowerCase());
+      }
+      for (const row of outcomes) {
+        const [outcome] = row;
+        const result = await render({ ...state, phase: 'VOTE_RESULTS', ballot: { outcome, eliminated: null } }, language, revision++);
+        assert.equal(result[1], row[column]);
+        if (language === 'sr') await capture('vote-' + outcome.toLowerCase());
+      }
+      const result = await render({
+        ...state, phase: 'DAY_RESULTS',
+        morning: { eliminated: [{ nickname: 'Alex' }], revived: ['Sam'] },
+      }, language, revision++);
+      assert.match(result[1], language === 'en' ? /Eliminated: AlexRevived: Sam/ : /Eliminisani: AlexOživljeni: Sam/);
+      if (language === 'sr') await capture('morning-elimination-and-revival');
+    }
+  } finally {
+    await evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow'))");
+  }
+}
+
+async function verifyProjection() {
+  const specialists = ['SILENCER','CLEANER','FRAMER','INFORMANT','HYPNOTIST','DOCTOR','DETECTIVE','JOURNALIST',
+    'JAILOR','SHERIFF','SERIAL_KILLER','EXECUTIONER','PRIEST','MIMIC','BODYGUARD','MAYOR','JESTER'];
+  const host = await createRoom('Cinema Projection', {
+    gameMode: 'CUSTOM',
+    customRules: {
+      mafiaCount: 1, roleStatuses: Object.fromEntries(specialists.map(role => [role, 'OFF'])),
+      nightSeconds: 15, votingSeconds: 15, revealRoleOnElimination: false,
+      allowDiscussionSkip: true, allowEliminationSkip: true,
+    },
+  });
+  const players = [host];
+  for (let index = 1; index < 4; index++) {
+    players.push(await (await api('/rooms/' + host.room.code + '/join', { body: { nickname: 'Test Player ' + index } })).json());
+  }
+  const { room, act, cookie } = await connectRoom(host);
+  const snapshot = async () => (await api('/cinema/snapshot', { body: {}, cookie })).json();
+  const lobby = await snapshot();
+  const keys = value => Object.keys(value).sort();
+  assert.deepEqual(keys(lobby), ['audioSequence','cinemaGeneration','publicRevision','schemaVersion','serverNow','state']);
+  assert.deepEqual(keys(lobby.state), ['ballot','capacity','deadline','gameId','mode','morning','phase','roomCode','roster','round','winner']);
+  assert.deepEqual(keys(lobby.state.roster[0]), ['alive','departed','host','nickname']);
+  await verifyViewport(4);
+  await verifyFullscreen();
+  assert.equal(await evaluate("document.querySelector('#join-qr').dataset.join"), 'mobile://join-room?roomCode=' + host.room.code);
+  assert.ok(await evaluate("document.querySelector('#join-qr').width > 100"));
+  await api('/cinema/snapshot', { body: {}, expected: 401 });
+
+  const game = (path, body, player = host) => api(room + '/game' + path, { token: player.sessionToken, body });
+  const start = await (await game('/start', {})).json();
+  const gameId = start.gameId;
+  await waitPhase('ROLE_REVEAL');
+  await capture('game-start');
+  assert.ok(await evaluate("/^[0-9]+ s$/.test(document.querySelector('#timer').textContent)"));
+  for (const player of players) {
+    if ((await (await game('/my-role', undefined, player)).json()).role === 'MAFIOSO') player.mafia = true;
+  }
+  await api('/cinema/snapshot', { body: {}, cookie, requestOrigin: 'http://127.0.0.1:1', expected: 403 });
+  const reveal = await snapshot();
+  await game('/ready', { gameId }, host);
+  const partial = await snapshot();
+  assert.equal(partial.publicRevision, reveal.publicRevision);
+  assert.equal(partial.audioSequence, reveal.audioSequence);
+  for (const player of players.slice(1)) await game('/ready', { gameId }, player);
+  await waitPhase('NIGHT');
+  assert.equal(await evaluate('getComputedStyle(document.body).backgroundColor'), 'rgb(18, 24, 46)');
+  await capture('night');
+  assert.ok(await evaluate("document.querySelector('#timer').hidden && document.querySelector('#join').hidden"));
+  await send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+  await waitState('disconnected');
+  await capture('disconnected');
+  await send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+  await waitPhase('NIGHT');
+  await waitPhase('DAY_RESULTS', 19000);
+  await capture('morning');
+  for (const player of players) await game('/day/confirm', { gameId, round: 1 }, player);
+  await waitPhase('DISCUSSION');
+  await capture('discussion');
+  for (const player of players.slice(0, 3)) await game('/day/discussion-skip', { gameId, round: 1, skip: true }, player);
+  await waitPhase('VOTING');
+  await capture('voting');
+  const vote = await snapshot();
+  const delta = (Date.parse(vote.state.deadline) - Date.parse(vote.serverNow)) / 1000;
+  const rendered = parseInt(await evaluate("document.querySelector('#timer').textContent"), 10);
+  assert.ok(Math.abs(rendered - Math.ceil(delta)) <= 1, 'Timer exceeds one-second deviation');
+  const mafia = players.find(player => player.mafia);
+  for (const player of players) {
+    await game('/day/vote', { gameId, round: 1, skip: player === mafia, targetId: player === mafia ? null : mafia.playerId }, player);
+  }
+  await waitPhase('VOTE_RESULTS');
+  await capture('vote-elimination');
+  assert.equal((await snapshot()).state.ballot.outcome, 'ELIMINATED');
+  await waitPhase('GAME_OVER', 13500);
+  await capture('game-over');
+  assert.equal((await snapshot()).state.winner, 'TOWN');
+  assert.equal(await evaluate("document.querySelector('#phase').textContent"), 'Town wins');
+  await game('/reset', { gameId });
+  await waitPhase('WAITING');
+  await capture('rematch-lobby');
+  assert.equal((await snapshot()).cinemaGeneration, lobby.cinemaGeneration);
+  assert.notEqual((await (await game('/start', {})).json()).gameId, gameId);
+  await waitPhase('ROLE_REVEAL');
+  await send('Page.reload');
+  await waitPhase('ROLE_REVEAL', 6000);
+  await act('DISCONNECT');
+  await waitState('revoked');
+  await api('/cinema/snapshot', { body: {}, cookie, expected: 401 });
+
+  const full = await createRoom('Cinema Full Lobby', { maxPlayers: 20, gameMode: 'EXTENDED' });
+  for (let index = 1; index < 20; index++) {
+    await api('/rooms/' + full.room.code + '/join', { body: { nickname: 'LongPlayerNickname' + index } });
+  }
+  const fullConnection = await connectRoom(full);
+  await verifyViewport(20);
+  await evaluate("document.querySelector('#language').click()");
+  assert.equal(await evaluate("document.querySelector('#phase').textContent"), 'Lobi');
+  await capture('lobby-sr');
+  await verifyFullscreen('sr');
+  await verifyPublishedLabels(await (await api('/cinema/snapshot', { body: {}, cookie: fullConnection.cookie })).json());
+  await fullConnection.act('DISABLE');
+  await waitState('revoked');
+  console.log('PASS Cinema Chrome complete real CUSTOM game, live deadlines, reconnect, rematch, revocation, 4/20-player 1080p/4K, fullscreen and both languages');
+}
+
+const secrets = [];
+try {
+  await send('Network.enable');
+  await send('Page.enable');
+  await send('Page.bringToFront');
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+    const originalFetch = globalThis.fetch;
+    let activeSnapshots = 0;
+    globalThis.snapshotFetchPeak = 0;
+    globalThis.fetch = async (...args) => {
+      if (String(args[0]) !== '/api/cinema/snapshot') return originalFetch(...args);
+      activeSnapshots++;
+      globalThis.snapshotFetchPeak = Math.max(globalThis.snapshotFetchPeak, activeSnapshots);
+      try { return await originalFetch(...args); } finally { activeSnapshots--; }
+    };
+  ` });
+  await setViewport(1920, 1080);
+  await send('Page.navigate', { url: origin + '/tv/' });
+  await waitState('ready');
+  await capture('pairing-sr');
+  await evaluate("document.querySelector('#language').click()");
+  assert.equal(await evaluate('document.documentElement.lang'), 'en');
+
+  const host = await createRoom('Cinema Host');
+  const other = await createRoom('Other Host');
+  secrets.push(host.sessionToken, other.sessionToken);
+  const roomCode = host.room.code;
+  const room = '/rooms/' + roomCode;
+  const hostPath = room + '/cinema';
+  const act = async (action, attemptId) => (await api(hostPath, { token: host.sessionToken, body: { action, attemptId } })).json();
+  const status = async () => (await api(hostPath, { token: host.sessionToken })).json();
+  const enter = async pairingCode => {
+    secrets.push(pairingCode);
+    await evaluate(`document.querySelector('#room-code').value = ${JSON.stringify(roomCode)};
+      document.querySelector('#pair-code').value = ${JSON.stringify(pairingCode)};
+      document.querySelector('#pairing').requestSubmit();`);
+  };
+  const getCookie = async () => {
+    const { cookies } = await send('Network.getCookies', { urls: [origin + '/api/cinema/session'] });
+    const cookie = cookies.find(item => item.name === 'mafija_tv');
+    assert.ok(cookie?.httpOnly && cookie.sameSite === 'Strict' && cookie.path === '/api/cinema');
+    secrets.push(cookie.value);
+    return 'mafija_tv=' + cookie.value;
+  };
+
+  await api(hostPath, { expected: 401 });
+  await api(hostPath, { body: { action: 'ENABLE' }, token: other.sessionToken, expected: 401 });
+  await act('ENABLE');
+  const first = await act('ISSUE');
+  const payload = { roomCode, pairingCode: first.code };
+  await api('/cinema/pair', { requestOrigin: 'http://127.0.0.1:1', body: payload, expected: 403 });
+  await api('/cinema/pair', { body: { ...payload, roomCode: other.room.code }, expected: 404 });
+  await enter(first.code === 'AAAAAAAA' ? 'BBBBBBBB' : 'AAAAAAAA');
+  await waitState('invalid');
+  await enter(first.code);
+  await waitState('waiting');
+  await capture('pairing-awaiting-approval');
+  await getCookie();
+  await api('/cinema/pair', { body: payload, expected: 404 });
+  await act('DECLINE', (await status()).attemptId);
+  await waitState('declined');
+
+  await enter((await act('ISSUE')).code);
+  await waitState('waiting');
+  const previousCookie = await getCookie();
+  await act('APPROVE', (await status()).attemptId);
+  await waitState('connected');
+  await send('Page.reload');
+  await waitState('connected');
+  assert.equal(await evaluate('document.documentElement.lang'), 'en');
+  const tv = await api('/cinema/session', { body: {}, cookie: previousCookie });
+  assert.deepEqual(await tv.json(), { state: 'CONNECTED', roomCode });
+  await api('/cinema/session', { body: {}, cookie: previousCookie, requestOrigin: 'http://127.0.0.1:1', expected: 403 });
+  await api('/cinema/session', { body: {}, cookie: previousCookie.replace(roomCode, other.room.code), expected: 401 });
+  await api(hostPath, { cookie: previousCookie, expected: 401 });
+  await api(hostPath, { body: { action: 'DISABLE' }, cookie: previousCookie, expected: 401 });
+  await api(room + '/game/session', { cookie: previousCookie, expected: 401 });
+  await api(room + '/game/my-role', { cookie: previousCookie, expected: 401 });
+  await api(room + '/game/start', { body: {}, cookie: previousCookie, expected: 401 });
+  assert.equal((await (await api(room)).json()).players.length, 1);
+
+  const replacement = await act('REPLACE');
+  await waitState('revoked');
+  await enter(replacement.code);
+  await waitState('waiting');
+  await act('APPROVE', (await status()).attemptId);
+  await waitState('connected');
+  const revoked = await api('/cinema/session', { body: {}, cookie: previousCookie, expected: 401 });
+  assert.equal(revoked.headers.get('set-cookie'), null, 'A stale tab must not overwrite a replacement cookie');
+  await act('DISCONNECT');
+  await waitState('revoked');
+  await enter((await act('ISSUE')).code);
+  await waitState('waiting');
+  await act('DISABLE');
+  await waitState('revoked');
+
+  const challenge = await act('ENABLE').then(() => act('ISSUE'));
+  secrets.push(challenge.code);
+  const concurrent = await Promise.all([1, 2].map(() => fetch(origin + '/api/cinema/pair', {
+    method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ roomCode, pairingCode: challenge.code }),
+  })));
+  assert.deepEqual(concurrent.map(response => response.status).sort(), [202, 404]);
+  const cookie = cookieHeader(concurrent.find(response => response.status === 202).headers.get('set-cookie'));
+  secrets.push(cookie.split('=')[1]);
+  await act('APPROVE', (await status()).attemptId);
+  await api(room + '/leave', { token: host.sessionToken, body: {}, expected: 204 });
+  await api('/cinema/session', { body: {}, cookie, expected: 401 });
+
+  await verifyProjection();
+  const allowed = new Set(['/tv/', '/tv/board.js', '/tv/projection.js', '/tv/qrcode.mjs', '/api/cinema/snapshot', '/tv/screen.css', '/tv/screen.js', '/favicon.ico', '/api/cinema/pair', '/api/cinema/session']);
+  assert.ok([...networkPaths].every(path => allowed.has(path)), 'Unexpected TV browser request');
+  console.log('PASS Cinema Chrome pairing, decline, approval, refresh, replacement, disconnect, disable and isolated API');
+} catch (error) {
+  // Undisplayed response credentials stay out of failure diagnostics.
+  throw Error(error.message, { cause: undefined });
+} finally {
+  socket.close();
+  await fetch(debuggerUrl + '/json/close/' + target.id).catch(() => {});
+  if (process.env.CINEMA_SERVER_LOG) {
+    const { readFile } = await import('node:fs/promises');
+    const log = await readFile(process.env.CINEMA_SERVER_LOG, 'utf8');
+    assert.ok(secrets.every(secret => !log.includes(secret)), 'Server log includes a pairing credential');
+    console.log('PASS no tested credentials in server log');
+  }
+}

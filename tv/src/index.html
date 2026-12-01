@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>MAFIJA – Cinema Party TV</title>
+  <link rel="stylesheet" href="./screen.css">
+  <script type="module" src="./screen.js"></script>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <h1>MAFIJA <span>Cinema Party TV</span></h1>
+      <div class="controls">
+        <button type="button" id="language" aria-label="Switch language to English">English</button>
+        <button type="button" id="fullscreen" aria-pressed="false" hidden>Ceo ekran</button>
+      </div>
+    </header>
+    <p role="status" id="connection" data-state="checking">Provera veze…</p>
+    <p role="status" id="fullscreen-error" hidden></p>
+    <form class="card" id="pairing" hidden>
+      <label><span id="room-label">Kod sobe</span>
+        <input id="room-code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off">
+      </label>
+      <label><span id="pairing-label">TV kod</span>
+        <input id="pair-code" type="text" pattern="[A-Za-z2-9]{8}" maxlength="8" required autocomplete="off" spellcheck="false">
+      </label>
+      <button type="submit" id="submit">Poveži TV</button>
+    </form>
+    <section id="board" hidden aria-labelledby="phase">
+      <div class="card phase-card">
+        <p id="summary"></p>
+        <h2 id="phase"></h2>
+        <p id="timer" hidden></p>
+        <div id="detail"></div>
+      </div>
+      <div class="card roster-card">
+        <div class="roster-header">
+          <h3 id="roster-title">Igrači</h3>
+          <p id="count"></p>
+        </div>
+        <ul id="roster"></ul>
+      </div>
+      <div id="join" class="card" hidden>
+        <canvas id="join-qr" role="img"></canvas>
+        <div><a id="join-link"></a><p id="join-instructions"></p></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

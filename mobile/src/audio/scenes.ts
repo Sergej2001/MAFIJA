@@ -88,7 +88,9 @@ export function createSceneTimeline() {
 
 const channels = ['MUSIC', 'AMBIENCE', 'SOUND_EFFECTS'] as const;
 
-export function createScenePlayback(manager: AudioManager, allowed: () => boolean, serverNow: () => number) {
+export function createScenePlayback(
+  manager: AudioManager, allowed: () => boolean, serverNow: () => number, hasTrack: (key: string) => boolean = () => true,
+) {
   const timeline = createSceneTimeline();
   const requested = new Map<string, { key: string; revision: number }>();
 
@@ -99,7 +101,7 @@ export function createScenePlayback(manager: AudioManager, allowed: () => boolea
     for (const channel of channels) {
       const track = tracks[channel];
       const previous = requested.get(channel);
-      if (!track) {
+      if (!track || !hasTrack(track.key)) {
         if (previous) manager.stop(channel, channel === 'SOUND_EFFECTS' ? 0 : 1500);
         requested.delete(channel);
         continue;

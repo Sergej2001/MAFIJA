@@ -1,0 +1,14 @@
+{
+  "name": "mafija-tv",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
+  },
+  "dependencies": {
+    "qrcode-generator": "^2.0.4"
+  }
+}

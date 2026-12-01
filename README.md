@@ -318,9 +318,9 @@ ponovljivi koraci su u [planu manuelnih provera](MANUAL_TEST_PLAN.md).
 | Verzija | Obim |
 | --- | --- |
 | v0.4.0-alpha | Audio, muzika, atmosfera, zvučni efekti i narator. [Tehnička specifikacija](V0_4_SPECIFICATION.md) |
-| v0.4.1-alpha | Eksperimentalni Cinema Party |
-| v0.5.0-alpha | Kompletan UI/UX redizajn, tutorijal i QR kodovi. [UI/UX backlog](UI_UX_BACKLOG.md) |
-| v0.6.0-alpha | Ilustracije, animacije i vizuelni efekti |
+| v0.4.1-alpha | Funkcionalni Cinema Party TV za LAN sa postojećim identitetom aplikacije i planiranim Cinema Controller Mode-om. [Specifikacija](docs/CINEMA_PARTY_TV_SPECIFICATION.md) |
+| v0.5.0-alpha | Kompletan UI/UX redizajn mobilnog i TV klijenta, tutorijal i šira integracija QR kodova. [UI/UX backlog](UI_UX_BACKLOG.md) |
+| v0.6.0-alpha | Ilustracije, animacije, filmske scene i tranzicije na mobilnom i TV klijentu. |
 | v0.7.0-alpha i kasnije | Javna infrastruktura i dalji razvoj prema postojećem planu |
 
 Etapa F završena je sa 14/14 fizičkih provera na iPhone-u i 159

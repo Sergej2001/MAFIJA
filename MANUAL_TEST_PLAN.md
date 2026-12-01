@@ -632,3 +632,17 @@ Puna višepartijska provera, nativna memorija, Android i web ostaju
 otvoreni po ranije dogovorenim rokovima. Prethodne potvrde F, G i H
 ostaju evidentirane.
 [Komande, checklista i rokovi](docs/AUDIO_FINAL_REGRESSION_PLAN.md#kritična-provera-za-razvojni-checkpoint-v04-alpha)
+
+## v0.4.1 Cinema Party TV — prvi fizički prikaz
+
+Fizička provera na MacBook-u i Philips televizoru je otvorena. Prvi
+prolaz koristi Chrome i HDMI, sa fokusom na čitljivost, fullscreen,
+uparivanje, javne faze, tajmer, reconnect i revanš. AirPlay prikaz se
+proverava zasebno. [Komande i Philips checklista](docs/CINEMA_PARTY_TV_SPECIFICATION.md#macbook-i-philips-preko-hdmi-ja)
+
+Završna fizička provera sledi nakon etape H. U Controller Mode-u
+prekinuti TV vezu dok jedan telefon bira noćnu metu, zatim ponoviti
+tokom glasanja i prikaza privatnog rezultata. Na svim telefonima
+proveriti povratak punog prikaza uz isti tajmer i očuvane izbore.
+Ponovo povezati TV bez dodeljivanja javnog zvuka i proveriti povratak
+Controller Mode-a. [Plan Controller Mode-a](docs/CINEMA_PARTY_TV_SPECIFICATION.md#15-etapa-h--cinema-controller-mode)

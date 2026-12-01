@@ -1,3 +1,4 @@
+import { CinemaHostPanel } from '../components/cinema/CinemaHostPanel';
 import { RoomAudioPanel } from '../audio/RoomAudioPanel';
 import { useState } from 'react';
 
@@ -217,6 +218,7 @@ function WaitingLobby({ session }: { session: RoomSession }) {
         </Text>
 
         <RoomAudioPanel />
+        <CinemaHostPanel />
 
         {connectionError && (
           <Text accessibilityLiveRegion="polite" style={styles.error}>

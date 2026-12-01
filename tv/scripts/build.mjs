@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import { cpSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { resolve } from 'node:path';
+
+const args = process.argv.slice(2);
+assert.ok(args.length === 0 || (args.length === 1 && args[0] === '--audio-pilot'), 'Supported flag: --audio-pilot');
+const pilot = args.includes('--audio-pilot');
+const output = pilot ? 'dist-audio-pilot' : 'dist';
+const staging = mkdtempSync('.build-');
+const mobile = '../mobile/src/audio';
+
+function copySharedAudio() {
+  const dir = `${staging}/src/shared-audio`;
+  mkdirSync(dir);
+  // The browser uses the pure modules unchanged at runtime. Adapt the two type-only imports
+  // whose mobile declarations pull in application-specific modules.
+  const types = {
+    narration: ["import type { NarratorLanguage } from './roomAudioApi';", "type NarratorLanguage = 'sr' | 'en';"],
+    scenes: ["import type { Winner } from '../types/day';", "import type { Winner } from '../projection.js';"],
+  };
+  for (const module of ['manager', 'preferences', 'scenes', 'narration', 'effects']) {
+    let source = readFileSync(`${mobile}/${module}.ts`, 'utf8');
+    if (types[module]) {
+      const [before, after] = types[module];
+      assert.ok(source.includes(before), `Shared audio type import changed: ${module}`);
+      source = source.replace(before, after);
+    }
+    writeFileSync(`${dir}/${module}.ts`, source);
+  }
+}
+
+function prepareAudio() {
+  const files = new Set();
+  const catalog = {};
+  for (const [module, group, count] of [
+    ['soundtrack', 'soundtrack', 15], ['effectCatalog', 'effects', 25], ['narrationAssets', 'narration', 159],
+  ]) {
+    const source = readFileSync(`${mobile}/${module}.ts`, 'utf8');
+    const entries = [...source.matchAll(/'([a-z0-9_-]+)': require\('\.\.\/\.\.\/assets\/audio\/([a-z]+\/([a-z0-9_-]+\.m4a))'\),/g)];
+    assert.equal(entries.length, count, `Unexpected ${module} catalog size`);
+    const sourceDir = `../mobile/assets/audio/${group}`;
+    assert.deepEqual(entries.map(([, , , name]) => name).sort(), readdirSync(sourceDir).filter(name => name.endsWith('.m4a')).sort());
+    const destination = `${staging}/dist/audio/${group}`;
+    mkdirSync(destination, { recursive: true });
+    for (const [, key, path, name] of entries) {
+      assert.ok(path.startsWith(group + '/') && !files.has(path) && !Object.hasOwn(catalog, key));
+      copyFileSync(`${sourceDir}/${name}`, `${destination}/${name}`);
+      files.add(path);
+      catalog[key] = `/tv/audio/${path}`;
+    }
+  }
+  const narration = JSON.parse(readFileSync(`${mobile}/narrationIndex.json`, 'utf8'));
+  const activeNarration = narration.flatMap(clip => ['sr', 'en'].filter(language => clip[language] !== null)
+    .map(language => `${clip.id}-${language}`));
+  assert.deepEqual(activeNarration.sort(), Object.keys(catalog).filter(key => catalog[key].includes('/narration/')).sort());
+  writeFileSync(`${staging}/src/shared-audio/catalog.ts`,
+    `import type { NarrationClip } from './narration.js';\nexport const audioCatalog = ${JSON.stringify(catalog)};\n`
+    + `export const narrationIndex: readonly NarrationClip[] = ${JSON.stringify(narration)};\n`);
+}
+
+try {
+  cpSync('src', `${staging}/src`, { recursive: true });
+  copyFileSync('tsconfig.json', `${staging}/tsconfig.json`);
+  if (!pilot) rmSync(`${staging}/src/audio-pilot.ts`);
+  copySharedAudio();
+  prepareAudio();
+  execFileSync(process.execPath, [resolve('node_modules/typescript/bin/tsc'), '-p', `${staging}/tsconfig.json`], { stdio: 'inherit' });
+  for (const asset of ['index.html', 'screen.css', ...(pilot ? ['audio-pilot.html'] : [])]) {
+    copyFileSync(`src/${asset}`, `${staging}/dist/${asset}`);
+  }
+  copyFileSync('node_modules/qrcode-generator/dist/qrcode.mjs', `${staging}/dist/qrcode.mjs`);
+  rmSync(output, { recursive: true, force: true });
+  renameSync(`${staging}/dist`, output);
+} finally {
+  rmSync(staging, { recursive: true, force: true });
+}

@@ -1,0 +1,261 @@
+:root {
+  color-scheme: dark;
+  --background: #171727;
+  --surface: #292943;
+  --surface-light: #383850;
+  --primary: #AD3548;
+  --gold: #F2C35C;
+  --text: #FFFFFF;
+  --text-secondary: #B7B2CB;
+  --border: #44445B;
+  --success: #58B88A;
+  --error: #EF6166;
+  --night: #12182E;
+  --day: #34283D;
+
+  background: var(--background);
+  color: var(--text);
+  font: clamp(16px, 2.22vh, 48px)/1.3 system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+body:has(#board[data-phase="NIGHT"]:not([hidden])) {
+  background: var(--night);
+}
+
+body:has(#board:is([data-phase="DAY_RESULTS"], [data-phase="DISCUSSION"], [data-phase="VOTING"], [data-phase="VOTE_RESULTS"]):not([hidden])) {
+  background: var(--day);
+}
+
+main {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 4vh 4vw;
+}
+
+.topbar, .controls, .roster-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+}
+
+h1, h2, h3, p {
+  margin: 0;
+}
+
+h1 {
+  color: var(--gold);
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+
+h1 span {
+  display: inline-block;
+  margin-inline-start: .35em;
+  color: var(--text-secondary);
+  font-size: .52em;
+  font-weight: 600;
+}
+
+#connection, #fullscreen-error {
+  margin: .65rem 0;
+  color: var(--text-secondary);
+}
+
+#connection[data-state="connected"] {
+  color: var(--success);
+}
+
+#connection:is([data-state="disconnected"], [data-state="invalid"], [data-state="revoked"]),
+#fullscreen-error {
+  color: var(--error);
+}
+
+.card {
+  border: 1px solid var(--border);
+  border-radius: .7rem;
+  padding: 1.15rem;
+  background: var(--surface);
+  min-width: 0;
+}
+
+#pairing:not([hidden]) {
+  display: flex;
+  width: fit-content;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+#pairing label {
+  display: grid;
+  gap: .4rem;
+}
+
+input, button {
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: .55rem;
+  padding: .52em .8em;
+  font: inherit;
+  background: var(--surface-light);
+  color: inherit;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+#submit {
+  background: var(--primary);
+  font-weight: 700;
+}
+
+button:disabled {
+  opacity: .65;
+}
+
+:where(button, input, a):focus-visible {
+  outline: .12rem solid var(--gold);
+  outline-offset: .1rem;
+}
+
+input {
+  width: 11ch;
+  max-width: 100%;
+}
+
+#pair-code {
+  text-transform: uppercase;
+}
+
+#board:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: start;
+  gap: .9rem;
+  margin-top: .9rem;
+}
+
+.phase-card {
+  min-height: 11rem;
+  overflow-wrap: anywhere;
+}
+
+#phase {
+  color: var(--gold);
+  font-size: clamp(2.25rem, 6.3vh, 4rem);
+  line-height: 1.08;
+  font-weight: 800;
+}
+
+#summary, #count {
+  color: var(--text-secondary);
+}
+
+#summary {
+  margin-bottom: .55rem;
+}
+
+#timer {
+  margin-top: .7rem;
+  color: var(--text);
+  font-size: 3.4rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+#timer[data-expired="true"] {
+  font-size: 1.15rem;
+  color: var(--text-secondary);
+}
+
+#detail:not(:empty) {
+  display: grid;
+  gap: .45rem;
+  margin-top: .8rem;
+  font-size: 1.12rem;
+}
+
+.roster-card {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+#roster {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .3rem .4rem;
+  margin: .65rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+#roster li {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  flex-wrap: wrap;
+  min-width: 0;
+  padding: .26rem .55rem;
+  border-radius: .38rem;
+  background: var(--surface-light);
+  overflow-wrap: anywhere;
+}
+
+#roster .member-name {
+  min-width: 0;
+  font-weight: 650;
+}
+
+#roster .member-status {
+  color: var(--text-secondary);
+  font-size: .76rem;
+}
+
+#join:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .55rem 1rem;
+}
+
+#join-qr {
+  width: 6.25rem;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+#join-link {
+  color: var(--gold);
+  font-size: 1.7rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+
+#join-instructions {
+  color: var(--text-secondary);
+}
+
+@media (max-width: 800px) {
+  #board:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .roster-card {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+
+#roster:has(> li:nth-child(13)) {
+  font-size: .95rem;
+  line-height: 1.18;
+}

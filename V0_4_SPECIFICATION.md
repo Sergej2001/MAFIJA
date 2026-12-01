@@ -111,7 +111,7 @@ Bundle sadrži lokalne fajlove za oba jezika i reprodukcija ne zahteva internet 
 | D | Javni efekti, scene, lokalni efekti i dvojezična naracija | Stabilni identifikatori, duplikati i preskočene faze, restart i reconnect, stari događaji posle revanša, privatnost, nedostajući fajl i manifest licenci |
 | E | LAN integracija i verifikacija izdanja | Backend, mobilni i HTTP testovi, TypeScript, ESLint, Python, Expo export, praktična provera na iPhone-u, Androidu i webu. Posebno regresije faznih rokova i sva tri režima |
 
-Cinema Party pripada v0.4.1-alpha. Redizajn, tutorijal i QR kodovi pripadaju v0.5.0-alpha. Ilustracije, animacije i vizuelni efekti pripadaju v0.6.0-alpha. Plan za v0.7 i kasnije ostaje na snazi.
+Funkcionalni Cinema Party TV sa postojećim vizuelnim identitetom pripada v0.4.1-alpha. Kompletan UI/UX redizajn mobilnog i TV klijenta, tutorijal i šira integracija QR kodova pripadaju v0.5.0-alpha. Ilustracije, animacije, filmske scene i tranzicije za oba klijenta pripadaju v0.6.0-alpha. Plan za v0.7 i kasnije ostaje na snazi.
 
 Uputstvo i ograničenja etape B su u [tehničkom pilotu](docs/AUDIO_PILOT.md).
 

@@ -1,7 +1,7 @@
 import { useAudio } from '../audio/AudioProvider';
 import { useState } from 'react';
 import { Alert } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { AppScreen } from '../components/ui/AppScreen';
 import { AppButton } from '../components/ui/AppButton';
@@ -19,7 +19,10 @@ export default function JoinRoomScreen() {
   const { beginSession } = useRoom();
 
   const [nickname, setNickname] = useState('');
-  const [roomCode, setRoomCode] = useState('');
+  const { roomCode: linkedCode } = useLocalSearchParams<{ roomCode?: string }>();
+  const [roomCode, setRoomCode] = useState(() =>
+    typeof linkedCode === 'string' && /^\d{6}$/.test(linkedCode) ? linkedCode : '',
+  );
 
   const [nameError, setNameError] = useState('');
   const [codeError, setCodeError] = useState('');

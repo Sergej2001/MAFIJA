@@ -197,7 +197,7 @@ test('folding local controls leaves the phase view and its selection key intact 
     departureTranslations:{en:{}}, gameTranslations:{en:{roles:{CIVILIAN:{name:'Civilian'}}}},
     nightTranslations:{en:{revivalSuccess:'Private result arrived'}}, dayTranslations:{en:{}},
     currentLifecycleNotice: () => game.phase === 'DAY_RESULTS' ? {revivedSomeone:true} : null,
-    ScrollView:'ScrollView', Stack:{Screen:'Screen'}, RoomAudioPanel:'RoomAudioPanel',
+    ScrollView:'ScrollView', Stack:{Screen:'Screen'}, RoomAudioPanel:'RoomAudioPanel', CinemaHostPanel:'CinemaHostPanel',
     ...Object.fromEntries(Object.values(phaseViews).map(name => [name,name])),
   });
 
@@ -255,4 +255,40 @@ test('only the host can cancel the displayed proposal and supplies its ID and re
   status.proposal = null;
   playerId = 'host';
   assert.ok(!titles().includes('Cancel proposal'));
+});
+
+test('only the current non-departed host gets the Cinema controls', async () => {
+  const player = {id:'host', host:true, departed:false};
+  const room = {id:'room', code:'123456', players:[player]};
+  let session = {room, playerId:'host', sessionToken:'test'};
+  const { CinemaHostPanel } = await load('../src/components/cinema/CinemaHostPanel.tsx', {
+    ...ui, useRoom: () => ({session}),
+  });
+  assert.equal(CinemaHostPanel().props.code, room.code);
+  player.host = false;
+  assert.equal(CinemaHostPanel(), null);
+  player.host = true;
+  player.departed = true;
+  assert.equal(CinemaHostPanel(), null);
+  session = null;
+  assert.equal(CinemaHostPanel(), null);
+});
+
+test('Cinema QR pre-fills only a six-digit player join code without joining automatically', async () => {
+  let params = { roomCode: '123456' };
+  const { default: JoinRoom } = await load('../src/app/join-room.tsx', {
+    ...ui, AppScreen: 'AppScreen', AppInput: 'AppInput',
+    useRoom: () => ({}), useAudio: () => ({}), useRouter: () => ({}),
+    useLanguage: () => ({ t: translations.en }),
+    useLocalSearchParams: () => params,
+    roomService: { joinRoom: () => assert.fail('QR must not join automatically') },
+    useState: value => [typeof value === 'function' ? value() : value, () => {}],
+  });
+  const roomInput = () => nodes(JoinRoom()).find(node => node.props?.label === translations.en.joinRoom.roomCode);
+  assert.equal(roomInput().props.value, '123456');
+  params = { roomCode: '123456&token=invalid' };
+  assert.equal(roomInput().props.value, '');
+  params = {};
+  assert.equal(roomInput().props.value, '');
+  assert.equal(roomInput().props.editable, true);
 });

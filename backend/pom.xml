@@ -28,6 +28,7 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<cinema.tv.dist>${project.basedir}/../tv/dist</cinema.tv.dist>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -59,4 +60,32 @@
 		</plugins>
 	</build>
 
+	<profiles>
+		<profile>
+			<id>cinema-tv</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-resources-plugin</artifactId>
+						<executions>
+							<execution>
+								<id>copy-cinema-tv</id>
+								<phase>process-resources</phase>
+								<goals><goal>copy-resources</goal></goals>
+								<configuration>
+									<outputDirectory>${project.build.outputDirectory}/static/tv</outputDirectory>
+									<resources>
+										<resource>
+											<directory>${cinema.tv.dist}</directory>
+										</resource>
+									</resources>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 </project>

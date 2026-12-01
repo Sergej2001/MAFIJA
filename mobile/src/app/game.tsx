@@ -1,3 +1,4 @@
+import { CinemaHostPanel } from '../components/cinema/CinemaHostPanel';
 import { useOptionalAudio } from '../audio/AudioProvider';
 import { RoomAudioPanel } from '../audio/RoomAudioPanel';
 import { useEffect, useRef, useState } from 'react';
@@ -535,6 +536,7 @@ export default function GameScreen() {
 
         {departureControl}
         <RoomAudioPanel />
+        <CinemaHostPanel />
 
         {host && initialHost?.gameId === game.gameId && host.id !== initialHost.playerId && (
           <Text accessibilityLiveRegion="polite" style={styles.description}>{departure.newHost(host.nickname)}</Text>

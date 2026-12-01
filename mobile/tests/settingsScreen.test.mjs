@@ -214,7 +214,7 @@ test('folding local controls leaves the phase view and its selection key intact 
     useState: () => [open, change => { open = change(open); }], useRoom, useLanguage: () => ({ language:'en' }),
   });
   const { default: GameScreen } = await load('../src/app/game.tsx', {
-    ...ui, React:{...ui.React, Fragment:'Fragment'}, useRoom, useOptionalAudio: () => null,
+    ...ui, ...investigationUI, React:{...ui.React, Fragment:'Fragment'}, useRoom, useOptionalAudio: () => null,
     useLanguage: () => ({language:'en',t:translations.en}),
     useState:value => [typeof value === 'function' ? value() : value, () => {}],
     useRef:current => ({current}), useEffect: () => {},

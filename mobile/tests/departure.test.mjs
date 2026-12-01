@@ -4,6 +4,8 @@ import test from 'node:test';
 import ts from 'typescript';
 
 import { departureTranslations } from '../src/i18n/departureTranslations.ts';
+import { investigation } from '../src/components/investigation/theme.ts';
+
 import { cancelSessionRequests, trackSessionRequest } from '../src/services/sessionRequests.ts';
 
 async function mockModule(path, dependencies) {
@@ -214,7 +216,7 @@ test('game departure confirmation can be cancelled and redirects home only after
     useLanguage: () => ({ language: 'en', t: {} }),
     departureTranslations,
     gameTranslations: { en: { loading: 'Loading' } },
-    Colors: {},
+    Colors: {}, investigation,
     StyleSheet: { create: styles => styles },
     SafeAreaView: 'SafeAreaView',
     Stack: { Screen: 'StackScreen' },

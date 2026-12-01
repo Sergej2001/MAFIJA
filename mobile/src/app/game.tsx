@@ -1,3 +1,6 @@
+import { investigation } from '../components/investigation/theme';
+import { RoleDossier } from '../components/investigation/dossiers';
+import { CaseDocument, DocumentText, EvidenceStamp } from '../components/investigation/surfaces';
 import FollowOnTv from '../components/game/FollowOnTv';
 import { CinemaHostPanel } from '../components/cinema/CinemaHostPanel';
 import { useOptionalAudio } from '../audio/AudioProvider';
@@ -209,13 +212,6 @@ export default function GameScreen() {
   const roleInfo =
     g.roles[privateRole.role];
 
-  const teamColor =
-    privateRole.team === 'MAFIA'
-      ? Colors.mafia
-      : privateRole.team === 'TOWN'
-        ? Colors.civilian
-        : Colors.neutral;
-
   const teammates =
     session.room.players.filter(
       player =>
@@ -270,104 +266,72 @@ export default function GameScreen() {
   function renderPrivateRole() {
     return (
       <>
-        <View
-          style={[
-            styles.roleCard,
-            {
-              borderColor: teamColor,
-            },
-          ]}
-        >
-          <Text style={styles.roleIcon}>
-            {roleInfo.icon}
-          </Text>
-
-          <Text
-            style={[
-              styles.roleName,
-              { color: teamColor },
-            ]}
-          >
-            {roleInfo.name.toUpperCase()}
-          </Text>
-
-          <Text
-            style={[
-              styles.teamName,
-              { color: teamColor },
-            ]}
-          >
-            {g.teams[privateRole!.team]}
-          </Text>
-
-          <Text style={styles.description}>
-            {roleInfo.description}
-          </Text>
-
+        <RoleDossier title={roleInfo.name} description={roleInfo.description}
+          team={privateRole!.team === 'MAFIA' ? 'mafia' : privateRole!.team === 'TOWN' ? 'town' : 'neutral'}
+          stamp={<EvidenceStamp label={language === 'sr' ? 'POVERLJIVO' : 'CONFIDENTIAL'} />}>
+          <DocumentText>{g.teams[privateRole!.team]}</DocumentText>
           {mimicTarget && (
-            <View style={styles.statusCard}>
-              <Text style={styles.label}>{g.executionerTarget}</Text>
-              <Text style={styles.playerName}>{mimicTarget.nickname}</Text>
-              <Text style={styles.description}>{g.mimicWaiting}</Text>
-            </View>
+            <CaseDocument>
+              <Text style={styles.privateLabel}>{g.executionerTarget}</Text>
+              <DocumentText>{mimicTarget.nickname}</DocumentText>
+              <DocumentText>{g.mimicWaiting}</DocumentText>
+            </CaseDocument>
           )}
 
           {privateRole?.revivalAvailable !== undefined && (
-            <Text style={styles.description}>
+            <DocumentText>
               {privateRole.revivalAvailable ? g.revivalAvailable : g.revivalSpent}
-            </Text>
+            </DocumentText>
           )}
 
           {executionerTarget && (
-            <View style={styles.statusCard}>
-              <Text style={styles.label}>{g.executionerTarget}</Text>
-              <Text style={styles.playerName}>{executionerTarget.nickname}</Text>
-            </View>
+            <CaseDocument>
+              <Text style={styles.privateLabel}>{g.executionerTarget}</Text>
+              <DocumentText>{executionerTarget.nickname}</DocumentText>
+            </CaseDocument>
           )}
 
           {privateRole?.role === 'SERIAL_KILLER' && privateRole.shieldAvailable !== undefined && (
-            <Text style={styles.description}>
+            <DocumentText>
               {privateRole.shieldAvailable ? g.shieldAvailable : g.shieldSpent}
-            </Text>
+            </DocumentText>
           )}
 
           {teammates.length > 0 && (
-            <View style={styles.statusCard}>
+            <CaseDocument>
 
-              <Text style={styles.label}>
+              <Text style={styles.privateLabel}>
                 {g.teammates}
               </Text>
 
               {teammates.map(player => (
                 <Text
                   key={player.id}
-                  style={styles.playerName}
+                  style={styles.privateLabel}
                 >
                   {player.nickname}
                 </Text>
               ))}
 
-            </View>
+            </CaseDocument>
           )}
 
           {partner && (
-            <View style={styles.statusCard}>
+            <CaseDocument>
 
-              <Text style={styles.label}>
+              <Text style={styles.privateLabel}>
                 {g.partner}
               </Text>
 
-              <Text style={styles.playerName}>
+              <DocumentText>
                 {partner.nickname}
-              </Text>
+              </DocumentText>
 
-            </View>
+            </CaseDocument>
           )}
-        </View>
+        </RoleDossier>
 
-        <Text style={styles.warning}>
-          {g.keepSecret}
-        </Text>
+        <Text style={styles.warning}>{g.keepSecret}</Text>
       </>
     );
   }
@@ -652,30 +616,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 
-  roleCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: 24,
-    borderWidth: 2,
-    padding: 24,
-    alignItems: 'center',
-    gap: 18,
-  },
-
-  roleIcon: {
-    fontSize: 80,
-  },
-
-  roleName: {
-    fontSize: 30,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-
-  teamName: {
-    fontSize: 18,
-    fontWeight: '600',
-  },
-
   description: {
     color: Colors.textSecondary,
     fontSize: 16,
@@ -698,11 +638,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 
-  playerName: {
-    color: Colors.text,
-    fontSize: 18,
-    fontWeight: '700',
-  },
+  privateLabel: { color: investigation.color.ink, fontWeight: '700' },
 
   warning: {
     color: Colors.gold,

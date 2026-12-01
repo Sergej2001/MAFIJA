@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Colors } from '../../constants/colors';
+import { investigation } from '../investigation/theme';
+import { CaseDocument } from '../investigation/surfaces';
 import { dayTranslations } from '../../i18n/dayTranslations';
 import { gameTranslations } from '../../i18n/gameTranslations';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -11,7 +12,7 @@ import { roomService } from '../../services/roomService';
 import { useRoom } from '../../stores/RoomContext';
 import { publishedReportRound, visiblePrivateNightReports } from '../../services/privateNightReports';
 import type { InformantReport, InvestigationResult, JournalistReport, PrivateNightReports } from '../../types/night';
-import { AppButton } from '../ui/AppButton';
+import { InvestigationButton } from '../investigation/controls';
 
 interface Props {
   roomCode: string;
@@ -63,12 +64,11 @@ export default function PrivateNightReportsView({ roomCode, sessionToken, gameId
   if (!visibleReports && error == null) return null;
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.title}>{{ INFORMANT: night.informantReports, JOURNALIST: night.journalistReports, DETECTIVE: night.investigation }[role]}</Text>
+    <CaseDocument title={{ INFORMANT: night.informantReports, JOURNALIST: night.journalistReports, DETECTIVE: night.investigation }[role]}>
       {error != null && (
         <>
           <Text style={styles.detail}>{getDayApiErrorMessage(error, day)}</Text>
-          <AppButton title={day.retry} variant="text" onPress={() => setRetry(value => value + 1)} />
+          <InvestigationButton label={day.retry} variant="paper" onPress={() => setRetry(value => value + 1)} />
         </>
       )}
       {visibleReports?.length === 0 && <Text style={styles.detail}>{night.noPrivateReports}</Text>}
@@ -86,31 +86,25 @@ export default function PrivateNightReportsView({ roomCode, sessionToken, gameId
               <Text style={styles.detail}>{day.day} {report.round} · {report.targetNickname}</Text>
               <Text style={styles.title}>
                 {'mafia' in report ? (report.mafia ? night.isMafia : night.isNotMafia) :
-                  `${roles[report.role].icon} ${roles[report.role].name}`}
+                  roles[report.role].name}
               </Text>
             </>
           )}
         </View>
       ))}
-    </View>
+    </CaseDocument>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: Colors.surface,
-    borderRadius: 16,
-    padding: 16,
-    gap: 8,
-  },
   title: {
-    color: Colors.gold,
+    color: investigation.color.accent,
     fontSize: 17,
     fontWeight: '700',
     textAlign: 'center',
   },
   detail: {
-    color: Colors.text,
+    color: investigation.color.ink,
     fontSize: 15,
     textAlign: 'center',
   },

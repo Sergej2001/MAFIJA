@@ -1,3 +1,5 @@
+import { PlayerDossierGrid } from '../investigation/dossiers';
+import { CaseDocument } from '../investigation/surfaces';
 import FollowOnTv from './FollowOnTv';
 import { phaseSeconds } from '../../services/phasePresentation';
 import { useState } from 'react';
@@ -6,12 +8,12 @@ import {
   View,
   Text,
   StyleSheet,
-  Pressable,
   ActivityIndicator,
 } from 'react-native';
 
 import { Colors } from '../../constants/colors';
-import { AppButton } from '../ui/AppButton';
+import { InvestigationButton } from '../investigation/controls';
+import { investigation } from '../investigation/theme';
 import DayTimer from './DayTimer';
 import { isValidJournalistPair, toggleJournalistTarget } from '../../services/journalistTargets';
 
@@ -80,95 +82,24 @@ function ChoiceCard({
   votedLabel,
 }: ChoiceCardProps) {
 
+  const { language } = useLanguage();
   return (
-    <View style={styles.card}>
-
-      {label && (
-        <Text style={styles.label}>
-          {label}
-        </Text>
-      )}
-
-      <Text style={styles.cardTitle}>
-        {title}
-      </Text>
-
-      <Text style={styles.description}>
-        {description}
-      </Text>
-
-      {targets.length === 0 && (
-        <Text style={styles.description}>
-          {noTargetsText}
-        </Text>
-      )}
-
-      {targets.map(target => {
-
-        const selected =
-          selectedId === target.id || selectedIds?.includes(target.id) === true;
-
-        const voters =
-          votersByTarget?.[target.id] ?? [];
-
-        return (
-          <Pressable
-            key={target.id}
-            disabled={disabled}
-            accessibilityRole="button"
-            accessibilityState={{
-              selected,
-              disabled,
-            }}
-            onPress={() => onSelect(target.id)}
-            style={[
-              styles.playerCard,
-              selected && styles.selectedPlayer,
-            ]}
-          >
-
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>
-                {target.nickname.charAt(0).toUpperCase()}
-              </Text>
-            </View>
-
-            <View style={styles.playerInfo}>
-
-              <Text style={styles.playerName}>
-                {target.nickname}
-              </Text>
-
-              {voters.length > 0 && (
-                <Text style={styles.voters}>
-                  {votedLabel}: {voters.join(', ')}
-                </Text>
-              )}
-
-            </View>
-
-            {voters.length > 0 && (
-              <View style={styles.voteBadge}>
-                <Text style={styles.voteBadgeText}>
-                  {voters.length}
-                </Text>
-              </View>
-            )}
-
-            <Text
-              style={[
-                styles.selectionIcon,
-                selected && styles.selectedIcon,
-              ]}
-            >
-              {selected ? '✓' : '○'}
-            </Text>
-
-          </Pressable>
-        );
-      })}
-
-    </View>
+    <CaseDocument title={title}>
+      {label && <Text style={styles.paperCopy}>{label}</Text>}
+      <Text style={styles.paperCopy}>{description}</Text>
+      {targets.length === 0 && <Text style={styles.paperCopy}>{noTargetsText}</Text>}
+      <PlayerDossierGrid players={targets.map(target => {
+        const selected = selectedId === target.id || selectedIds?.includes(target.id) === true;
+        const voters = votersByTarget?.[target.id] ?? [];
+        return {
+          id: target.id, name: target.nickname, status: 'active', language,
+          selection: selected ? 'selected' : 'available',
+          interactionDisabled: disabled,
+          detail: voters.length ? `${votedLabel}: ${voters.join(', ')} · ${voters.length}` : undefined,
+          onPress: () => onSelect(target.id),
+        };
+      })} />
+    </CaseDocument>
   );
 }
 
@@ -220,8 +151,8 @@ function JournalistChoices({
         noTargetsText={n.noTargets}
         onSelect={id => setDraft(toggleJournalistTarget(selected, id, action.availableTargets))}
       />
-      <AppButton
-        title={submitting ? n.confirming : unchanged ? `✓ ${n.saved}` : saved.length ? n.change : n.confirm}
+      <InvestigationButton
+        label={submitting ? n.confirming : unchanged ? `✓ ${n.saved}` : saved.length ? n.change : n.confirm}
         disabled={locked || disabled || submitting || unchanged || !isValidJournalistPair(selected, action.availableTargets)}
         onPress={() => void confirmPair()}
       />
@@ -468,9 +399,9 @@ function NightChoices({
         );
       })}
 
-      <AppButton
+      <InvestigationButton
 
-        title={
+        label={
           submitting
 
             ? n.confirming
@@ -497,9 +428,9 @@ function NightChoices({
       />
 
       {clearable && (
-        <AppButton
-          title={clearable.actionType === 'REVIVE' ? n.skipRevival : n.skipSheriffAttack}
-          variant="text"
+        <InvestigationButton
+          label={clearable.actionType === 'REVIVE' ? n.skipRevival : n.skipSheriffAttack}
+          variant="outline"
           disabled={disabled || submitting || clearable.locked === true}
           onPress={() => void skipOptionalAction()}
         />
@@ -589,9 +520,9 @@ export default function NightActionView({
             )}
           </Text>
 
-          <AppButton
-            title={n.retry}
-            variant="text"
+          <InvestigationButton
+            label={n.retry}
+            variant="outline"
             onPress={refresh}
           />
 
@@ -769,17 +700,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 
-  label: {
-    color: Colors.textSecondary,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-
-  cardTitle: {
-    color: Colors.gold,
-    fontSize: 19,
-    fontWeight: '800',
-  },
+  paperCopy: { color: investigation.color.ink, fontSize: investigation.text.small },
 
   description: {
     color: Colors.textSecondary,
@@ -794,79 +715,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
 
-  playerCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.surfaceLight,
-    borderWidth: 2,
-    borderColor: Colors.border,
-    borderRadius: 12,
-    padding: 9,
-    gap: 10,
-  },
-
-  selectedPlayer: {
-    borderColor: Colors.gold,
-  },
-
-  avatar: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: Colors.surface,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-
-  avatarText: {
-    color: Colors.gold,
-    fontSize: 16,
-    fontWeight: '800',
-  },
-
-  playerInfo: {
-    flex: 1,
-    gap: 4,
-  },
-
-  playerName: {
-    flex: 1,
-    color: Colors.text,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-
-  selectionIcon: {
-    color: Colors.textSecondary,
-    fontSize: 22,
-  },
-
-  selectedIcon: {
-    color: Colors.gold,
-    fontWeight: '900',
-  },
-
-  voters: {
-    color: Colors.gold,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-
-  voteBadge: {
-    minWidth: 26,
-    height: 26,
-    paddingHorizontal: 6,
-    borderRadius: 13,
-    backgroundColor: Colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  voteBadgeText: {
-    color: Colors.text,
-    fontWeight: '800',
-    fontSize: 13,
-  },
+  playerName: { flex: 1, color: Colors.text, fontSize: 16, fontWeight: '700' },
 
   mafiaInfo: {
     backgroundColor: Colors.surface,

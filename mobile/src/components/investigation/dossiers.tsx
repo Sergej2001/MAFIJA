@@ -16,6 +16,8 @@ export type PlayerDossierProps = {
   host?: boolean;
   selfLabel?: string;
   publicStatusLabel?: string;
+  detail?: string;
+  interactionDisabled?: boolean;
   selection?: DossierSelection;
   onPress?: () => void;
   variant?: 'regular' | 'small' | 'horizontal';
@@ -34,16 +36,17 @@ function Silhouette({ compact, crossedOut }: { compact: boolean; crossedOut?: bo
   );
 }
 
-export function PlayerDossier({ name, status, language, host = false, selfLabel, publicStatusLabel, selection, onPress, variant = 'regular' }: PlayerDossierProps) {
+export function PlayerDossier({ name, status, language, host = false, selfLabel, publicStatusLabel, detail, interactionDisabled = false, selection, onPress, variant = 'regular' }: PlayerDossierProps) {
   const [focused, setFocus] = useState(false);
   const state = dossierState(status, host, selection, language);
   const horizontal = variant === 'horizontal';
   const publicLabel = publicStatusLabel ?? state.publicLabel;
-  const copy = [name, publicLabel, selfLabel, state.selectionLabel].filter(Boolean).join(', ');
+  const disabled = interactionDisabled || state.disabled;
+  const copy = [name, publicLabel, selfLabel, detail, state.selectionLabel].filter(Boolean).join(', ');
   const card = [
     styles.dossier, horizontal && styles.horizontal,
     (status === 'eliminated' || status === 'departed' || status === 'disconnected') && styles.muted,
-    (state.selected || selfLabel) && styles.selected, state.disabled && !state.selected && styles.inactive,
+    (state.selected || selfLabel) && styles.selected, disabled && !state.selected && styles.inactive,
   ];
   const contents = (
     <>
@@ -52,6 +55,7 @@ export function PlayerDossier({ name, status, language, host = false, selfLabel,
       <View style={styles.identity}>
         <Text style={[styles.name, !horizontal && styles.center]}>{name}</Text>
         <Text style={[styles.status, !horizontal && styles.center, state.crossedOut && styles.eliminated]}>{publicLabel}</Text>
+        {detail && <Text style={[styles.status, !horizontal && styles.center]}>{detail}</Text>}
         {selfLabel && <Text style={[styles.selection, !horizontal && styles.center]}>{selfLabel}</Text>}
         {selection && selection !== 'available' && (
           <Text style={[styles.selection, !horizontal && styles.center]}>{state.selected ? '✓ ' : ''}{state.selectionLabel}</Text>
@@ -62,7 +66,7 @@ export function PlayerDossier({ name, status, language, host = false, selfLabel,
   if (!onPress) return <View accessible accessibilityLabel={copy} style={card}>{contents}</View>;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={copy}
-      aria-selected={state.selected} aria-disabled={state.disabled} disabled={state.disabled}
+      aria-selected={state.selected} aria-disabled={disabled} disabled={disabled}
       onPress={onPress} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
       style={({ pressed }) => [card, focused && styles.focused, pressed && styles.pressed]}>
       {contents}

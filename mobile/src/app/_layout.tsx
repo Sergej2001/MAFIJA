@@ -38,6 +38,12 @@ function HomeMusic() {
 }
 
 export default function RootLayout() {
+  if (__DEV__ && process.env.EXPO_PUBLIC_INVESTIGATION_PREVIEW === '1') {
+    // Expo inlines this branch out of release bundles. The preview starts before session providers.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- Keep the preview dependency inside the development guard.
+    const InvestigationPreview = require('../dev/InvestigationPreview').default;
+    return <InvestigationPreview />;
+  }
   return (
     <LanguageProvider>
       {API_CONFIGURED ? (

@@ -1,0 +1,162 @@
+import { useState } from 'react';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+
+import { dossierColumns, dossierState, timerDisplay } from './presentation';
+import type { DossierSelection, DossierStatus, InvestigationLanguage } from './presentation';
+import { CaseDocument, displayFont } from './surfaces';
+import { investigation as theme } from './theme';
+
+const { color, border, space, size, text, shadow } = theme;
+
+export type PlayerDossierProps = {
+  name: string;
+  status: DossierStatus;
+  language: InvestigationLanguage;
+  host?: boolean;
+  selection?: DossierSelection;
+  onPress?: () => void;
+  variant?: 'regular' | 'small' | 'horizontal';
+};
+
+function Silhouette({ compact, crossedOut }: { compact: boolean; crossedOut?: boolean }) {
+  return (
+    <View aria-hidden style={[styles.portrait, compact && styles.smallPortrait]}>
+      <View style={styles.head} />
+      <View style={styles.shoulders} />
+      {crossedOut && <View style={styles.cross} pointerEvents="none">
+        <View style={[styles.strike, styles.strikeForward]} />
+        <View style={[styles.strike, styles.strikeBack]} />
+      </View>}
+    </View>
+  );
+}
+
+export function PlayerDossier({ name, status, language, host = false, selection, onPress, variant = 'regular' }: PlayerDossierProps) {
+  const [focused, setFocus] = useState(false);
+  const state = dossierState(status, host, selection, language);
+  const horizontal = variant === 'horizontal';
+  const copy = [name, state.publicLabel, state.selectionLabel].filter(Boolean).join(', ');
+  const card = [
+    styles.dossier, horizontal && styles.horizontal,
+    (status === 'eliminated' || status === 'departed' || status === 'disconnected') && styles.muted,
+    state.selected && styles.selected, state.disabled && !state.selected && styles.inactive,
+  ];
+  const contents = (
+    <>
+      {!horizontal && <View aria-hidden style={styles.pin} />}
+      <Silhouette compact={variant !== 'regular'} crossedOut={state.crossedOut} />
+      <View style={styles.identity}>
+        <Text style={[styles.name, !horizontal && styles.center]}>{name}</Text>
+        <Text style={[styles.status, !horizontal && styles.center, state.crossedOut && styles.eliminated]}>{state.publicLabel}</Text>
+        {selection && selection !== 'available' && (
+          <Text style={[styles.selection, !horizontal && styles.center]}>{state.selected ? '✓ ' : ''}{state.selectionLabel}</Text>
+        )}
+      </View>
+    </>
+  );
+  if (!onPress) return <View accessible accessibilityLabel={copy} style={card}>{contents}</View>;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={copy}
+      aria-selected={state.selected} aria-disabled={state.disabled} disabled={state.disabled}
+      onPress={onPress} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
+      style={({ pressed }) => [card, focused && styles.focused, pressed && styles.pressed]}>
+      {contents}
+    </Pressable>
+  );
+}
+
+export function PlayerDossierGrid({ players, maximumColumns = 3 }: {
+  players: (PlayerDossierProps & { id: string })[]; maximumColumns?: 2 | 3;
+}) {
+  const [width, setWidth] = useState(0);
+  const { fontScale } = useWindowDimensions();
+  const columns = dossierColumns(width, fontScale, maximumColumns);
+  const itemWidth = Math.max(0, (width - (columns - 1) * space.sm) / columns);
+  return (
+    <View style={styles.grid} onLayout={event => setWidth(event.nativeEvent.layout.width)}>
+      {players.map(({ id, ...player }) => (
+        <View key={id} style={{ width: width ? itemWidth : '100%' }}>
+          <PlayerDossier {...player} variant={player.variant ?? (columns > 1 ? 'small' : 'regular')} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export function PhaseTimer({ label, seconds, totalSeconds, compact = false, warning = false }: {
+  label: string; seconds: number; totalSeconds?: number; compact?: boolean; warning?: boolean;
+}) {
+  const progress = typeof totalSeconds === 'number' && totalSeconds > 0 && Number.isFinite(seconds)
+    ? Math.max(0, Math.min(100, seconds / totalSeconds * 100)) : undefined;
+  return (
+    <CaseDocument title={label}>
+      <Text style={[styles.timer, compact && styles.timerCompact, warning && styles.timerWarning]}>{timerDisplay(seconds)}</Text>
+      {progress !== undefined && <View accessibilityRole="progressbar" accessibilityLabel={label}
+        aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)} style={styles.track}>
+        <View style={[styles.fill, { width: `${progress}%` }]} />
+      </View>}
+    </CaseDocument>
+  );
+}
+
+export function InvestigationNotice({ message, tone = 'info' }: {
+  message: string; tone?: 'info' | 'success' | 'warning' | 'error';
+}) {
+  const ink = { info: color.ink, success: color.active, warning: color.warning, error: color.destructive }[tone];
+  return <Text accessibilityRole={tone === 'error' ? 'alert' : 'text'} style={[styles.notice, { color: ink, borderColor: ink }]}>{message}</Text>;
+}
+
+/** Intended for the current player's authorized private role data. */
+export function RoleDossier({ title, description, team, stamp, children }: {
+  title: string; description: string; team: keyof typeof theme.team; stamp?: ReactNode; children?: ReactNode;
+}) {
+  return (
+    <CaseDocument title={title} stamp={stamp}>
+      <View style={[styles.rolePortrait, { borderColor: theme.team[team] }]}><Silhouette compact={false} /></View>
+      <Text style={styles.description}>{description}</Text>
+      {children}
+    </CaseDocument>
+  );
+}
+
+const styles = StyleSheet.create({
+  dossier: {
+    minWidth: 0, minHeight: size.touch, gap: space.xs, alignItems: 'center',
+    padding: space.sm, borderWidth: border.strong, borderRadius: border.corner, borderColor: color.folder,
+    backgroundColor: color.paper, ...shadow,
+  },
+  horizontal: { flexDirection: 'row', gap: space.md },
+  identity: { alignSelf: 'stretch', flexShrink: 1, minWidth: 0 },
+  center: { textAlign: 'center' },
+  muted: { backgroundColor: color.muted },
+  selected: { backgroundColor: color.selected, borderColor: color.accent },
+  inactive: { backgroundColor: color.disabledPaper },
+  focused: { borderColor: color.focus },
+  pressed: { backgroundColor: color.pressed },
+  pin: { position: 'absolute', top: 2, right: 5, width: 7, height: 7, borderRadius: 5, backgroundColor: color.red },
+  portrait: {
+    width: size.portrait, height: size.portrait, position: 'relative', overflow: 'hidden',
+    backgroundColor: color.portrait, borderColor: color.light, borderWidth: space.xxs, alignSelf: 'center',
+  },
+  smallPortrait: { width: size.portraitSmall, height: size.portraitSmall },
+  head: { position: 'absolute', top: '22%', left: '33%', width: '34%', height: '34%', borderRadius: 40, backgroundColor: color.silhouette },
+  shoulders: { position: 'absolute', top: '54%', left: '11%', width: '78%', height: '70%', borderRadius: 48, backgroundColor: color.silhouette },
+  cross: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  strike: { width: '137%', height: 4, position: 'absolute', backgroundColor: color.destructive },
+  strikeForward: { transform: [{ rotate: '45deg' }] },
+  strikeBack: { transform: [{ rotate: '-45deg' }] },
+  name: { fontSize: text.small, fontWeight: '800', color: color.ink },
+  status: { fontSize: text.status, fontWeight: '700', color: color.active },
+  eliminated: { color: color.destructive },
+  selection: { color: color.accent, fontWeight: '800', fontSize: text.status, marginTop: space.xxs },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  timer: { color: color.accent, fontSize: text.timer, fontFamily: displayFont, fontVariant: ['tabular-nums'], fontWeight: '700' },
+  timerCompact: { fontSize: text.title },
+  timerWarning: { color: color.destructive },
+  track: { height: 5, backgroundColor: color.folder },
+  fill: { height: '100%', backgroundColor: color.accent },
+  notice: { padding: space.md, borderLeftWidth: 3, backgroundColor: color.light, fontSize: text.body },
+  rolePortrait: { alignSelf: 'flex-start', borderWidth: border.strong, padding: space.xxs },
+  description: { color: color.ink, fontSize: text.body, lineHeight: 23 },
+});

@@ -3,7 +3,7 @@
 Polazni checkpoint je `218df6a4efcfb46f837a17c124b0f71f92533a6e`.
 Grana `feature/v0.4.1-cinema-party-tv` ostaje kandidat za svoju grupnu
 LAN probu. Razvoj v0.5 je na `feature/v0.5-ui-ux-redesign`. Etapa A je zaključena nakon konačnog vizuelnog odobrenja korisnika.
-Etapa B čeka odobreni dizajnerski koncept.
+Mobilni Design System je vizuelno odobren u [etapi B](V0_5_MOBILE_INVESTIGATION.md).
 
 ## Criminal Investigation
 

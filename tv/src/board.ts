@@ -1,10 +1,10 @@
+import { CaseDocument, InvestigationBoard, InvestigationHeader, PhaseCountdown, PlayerEvidenceGrid, PublicEventReport, VotingReport, WinnerReport } from './investigation.js';
 import qrcode from './qrcode.mjs';
 import { joinLink, secondsRemaining, timerAt } from './projection.js';
 import type { Elimination, Phase, Snapshot, VoteOutcome, Winner } from './projection.js';
 
 type Language = 'sr' | 'en';
 type Labels = {
-  phases: Record<Phase, string>;
   winners: Record<Winner, string>;
   votes: Record<VoteOutcome, string>;
   day: string; night: string; skipped: string; alive: string; rematch: string; players: string; join: string; host: string; departed: string; out: string;
@@ -12,24 +12,20 @@ type Labels = {
 };
 const labels: Record<Language, Labels> = {
   sr: {
-    phases: { WAITING: 'Lobi', ROLE_REVEAL: 'Početak partije', NIGHT: 'Noć', DAY_RESULTS: 'Jutro',
-      DISCUSSION: 'Diskusija', VOTING: 'Glasanje', VOTE_RESULTS: 'Rezultat glasanja', GAME_OVER: 'Kraj partije' },
     winners: { MAFIA: 'Mafija je pobedila', TOWN: 'Grad je pobedio', JESTER: 'Luda je pobedila',
       SERIAL_KILLER: 'Serijski ubica je pobedio', EXECUTIONER: 'Dželat je pobedio', DRAW: 'Nerešen kraj partije' },
     votes: { ELIMINATED: 'Eliminacija', TIE: 'Nerešeno glasanje', SKIPPED: 'Bez eliminacije',
       NO_VOTES: 'Nema važećih glasova' },
     day: 'Dan', night: 'Noć', skipped: 'Preskočeni glasovi', alive: 'U igri', rematch: 'Domaćin može da pokrene revanš.', players: 'Igrači', join: 'Skeniraj za pridruživanje ili unesi kod u aplikaciji', host: 'Domaćin',
-    departed: 'Otišao/la', out: 'Van igre', eliminated: 'Eliminisani', revived: 'Oživljeni',
+    departed: 'Otišao/la', out: 'Eliminisan', eliminated: 'Eliminisani', revived: 'Oživljeni',
     waiting: 'Čeka se nova faza', nobody: 'Nema eliminacija',
   },
   en: {
-    phases: { WAITING: 'Lobby', ROLE_REVEAL: 'Game start', NIGHT: 'Night', DAY_RESULTS: 'Morning',
-      DISCUSSION: 'Discussion', VOTING: 'Voting', VOTE_RESULTS: 'Vote result', GAME_OVER: 'Game over' },
     winners: { MAFIA: 'Mafia wins', TOWN: 'Town wins', JESTER: 'Jester wins',
       SERIAL_KILLER: 'Serial Killer wins', EXECUTIONER: 'Executioner wins', DRAW: 'The game ends in a draw' },
     votes: { ELIMINATED: 'Elimination', TIE: 'Tied vote', SKIPPED: 'No elimination', NO_VOTES: 'No valid votes' },
-    day: 'Day', night: 'Night', skipped: 'Skip votes', alive: 'Alive', rematch: 'The host can start a rematch.', players: 'Players', join: 'Scan to join or enter the code in the app', host: 'Host', departed: 'Left',
-    out: 'Out', eliminated: 'Eliminated', revived: 'Revived', waiting: 'Waiting for the next phase',
+    day: 'Day', night: 'Night', skipped: 'Skip votes', alive: 'In game', rematch: 'The host can start a rematch.', players: 'Players', join: 'Scan to join or enter the code in the app', host: 'Host', departed: 'Left',
+    out: 'Eliminated', eliminated: 'Eliminated', revived: 'Revived', waiting: 'Waiting for the next phase',
     nobody: 'No eliminations',
   },
 };
@@ -76,7 +72,28 @@ const roster = document.querySelector<HTMLElement>('#roster')!;
 const detail = document.querySelector<HTMLElement>('#detail')!;
 const join = document.querySelector<HTMLElement>('#join')!;
 const qr = document.querySelector<HTMLCanvasElement>('#join-qr')!;
+const meter = document.querySelector<HTMLProgressElement>('#timer-progress')!;
+const stamp = document.querySelector<HTMLElement>('#case-stamp')!;
+const instruction = document.querySelector<HTMLElement>('#case-instruction')!;
 let deadline: number | null = null;
+let clockKey = '';
+let clockTotal = 1;
+
+const caseCopy = {
+  sr: {
+    stamps: ['Čekamo igrače', 'Poverljivo', 'Strogo poverljivo', 'Policijski izveštaj', 'Istraga u toku', 'Tajno glasanje', 'Presuda', 'Slučaj zatvoren'],
+    titles: ['Novi slučaj', 'Otkrivanje uloga', 'Noć', 'Jutarnji izveštaj', 'Diskusija', 'Glasanje', 'Rezultati glasanja', 'Kraj partije'],
+    notes: ['', 'Pogledajte tajni identitet na telefonu.', 'Pratite uputstva na telefonu.', '', 'Pronađite krivca.', 'Izaberite igrača na telefonu.', '', ''],
+    active: 'U igri', case: 'Slučaj', winner: 'Pobednik', noElimination: 'Bez eliminacije', eliminated: 'Eliminisan',
+  },
+  en: {
+    stamps: ['Waiting for players', 'Confidential', 'Strictly confidential', 'Police report', 'Investigation underway', 'Secret ballot', 'Verdict', 'Case closed'],
+    titles: ['New case', 'Role reveal', 'Night', 'Morning report', 'Discussion', 'Voting', 'Voting results', 'Game over'],
+    notes: ['', 'Check your secret identity on your phone.', 'Follow the instructions on your phone.', '', 'Find the culprit.', 'Choose a player on your phone.', '', ''],
+    active: 'In game', case: 'Case', winner: 'Winner', noElimination: 'No elimination', eliminated: 'Eliminated',
+  },
+};
+const phases: Phase[] = ['WAITING', 'ROLE_REVEAL', 'NIGHT', 'DAY_RESULTS', 'DISCUSSION', 'VOTING', 'VOTE_RESULTS', 'GAME_OVER'];
 let snapshot: Snapshot | undefined;
 let previousLanguage: Language | undefined;
 
@@ -93,6 +110,11 @@ export function showBoard(next: Snapshot, expectedLanguage: Language, receivedAt
   snapshot = next;
   previousLanguage = expectedLanguage;
   deadline = timerAt(next, receivedAt);
+  const key = `${next.state.gameId}:${next.state.phase}:${next.state.round}:${next.state.deadline}`;
+  if (clockKey !== key) {
+    clockKey = key;
+    clockTotal = deadline === null ? 1 : Math.max(1, secondsRemaining(deadline, receivedAt));
+  }
   section.hidden = false;
   updateClock();
 }
@@ -107,9 +129,19 @@ export function relabelBoard(language: Language) {
 
 function layout({ state }: Snapshot, language: Language) {
   const t = labels[language];
-  section.dataset.phase = state.phase;
-  heading.textContent = state.winner ? t.winners[state.winner] : t.phases[state.phase];
-  document.querySelector('#summary')!.textContent = state.round ? `${state.mode} · ${state.phase === 'NIGHT' ? t.night : t.day} ${state.round}` : state.mode;
+  const copy = caseCopy[language];
+  const index = phases.indexOf(state.phase);
+  InvestigationBoard(section, state);
+  heading.textContent = state.winner ? t.winners[state.winner] : copy.titles[index];
+  const period = state.round ? ` · ${state.phase === 'NIGHT' ? t.night : t.day} ${state.round}` : '';
+  InvestigationHeader(document.querySelector('#summary')!, state.winner
+    ? `${copy.case} № ${state.roomCode}${state.winner === 'DRAW' ? '' : ' · ' + copy.winner}`
+    : `${state.mode}${period}`);
+  const stampText = state.ballot
+    ? state.ballot.eliminated ? copy.eliminated : copy.noElimination
+    : copy.stamps[index];
+  CaseDocument(stamp, stampText);
+  instruction.textContent = copy.notes[index];
   join.hidden = state.phase !== 'WAITING';
   const link = document.querySelector<HTMLAnchorElement>('#join-link')!;
   if (!join.hidden) {
@@ -121,23 +153,10 @@ function layout({ state }: Snapshot, language: Language) {
     qr.setAttribute('aria-label', `${t.join}: ${state.roomCode}`);
   }
   document.querySelector('#roster-title')!.textContent = t.players;
-  roster.replaceChildren(...state.roster.map(member => {
-    const entry = document.createElement('li');
-    const name = document.createElement('span');
-    name.className = 'member-name';
-    name.textContent = member.nickname;
-    entry.append(name);
-    entry.dataset.life = member.departed || !member.alive ? 'out' : 'alive';
-    const badges = [member.host && t.host, member.departed ? t.departed : member.alive ? t.alive : t.out].filter(Boolean);
-    if (badges.length) {
-      const badge = document.createElement('span');
-      badge.className = 'member-status';
-      badge.textContent = badges.join(' · ');
-      entry.append(badge);
-    }
-    return entry;
-  }));
-  document.querySelector('#count')!.textContent = `${state.roster.length} / ${state.capacity}`;
+  PlayerEvidenceGrid(roster, state.roster, t);
+  const active = state.roster.filter(member => member.alive && !member.departed).length;
+  document.querySelector('#count')!.textContent = state.phase === 'WAITING'
+    ? `${state.roster.length} / ${state.capacity}` : `${copy.active} · ${active} / ${state.roster.length}`;
   const outcomes: string[] = [];
   if (state.morning) {
     const { eliminated, revived } = state.morning;
@@ -148,31 +167,24 @@ function layout({ state }: Snapshot, language: Language) {
     outcomes.push(t.votes[state.ballot.outcome]);
     if (state.ballot.eliminated) outcomes.push(named(state.ballot.eliminated, language));
   }
-  if (state.winner) outcomes.push(t.rematch);
-  detail.replaceChildren(...outcomes.map(text => {
-    const line = document.createElement('p');
-    line.textContent = text;
-    return line;
-  }));
+  const casualties = state.morning?.eliminated.map(player => player.nickname)
+    ?? (state.ballot?.eliminated ? [state.ballot.eliminated.nickname] : []);
+  detail.replaceChildren();
+  if (outcomes.length) detail.append(PublicEventReport(outcomes, casualties, t, state.roster.length > 12));
+  if (state.winner) detail.append(WinnerReport(t.rematch));
   if (state.ballot && (state.ballot.totals?.length || state.ballot.skipVotes)) {
-    const tally = document.createElement('ul');
-    tally.className = 'vote-totals';
     const totals = [...(state.ballot.totals ?? [])];
     if (state.ballot.skipVotes) totals.push({ nickname: t.skipped, votes: state.ballot.skipVotes });
-    for (const { nickname, votes } of totals) {
-      const row = document.createElement('li');
-      row.textContent = `${nickname} · ${votes}`;
-      tally.append(row);
-    }
-    detail.append(tally);
+    detail.append(VotingReport(totals));
   }
 }
 
 export function updateClock() {
   timer.hidden = deadline === null;
+  meter.hidden = deadline === null;
   if (deadline === null || !previousLanguage) return;
   const seconds = secondsRemaining(deadline, performance.now());
   const waiting = seconds === 0 && section.dataset.phase !== 'NIGHT';
-  timer.dataset.expired = String(waiting);
-  timer.textContent = waiting ? labels[previousLanguage].waiting : `${seconds} s`;
+  PhaseCountdown(timer, meter, seconds, clockTotal, waiting ? labels[previousLanguage].waiting : undefined);
+  meter.setAttribute('aria-label', previousLanguage === 'sr' ? 'Preostalo vreme' : 'Time remaining');
 }

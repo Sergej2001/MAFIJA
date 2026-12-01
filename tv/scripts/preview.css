@@ -1,0 +1,8 @@
+#preview-panel {
+  position: absolute; inset: 8vh 3vw auto auto; z-index: 20;
+  max-width: min(27rem, 92vw); display: grid; gap: .45rem; padding: 1rem;
+  background: #292724; color: #f2e8d5; border: 1px solid #b99973;
+  box-shadow: 0 .4rem 1.3rem #0009;
+}
+#preview-panel label { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: .6rem; }
+#preview-panel :is(select, input) { max-width: 100%; }

@@ -35,7 +35,14 @@
         <p id="summary"></p>
         <h2 id="phase"></h2>
         <p id="timer" hidden></p>
+        <progress id="timer-progress" hidden></progress>
+        <p id="case-instruction"></p>
+        <p id="case-stamp"></p>
         <div id="detail"></div>
+        <div id="join" class="card" hidden>
+          <canvas id="join-qr" role="img"></canvas>
+          <div><a id="join-link"></a><p id="join-instructions"></p></div>
+        </div>
       </div>
       <div class="card roster-card">
         <div class="roster-header">
@@ -43,10 +50,6 @@
           <p id="count"></p>
         </div>
         <ul id="roster"></ul>
-      </div>
-      <div id="join" class="card" hidden>
-        <canvas id="join-qr" role="img"></canvas>
-        <div><a id="join-link"></a><p id="join-instructions"></p></div>
       </div>
     </section>
   </main>

@@ -138,7 +138,7 @@ async function verifyViewport(count, captureScreenshots = true) {
     await setViewport(width, height);
     assert.equal(await evaluate("document.querySelectorAll('#roster li').length"), count);
     assert.ok(await evaluate('document.documentElement.scrollWidth === innerWidth && document.documentElement.scrollHeight === innerHeight'));
-    assert.ok(await evaluate("parseFloat(getComputedStyle(document.querySelector('#phase')).fontSize) >= innerHeight * .06"));
+    assert.ok(await evaluate("parseFloat(getComputedStyle(document.querySelector('#phase')).fontSize) >= innerHeight * .045"));
     if (captureScreenshots) await capture(`lobby-${count}-${height}p`);
   }
   await setViewport(1920, 1080);
@@ -400,7 +400,7 @@ async function verifyProjection() {
   assert.equal(partial.audioSequence, reveal.audioSequence);
   for (const player of players.slice(1)) await game('/ready', { gameId }, player);
   await waitPhase('NIGHT');
-  assert.equal(await evaluate('getComputedStyle(document.body).backgroundColor'), 'rgb(18, 24, 46)');
+  assert.equal(await evaluate("getComputedStyle(document.body).getPropertyValue('--lighting').trim()"), '#343e50');
   await capture('night');
   assert.ok(await evaluate("document.querySelector('#join').hidden"));
   const civil = players.find(player => !player.mafia);
@@ -504,7 +504,7 @@ async function verifyProjection() {
   const fullConnection = await connectRoom(full);
   await verifyViewport(20);
   await evaluate("document.querySelector('#language').click()");
-  assert.equal(await evaluate("document.querySelector('#phase').textContent"), 'Lobi');
+  assert.equal(await evaluate("document.querySelector('#phase').textContent"), 'Novi slučaj');
   await capture('lobby-sr');
   await verifyFullscreen('sr');
   await verifyPublishedLabels(await (await api('/cinema/snapshot', { body: {}, cookie: fullConnection.cookie })).json());
@@ -702,7 +702,7 @@ try {
 
   if (process.env.CINEMA_STANDARD_ONLY === '1') await verifyStandardGames();
   else await verifyProjection();
-  const allowed = new Set(['/tv/', '/tv/board.js', '/tv/projection.js', '/tv/qrcode.mjs', '/api/cinema/snapshot', '/tv/screen.css', '/tv/screen.js', '/favicon.ico', '/api/cinema/pair', '/api/cinema/session']);
+  const allowed = new Set(['/tv/', '/tv/board.js', '/tv/investigation.js', '/tv/projection.js', '/tv/qrcode.mjs', '/api/cinema/snapshot', '/tv/screen.css', '/tv/screen.js', '/favicon.ico', '/api/cinema/pair', '/api/cinema/session']);
   for (const path of ['/tv/audio/room-output.js', '/tv/audio/browser-adapter.js', '/tv/audio/public-player.js',
     ...['lease','manager','effects','narration','preferences','scenes','catalog'].map(name => `/tv/shared-audio/${name}.js`)]) allowed.add(path);
   if (audioRun) allowed.add('/api/cinema/audio');

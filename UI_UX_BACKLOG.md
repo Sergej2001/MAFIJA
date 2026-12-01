@@ -2,6 +2,8 @@
 
 Kompletan redizajn u v0.5.0-alpha obuhvata mobilnu aplikaciju i Cinema Party TV. Funkcionalni TV prikaz v0.4.1 koristi postojeći mobilni identitet. Ilustracije, animacije, filmske scene i tranzicije za oba klijenta planirane su za v0.6.0-alpha.
 
+Etapa A je završena. Korisnik je vizuelno odobrio svih osam TV ekrana u Criminal Investigation dizajnu i završne dorade. Fizička provera dizajna v0.5 na Philips-u ostaje otvorena. Etapa B čeka odobreni dizajnerski koncept. [Specifikacija, rezultati i lokalni pregled](docs/V0_5_CINEMA_INVESTIGATION.md).
+
 Primedbe sa pojedinačnog praktičnog testiranja v0.2.0-alpha na iPhone-u.
 
 1. **Privatni istražni nalazi.** Istorija je na neočekivanom mestu i teško se pregleda. Razmotriti poseban odeljak „Moji nalazi“.

@@ -19,8 +19,8 @@ function Grain({ paper = false }: { paper?: boolean }) {
   );
 }
 
-export function InvestigationScreen({ children, mode = 'normal', scroll = true }: {
-  children: ReactNode; mode?: 'normal' | 'night'; scroll?: boolean;
+export function InvestigationScreen({ children, footer, mode = 'normal', scroll = true }: {
+  children: ReactNode; footer?: ReactNode; mode?: 'normal' | 'night'; scroll?: boolean;
 }) {
   return (
     <SafeAreaView style={[styles.screen, mode === 'night' && styles.night]}>
@@ -30,6 +30,7 @@ export function InvestigationScreen({ children, mode = 'normal', scroll = true }
           <View style={styles.content}>{children}</View>
         </ScrollView>
       ) : <View style={styles.fixedContent}>{children}</View>}
+      {footer && <View style={styles.footer}>{footer}</View>}
     </SafeAreaView>
   );
 }
@@ -97,6 +98,7 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 1, padding: space.lg },
   content: { width: '100%', maxWidth: size.content, alignSelf: 'center', gap: space.lg },
   fixedContent: { flex: 1, width: '100%', maxWidth: size.content, alignSelf: 'center', gap: space.lg, padding: space.lg },
+  footer: { width: '100%', maxWidth: size.content, alignSelf: 'center', paddingHorizontal: space.lg, paddingTop: space.sm },
   section: { gap: space.sm },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: space.sm },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

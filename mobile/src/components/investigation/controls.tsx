@@ -70,9 +70,30 @@ export function InvestigationInput({ label, error, disabled = false, code = fals
   );
 }
 
-export function RoomCodeInput({ label, value, onChangeText, error, disabled }: {
-  label: string; value: string; onChangeText: (value: string) => void; error?: string; disabled?: boolean;
+export function RoomCodeInput({ label, value, onChangeText, error, disabled, segmented = false }: {
+  label: string; value: string; onChangeText: (value: string) => void; error?: string; disabled?: boolean; segmented?: boolean;
 }) {
+  const [focused, setFocused] = useState(false);
+  if (segmented) return (
+    <View style={styles.field}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <View>
+        <View aria-hidden pointerEvents="none" style={styles.codeCells}>
+          {Array.from({ length: 6 }, (_, index) => (
+            <View key={index} style={[styles.codeCell, focused && index === Math.min(value.length, 5) && styles.inputFocus]}>
+              <Text style={styles.codeDigit}>{value[index] ?? '–'}</Text>
+            </View>
+          ))}
+        </View>
+        <TextInput accessibilityLabel={label} accessibilityHint={error} accessibilityState={{ disabled }}
+          value={value} onChangeText={raw => onChangeText(roomCodeInput(raw))}
+          editable={!disabled} inputMode="numeric" keyboardType="number-pad"
+          autoCorrect={false} autoComplete="off" caretHidden
+          onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} style={styles.codeOverlay} />
+      </View>
+      {error && <Text accessibilityRole="alert" style={styles.errorText}>{error}</Text>}
+    </View>
+  );
   return (
     <InvestigationInput code label={label} value={value} onChangeText={value => onChangeText(roomCodeInput(value))}
       error={error} disabled={disabled} inputMode="numeric" keyboardType="number-pad"
@@ -175,6 +196,11 @@ const styles = StyleSheet.create({
   },
   inputFocus: { borderColor: color.focus },
   paperFocus: { borderColor: color.focus, outlineColor: color.focus, outlineStyle: 'solid', outlineWidth: 2 },
+  codeCells: { flexDirection: 'row', gap: space.xs },
+  codeCell: { flex: 1, minHeight: size.touch, alignItems: 'center', justifyContent: 'center',
+    borderWidth: border.strong, borderColor: color.muted, backgroundColor: color.paperLight },
+  codeDigit: { color: color.accent, fontWeight: '800', fontVariant: ['tabular-nums'], fontSize: text.subtitle },
+  codeOverlay: { ...StyleSheet.absoluteFill, color: 'transparent', backgroundColor: 'transparent', outlineColor: color.focus, fontSize: text.body },
   code: { fontSize: text.title, letterSpacing: 4, fontVariant: ['tabular-nums'], textAlign: 'center' },
   errorBorder: { borderColor: color.destructive },
   errorText: { color: color.destructive, fontSize: text.small },

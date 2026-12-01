@@ -6,6 +6,8 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import { ApiError, request } from '../../services/roomService';
 import { useRoom } from '../../stores/RoomContext';
 import { AppButton } from '../ui/AppButton';
+import { InvestigationButton } from '../investigation/controls';
+import { investigation } from '../investigation/theme';
 
 const labels = {
   sr: {
@@ -38,15 +40,22 @@ type Status = {
 };
 type Action = 'ENABLE' | 'DISABLE' | 'ISSUE' | 'APPROVE' | 'DECLINE' | 'DISCONNECT' | 'REPLACE';
 
-export function CinemaHostPanel() {
+export function CinemaHostPanel({ investigationStyle = false }: { investigationStyle?: boolean } = {}) {
   const { session } = useRoom();
   if (!session?.room.players.some(player => player.id === session.playerId && player.host && !player.departed)) {
     return null;
   }
-  return <HostPanel key={session.room.id} code={session.room.code} token={session.sessionToken} />;
+  return <HostPanel key={session.room.id} code={session.room.code} token={session.sessionToken} investigationStyle={investigationStyle} />;
 }
 
-function HostPanel({ code, token }: { code: string; token: string }) {
+function CinemaAction({ label, onPress, busy, themed }: {
+  label: string; onPress: () => void; busy: boolean; themed: boolean;
+}) {
+  return themed ? <InvestigationButton label={label} variant="outline" disabled={busy} onPress={onPress} />
+    : <AppButton title={label} variant="text" disabled={busy} onPress={onPress} />;
+}
+
+function HostPanel({ code, token, investigationStyle }: { code: string; token: string; investigationStyle: boolean }) {
   const { language } = useLanguage();
   const t = labels[language];
   const [open, setOpen] = useState(false);
@@ -120,43 +129,44 @@ function HostPanel({ code, token }: { code: string; token: string }) {
     }
   }
 
-  const button = (title: string, action: Action) =>
-    <AppButton title={title} variant="text" disabled={busy} onPress={() => void send(action)} />;
+  const ink = (style: typeof styles.text | typeof styles.code) => investigationStyle ? [style, styles.investigationInk] : style;
 
   return (
-    <View style={styles.panel}>
-      <AppButton title={open ? t.close : t.open} variant="text" disabled={busy}
+    <View style={investigationStyle ? styles.investigationPanel : styles.panel}>
+      <CinemaAction label={open ? t.close : t.open} busy={busy} themed={investigationStyle}
         onPress={() => { setOpen(!open); setStatus(undefined); setError(undefined); }} />
       {open && <>
-        <Text style={styles.text}>{t.address}</Text>
-        <Text style={styles.text} selectable>{new URL('/tv/', API_BASE_URL).href}</Text>
-        <Text style={styles.text}>{t.room} {code}</Text>
-        {status && !status.enabled && button(t.enable, 'ENABLE')}
+        <Text style={ink(styles.text)}>{t.address}</Text>
+        <Text style={ink(styles.text)} selectable>{new URL('/tv/', API_BASE_URL).href}</Text>
+        <Text style={ink(styles.text)}>{t.room} {code}</Text>
+        {status && !status.enabled && <CinemaAction label={t.enable} busy={busy} themed={investigationStyle} onPress={() => void send('ENABLE')} />}
         {status?.enabled && <>
-          <Text style={styles.text}>{status.connected ? t.connected : t.disconnected}</Text>
+          <Text style={ink(styles.text)}>{status.connected ? t.connected : t.disconnected}</Text>
           {status.connected ? <>
-            {button(t.disconnect, 'DISCONNECT')}
-            {button(t.replace, 'REPLACE')}
-          </> : button(t.issue, 'ISSUE')}
+            {<CinemaAction label={t.disconnect} busy={busy} themed={investigationStyle} onPress={() => void send('DISCONNECT')} />}
+            {<CinemaAction label={t.replace} busy={busy} themed={investigationStyle} onPress={() => void send('REPLACE')} />}
+          </> : <CinemaAction label={t.issue} busy={busy} themed={investigationStyle} onPress={() => void send('ISSUE')} />}
           {status.code && seconds > 0 && <>
-            <Text style={styles.code} selectable>{status.code}</Text>
-            <Text style={styles.text}>{t.expires} {seconds} s</Text>
+            <Text style={ink(styles.code)} selectable>{status.code}</Text>
+            <Text style={ink(styles.text)}>{t.expires} {seconds} s</Text>
           </>}
           {status.attemptId && <>
-            <Text style={styles.text}>{t.pending}</Text>
-            {button(t.approve, 'APPROVE')}
-            {button(t.decline, 'DECLINE')}
+            <Text style={ink(styles.text)}>{t.pending}</Text>
+            {<CinemaAction label={t.approve} busy={busy} themed={investigationStyle} onPress={() => void send('APPROVE')} />}
+            {<CinemaAction label={t.decline} busy={busy} themed={investigationStyle} onPress={() => void send('DECLINE')} />}
           </>}
-          {button(t.disable, 'DISABLE')}
+          {<CinemaAction label={t.disable} busy={busy} themed={investigationStyle} onPress={() => void send('DISABLE')} />}
         </>}
-        {error && <Text accessibilityLiveRegion="polite" style={styles.text}>{t[error]}</Text>}
-        {!status && !error && <Text style={styles.text}>{t.loading}</Text>}
+        {error && <Text accessibilityLiveRegion="polite" style={ink(styles.text)}>{t[error]}</Text>}
+        {!status && !error && <Text style={ink(styles.text)}>{t.loading}</Text>}
       </>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  investigationPanel: { gap: investigation.space.sm },
+  investigationInk: { color: investigation.color.light },
   panel: { backgroundColor: Colors.surface, borderRadius: 12, paddingHorizontal: 12, gap: 4 },
   text: { color: Colors.text, fontSize: 15 },
   code: { color: Colors.gold, fontWeight: '700', fontSize: 24, letterSpacing: 3 },

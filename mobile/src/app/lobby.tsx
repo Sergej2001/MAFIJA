@@ -1,21 +1,28 @@
 import { CinemaHostPanel } from '../components/cinema/CinemaHostPanel';
-import { RoomAudioPanel } from '../audio/RoomAudioPanel';
+import { LobbyRoomAudio } from '../audio/RoomAudioPanel';
+import { useAudio } from '../audio/AudioProvider';
+import { InvestigationButton, InvestigationDialog } from '../components/investigation/controls';
+import { InvestigationNotice, PlayerDossierGrid } from '../components/investigation/dossiers';
+import { CaseDocument, CaseFolder, displayFont, DocumentText, InvestigationHeader, InvestigationHeaderActions, InvestigationScreen } from '../components/investigation/surfaces';
+import { InvestigationIcon } from '../components/investigation/InvestigationIcon';
+import { InvestigationLanguageChoices } from '../components/investigation/settings';
+import { lobbyDossiers, roomCodeForSharing } from '../components/investigation/lobbyPresentation';
+import { investigation } from '../components/investigation/theme';
+import { AudioPreferenceControls } from '../components/ui/AudioPreferenceControls';
+import { investigationLobby } from '../i18n/investigationLobby';
 import { useState } from 'react';
 
 import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
+  Clipboard,
+  Platform,
   Alert,
   Share,
 } from 'react-native';
 
 import { useRouter, Redirect } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
-import { Colors } from '../constants/colors';
-import { AppButton } from '../components/ui/AppButton';
 import { CustomPhaseForm } from '../components/ui/CustomPhaseForm';
 import { CustomRulesForm } from '../components/ui/CustomRulesForm';
 import { LobbySettingsEditor } from '../components/ui/LobbySettingsEditor';
@@ -49,7 +56,13 @@ function WaitingLobby({ session }: { session: RoomSession }) {
     connectionError,
   } = useRoom();
 
-  const { t, language } = useLanguage();
+  const { t, language, setLanguage } = useLanguage();
+  const { roomAudio } = useAudio();
+  const copy = investigationLobby[language];
+  const [panel, setPanel] = useState<'audio' | 'settings' | null>(null);
+  const [audioTab, setAudioTab] = useState<'room' | 'personal'>('room');
+  const [copyStatus, setCopyStatus] = useState<'copied' | 'copyError'>();
+  const [confirmLeave, setConfirmLeave] = useState(false);
 
   const g = gameTranslations[language];
 
@@ -60,6 +73,7 @@ function WaitingLobby({ session }: { session: RoomSession }) {
     useState(false);
 
   const [editing, setEditing] = useState(false);
+  const [showRules, setShowRules] = useState(false);
 
   const {
     room,
@@ -76,18 +90,33 @@ function WaitingLobby({ session }: { session: RoomSession }) {
   const canStart = isHost && room.players.length >= 4 && !startIssue &&
     !connectionError && !leaving && !starting && !editing;
 
-  const emptySlots = Math.max(
-    0,
-    room.settings.maxPlayers -
-      room.players.length
-  );
+  const publicCode = roomCodeForSharing(room.code);
+  const players = lobbyDossiers(room, playerId, { you: copy.you, joined: copy.joined, host: t.lobby.host });
+  const incomingProposal = roomAudio.status?.proposal?.playerId === playerId;
+
+  async function copyRoomCode() {
+    if (!publicCode) return;
+    try {
+      if (Platform.OS === 'web') await navigator.clipboard.writeText(publicCode);
+      else Clipboard.setString(publicCode);
+      setCopyStatus('copied');
+    } catch {
+      setCopyStatus('copyError');
+    }
+  }
 
   async function shareRoomCode() {
+    if (!publicCode) return;
 
     try {
-      await Share.share({
-        message: `MAFIJA — ${room.code}`,
-      });
+      const message = `MAFIJA — ${publicCode}`;
+      if (Platform.OS === 'web') {
+        if (!navigator.share) {
+          await copyRoomCode();
+          return;
+        }
+        await navigator.share({ text: message });
+      } else await Share.share({ message });
     } catch {
       Alert.alert(
         t.network.error,
@@ -178,414 +207,106 @@ function WaitingLobby({ session }: { session: RoomSession }) {
     }
   }
 
-  function handleLeaveRoom() {
+  const stopLeave = leaving || starting || editing;
+  const startReason = room.players.length < 4 ? t.lobby.minPlayers
+    : startIssue ? custom.errors[startIssue]
+    : connectionError ? t.reconnection.offline
+    : editing ? copy.editBeforeStart : undefined;
 
-    if (leaving || starting || editing) return;
-
-    Alert.alert(
-      t.lobby.leaveTitle,
-
-      isHost
-        ? t.lobby.leaveHostConfirmation
-        : t.lobby.leaveConfirmation,
-
-      [
-        {
-          text: t.lobby.cancel,
-          style: 'cancel',
-        },
-
-        {
-          text: t.lobby.leave,
-          style: 'destructive',
-          onPress: () => {
-            void leaveRoom();
-          },
-        },
-      ]
-    );
+  function showLeave() {
+    if (!stopLeave) { setPanel(null); setConfirmLeave(true); }
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-
-      <ScrollView
-        contentContainerStyle={styles.content}
-      >
-
-        <Text style={styles.title}>
-          {t.lobby.title}
-        </Text>
-
-        <RoomAudioPanel />
-        <CinemaHostPanel />
-
-        {connectionError && (
-          <Text accessibilityLiveRegion="polite" style={styles.error}>
-            {t.reconnection.offline}
-          </Text>
-        )}
-
-        <View style={styles.codeCard}>
-
-          <Text style={styles.label}>
-            {t.lobby.roomCode}
-          </Text>
-
-          <Text style={styles.roomCode}>
-            {room.code}
-          </Text>
-
-          <Text style={styles.description}>
-            {t.lobby.shareCode}
-          </Text>
-
-          <AppButton
-            title={t.lobby.share}
-            variant="text"
-            onPress={shareRoomCode}
-            disabled={leaving || starting}
-          />
-
+    <InvestigationScreen footer={isHost ? <View style={styles.footer}>
+      {startReason && <Text aria-live="polite" style={styles.footerReason}>{startReason}</Text>}
+      <InvestigationButton label={copy.start} onPress={() => void startGame()} disabled={!canStart} loading={starting} />
+    </View> : undefined}>
+      <InvestigationHeader title={copy.lobby}
+        back={{ label: t.common.back, onPress: showLeave }}
+        action={<InvestigationHeaderActions
+          audio={{ label: copy.audio, onPress: () => setPanel('audio') }}
+          settings={{ label: t.settings.title, onPress: () => setPanel('settings') }} />} />
+      {connectionError && <InvestigationNotice tone="warning" message={t.reconnection.offline} />}
+      {incomingProposal && <InvestigationButton variant="paper" label={copy.audioProposal}
+        onPress={() => { setAudioTab('room'); setPanel('audio'); }} />}
+      <CaseFolder>
+        <View aria-hidden style={styles.pin} />
+        <CaseDocument title={copy.caseNumber}>
+          <Text selectable style={styles.code}>{room.code}</Text>
+          <View style={styles.actions}>
+            <InvestigationButton label={copy.copy} variant="paper" disabled={!publicCode} onPress={() => void copyRoomCode()} />
+            <InvestigationButton label={t.lobby.share} variant="paper" disabled={!publicCode || leaving || starting}
+              onPress={() => void shareRoomCode()} />
+          </View>
+          {copyStatus && <InvestigationNotice tone={copyStatus === 'copied' ? 'success' : 'warning'} message={copy[copyStatus]} />}
+        </CaseDocument>
+      </CaseFolder>
+      <CaseDocument title={t.lobby.gameMode}>
+        <DocumentText>{t.createRoom[modeLabelKeys[room.settings.gameMode]]}</DocumentText>
+        <DocumentText>{t.lobby.discussion} {room.settings.discussionTime} {t.createRoom.seconds}</DocumentText>
+        {customRules && !editing && <InvestigationButton label={copy.details} variant="paper" selected={showRules}
+          onPress={() => setShowRules(value => !value)} />}
+        {isHost && !editing && <InvestigationButton label={copy.configure} variant="paper"
+          disabled={leaving || starting || connectionError} onPress={() => setEditing(true)} />}
+      </CaseDocument>
+      {customRules && !editing && showRules && <View style={styles.cinema}>
+        <CustomPhaseForm options={customRules} discussionTime={room.settings.discussionTime} />
+        <CustomRulesForm rules={customRules} capacity={room.settings.maxPlayers} />
+      </View>}
+      {isHost && editing && <LobbySettingsEditor room={room} sessionToken={sessionToken} offline={connectionError}
+        onCancel={() => setEditing(false)} onSaved={() => { setEditing(false); refreshRoom(); }} />}
+      <CaseDocument title={copy.dossiers}>
+        <DocumentText>{room.players.length} / {room.settings.maxPlayers}</DocumentText>
+        <PlayerDossierGrid players={players.map(player => ({ ...player, language }))} />
+      </CaseDocument>
+      {isHost && <View style={styles.cinema}>
+        <View style={styles.actions}>
+          <InvestigationIcon name="tv" color={investigation.color.light} />
+          <Text style={styles.cinemaTitle}>Cinema Party TV</Text>
         </View>
-
-        <View style={styles.sectionHeader}>
-
-          <Text style={styles.sectionTitle}>
-            {t.lobby.players}
-          </Text>
-
-          <Text style={styles.playerCount}>
-            {room.players.length}/
-            {room.settings.maxPlayers}
-          </Text>
-
+        <CinemaHostPanel investigationStyle />
+      </View>}
+      {!isHost && <CaseDocument><DocumentText>{copy.waiting}</DocumentText></CaseDocument>}
+      <InvestigationButton label={t.lobby.leave} variant="destructiveOutline" onPress={showLeave} disabled={stopLeave} loading={leaving} />
+      {panel === 'audio' && <InvestigationDialog visible presentation="sheet" title={copy.audio}
+        titleIcon={<InvestigationIcon name="volume" color={investigation.color.accent} />}
+        cancelLabel={copy.close} onDismiss={() => setPanel(null)}>
+        <View style={styles.actions}>
+          <InvestigationButton label={copy.roomAudio} selected={audioTab === 'room'} variant={audioTab === 'room' ? 'primary' : 'paper'}
+            onPress={() => setAudioTab('room')} />
+          <InvestigationButton label={copy.personal} selected={audioTab === 'personal'} variant={audioTab === 'personal' ? 'primary' : 'paper'}
+            onPress={() => setAudioTab('personal')} />
         </View>
-
-        <View style={styles.playerList}>
-
-          {room.players.map((player) => (
-
-            <View
-              key={player.id}
-              style={[
-                styles.playerCard,
-                player.id === playerId &&
-                  styles.currentPlayerCard,
-              ]}
-            >
-
-              <View style={styles.avatar}>
-
-                <Text style={styles.avatarText}>
-                  {player.host
-                    ? '♛'
-                    : player.nickname
-                        .charAt(0)
-                        .toUpperCase()}
-                </Text>
-
-              </View>
-
-              <View style={styles.playerInfo}>
-
-                <Text style={styles.playerName}>
-                  {player.nickname}
-
-                  {player.id === playerId
-                    ? ` (${t.lobby.you})`
-                    : ''}
-                </Text>
-
-                {player.host && (
-                  <Text style={styles.hostLabel}>
-                    {t.lobby.host}
-                  </Text>
-                )}
-
-              </View>
-
-              <Text style={styles.joined}>
-                ✓
-              </Text>
-
-            </View>
-
-          ))}
-
-          {Array.from(
-            { length: emptySlots },
-            (_, index) => (
-
-              <View
-                key={`empty-${index}`}
-                style={styles.emptyCard}
-              >
-
-                <Text style={styles.emptyIcon}>
-                  +
-                </Text>
-
-                <Text style={styles.emptyText}>
-                  {t.lobby.emptySlot}
-                </Text>
-
-              </View>
-
-            )
-          )}
-
-        </View>
-
-        <View style={styles.settingsCard}>
-
-          <Text style={styles.description}>
-            {t.lobby.gameMode}:{' '}
-            {t.createRoom[modeLabelKeys[room.settings.gameMode]]}
-          </Text>
-
-          {customRules ? (!editing && (
-            <>
-              <CustomPhaseForm options={customRules} discussionTime={room.settings.discussionTime} />
-              <CustomRulesForm rules={customRules} capacity={room.settings.maxPlayers} />
-            </>
-          )) : (
-            <Text style={styles.description}>
-              {t.lobby.discussion}{' '}{room.settings.discussionTime}{' '}{t.createRoom.seconds}
-            </Text>
-          )}
-          {startIssue && (
-            <Text style={styles.error} accessibilityLiveRegion="polite">{custom.errors[startIssue]}</Text>
-          )}
-        </View>
-
-        {isHost && (editing ? (
-          <LobbySettingsEditor
-            room={room}
-            sessionToken={sessionToken}
-            offline={connectionError}
-            onCancel={() => setEditing(false)}
-            onSaved={() => {
-              setEditing(false);
-              refreshRoom();
-            }}
-          />
-        ) : (
-          <AppButton
-            title={custom.edit}
-            variant="text"
-            disabled={leaving || starting || connectionError}
-            onPress={() => setEditing(true)}
-          />
-        ))}
-
-        {isHost ? (
-
-          <>
-
-            <AppButton
-              title={
-                starting
-                  ? g.starting
-                  : t.lobby.startGame
-              }
-              disabled={!canStart}
-              onPress={startGame}
-            />
-
-            {room.players.length < 4 && !customRules && (
-              <Text style={styles.waitingText}>
-                {t.lobby.minPlayers}
-              </Text>
-            )}
-
-          </>
-
-        ) : (
-
-          <Text style={styles.waitingText}>
-            {t.lobby.waitingForHost}
-          </Text>
-
-        )}
-
-        <AppButton
-          title={
-            leaving
-              ? t.lobby.leaving
-              : t.lobby.leave
-          }
-          variant="text"
-          onPress={handleLeaveRoom}
-          disabled={leaving || starting || editing}
-        />
-
-      </ScrollView>
-
-    </SafeAreaView>
+        {audioTab === 'room' ? <LobbyRoomAudio /> :
+          <CaseDocument title={copy.personal}><AudioPreferenceControls appearance="investigation" /></CaseDocument>}
+      </InvestigationDialog>}
+      {panel === 'settings' && <InvestigationDialog visible presentation="sheet" title={t.settings.title}
+        titleIcon={<InvestigationIcon name="settings" color={investigation.color.accent} />}
+        cancelLabel={copy.close} onDismiss={() => setPanel(null)}>
+        <CaseDocument title={t.settings.language}>
+          <InvestigationLanguageChoices language={language} locale={language} change={setLanguage} />
+        </CaseDocument>
+        <CaseDocument title={t.settings.audio}><AudioPreferenceControls appearance="investigation" /></CaseDocument>
+        <InvestigationButton label={t.lobby.leave} variant="destructiveOutline" disabled={stopLeave} onPress={showLeave} />
+      </InvestigationDialog>}
+      <InvestigationDialog visible={confirmLeave} title={t.lobby.leaveTitle} cancelLabel={t.lobby.cancel}
+        onDismiss={() => setConfirmLeave(false)}
+        confirm={{ label: t.lobby.leave, destructive: true, onPress: () => { setConfirmLeave(false); void leaveRoom(); } }}>
+        <DocumentText>{isHost ? t.lobby.leaveHostConfirmation : t.lobby.leaveConfirmation}</DocumentText>
+      </InvestigationDialog>
+    </InvestigationScreen>
   );
 }
 
 const styles = StyleSheet.create({
-
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-
-  content: {
-    padding: 24,
-    gap: 20,
-    flexGrow: 1,
-  },
-
-  title: {
-    fontSize: 32,
-    fontWeight: '800',
-    color: Colors.gold,
-    textAlign: 'center',
-  },
-
-  codeCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: 20,
-    padding: 24,
-    alignItems: 'center',
-    gap: 8,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-
-  label: {
-    fontSize: 14,
-    color: Colors.textSecondary,
-    fontWeight: '600',
-  },
-
-  roomCode: {
-    color: Colors.gold,
-    fontSize: 42,
-    fontWeight: '900',
-    letterSpacing: 6,
-  },
-
-  description: {
-    fontSize: 15,
-    color: Colors.textSecondary,
-    lineHeight: 22,
-  },
-
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: Colors.text,
-  },
-
-  playerCount: {
-    color: Colors.success,
-    fontWeight: '700',
-    fontSize: 18,
-  },
-
-  playerList: {
-    gap: 10,
-  },
-
-  playerCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 14,
-    gap: 12,
-    borderRadius: 14,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-
-  currentPlayerCard: {
-    borderColor: Colors.gold,
-  },
-
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: Colors.surfaceLight,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-
-  avatarText: {
-    color: Colors.gold,
-    fontSize: 22,
-    fontWeight: '800',
-  },
-
-  playerInfo: {
-    flex: 1,
-  },
-
-  playerName: {
-    fontSize: 16,
-    color: Colors.text,
-    fontWeight: '600',
-  },
-
-  hostLabel: {
-    fontSize: 12,
-    color: Colors.gold,
-    marginTop: 4,
-  },
-
-  joined: {
-    color: Colors.success,
-    fontSize: 22,
-  },
-
-  emptyCard: {
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderStyle: 'dashed',
-    borderRadius: 14,
-    padding: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 15,
-  },
-
-  emptyIcon: {
-    fontSize: 24,
-    color: Colors.textSecondary,
-  },
-
-  emptyText: {
-    fontSize: 15,
-    color: Colors.textSecondary,
-    opacity: 0.6,
-  },
-
-  settingsCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: 14,
-    padding: 16,
-    gap: 8,
-  },
-
-  waitingText: {
-    fontSize: 14,
-    color: Colors.textSecondary,
-    textAlign: 'center',
-  },
-
-  error: {
-    color: Colors.error,
-    textAlign: 'center',
-    fontSize: 14,
-  },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: investigation.space.sm },
+  pin: { width: 8, height: 8, borderRadius: 4, backgroundColor: investigation.color.red, alignSelf: 'center' },
+  code: { color: investigation.color.accent, fontFamily: displayFont, fontSize: 36, fontWeight: '800',
+    fontVariant: ['tabular-nums'], textAlign: 'center', letterSpacing: 2 },
+  cinema: { padding: investigation.space.md, gap: investigation.space.sm,
+    backgroundColor: investigation.color.board, borderWidth: 1, borderColor: investigation.color.edge },
+  cinemaTitle: { color: investigation.color.light, fontFamily: displayFont, fontSize: investigation.text.subtitle, fontWeight: '700' },
+  footer: { gap: investigation.space.xs, paddingBottom: investigation.space.xs },
+  footerReason: { color: investigation.color.light, fontSize: investigation.text.small },
 });

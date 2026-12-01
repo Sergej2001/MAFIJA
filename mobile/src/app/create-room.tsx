@@ -1,17 +1,16 @@
+import { RoomEntryScreen } from '../components/investigation/RoomEntryScreen';
+import { InvestigationButton, InvestigationInput } from '../components/investigation/controls';
+import { InvestigationNotice } from '../components/investigation/dossiers';
+import { investigationLobby } from '../i18n/investigationLobby';
 import { useAudio } from '../audio/AudioProvider';
 import { useRef, useState } from 'react';
-import { Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { AppScreen } from '../components/ui/AppScreen';
-import { AppButton } from '../components/ui/AppButton';
-import { AppInput } from '../components/ui/AppInput';
-import { RoomSettingsForm } from '../components/ui/RoomSettingsForm';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useRoom } from '../stores/RoomContext';
 import { roomService } from '../services/roomService';
 import { getApiErrorMessage, getCustomApiErrorMessage } from '../services/apiError';
-import { roomSettingsDraft, validateRoomSettings } from '../services/roomSettings';
+import { roomSettingsDraft } from '../services/roomSettings';
 
 export default function CreateRoomScreen() {
   const { feedback, markRoomEntry } = useAudio();
@@ -20,16 +19,14 @@ export default function CreateRoomScreen() {
   const { beginSession } = useRoom();
 
   const [nickname, setNickname] = useState('');
-  const [settings, setSettings] = useState(() => roomSettingsDraft({
-    gameMode: 'EXTENDED', maxPlayers: 8, discussionTime: 120,
-  }));
+  const settings = roomSettingsDraft({ gameMode: 'EXTENDED', maxPlayers: 8, discussionTime: 120 });
+  const copy = investigationLobby[language];
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const submitting = useRef(false);
-  const issue = validateRoomSettings(settings, 0);
 
   async function handleCreateRoom() {
-    if (submitting.current || issue) return;
+    if (submitting.current) return;
     const name = nickname.trim();
 
     if (name.length < 2 || name.length > 20) {
@@ -49,7 +46,7 @@ export default function CreateRoomScreen() {
       router.replace('/lobby');
     } catch (error) {
       feedback('invalid');
-      Alert.alert(t.network.error, getCustomApiErrorMessage(error, language) ?? getApiErrorMessage(error, t.network));
+      setError(getCustomApiErrorMessage(error, language) ?? getApiErrorMessage(error, t.network));
     } finally {
       submitting.current = false;
       setLoading(false);
@@ -57,25 +54,13 @@ export default function CreateRoomScreen() {
   }
 
   return (
-    <AppScreen title={t.createRoom.title} subtitle={t.createRoom.subtitle}>
-      <AppInput
-        label={t.common.nickname}
-        placeholder={t.common.nicknamePlaceholder}
-        value={nickname}
-        maxLength={20}
-        editable={!loading}
-        error={error}
-        onChangeText={value => {
-          setNickname(value);
-          setError('');
-        }}
-      />
-      <RoomSettingsForm settings={settings} disabled={loading} onChange={setSettings} />
-      <AppButton
-        title={loading ? t.network.loading : t.createRoom.create}
-        onPress={handleCreateRoom}
-        disabled={loading || Boolean(issue)}
-      />
-    </AppScreen>
+    <RoomEntryScreen heading={copy.newCase} stamp={copy.opening} title={copy.createTitle}
+      description={copy.createDescription} note={copy.codeNote}>
+      <InvestigationInput label={t.common.nickname} placeholder={t.common.nicknamePlaceholder}
+        value={nickname} maxLength={20} disabled={loading}
+        onChangeText={value => { setNickname(value); setError(''); }} />
+      {error ? <InvestigationNotice tone="error" message={error} /> : null}
+      <InvestigationButton label={copy.createTitle} onPress={handleCreateRoom} loading={loading} />
+    </RoomEntryScreen>
   );
 }

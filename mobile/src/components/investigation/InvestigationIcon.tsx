@@ -2,6 +2,7 @@ import { SymbolView } from 'expo-symbols';
 import type { SymbolViewProps } from 'expo-symbols';
 
 const symbols = {
+  tv: { ios: 'tv', android: 'tv', web: 'tv' },
   settings: { ios: 'gearshape', android: 'settings', web: 'settings' },
   volume: { ios: 'speaker.wave.2', android: 'volume_up', web: 'volume_up' },
 } as const satisfies Record<string, SymbolViewProps['name']>;

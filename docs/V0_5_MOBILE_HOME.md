@@ -44,8 +44,7 @@ ponovo otvori aplikaciju. Oba izbora treba da ostanu sačuvana.
 Korisnik je nakon fizičkog pregleda odobrio svih **8/8 stavki etape C**.
 Potvrda obuhvata izgled početnog ekrana, navigaciju, globalna
 podešavanja, promenu jezika, lični zvuk, vibracije i trajno čuvanje
-podešavanja. Ostale fizičke provere ostaju otvorene. Etapa D čeka
-odobrenje vizuelnog koncepta.
+podešavanja. Ostale fizičke provere ostaju otvorene. Etapa D ima zaseban [plan fizičke provere](V0_5_MOBILE_LOBBY.md).
 
 ## Automatizovana provera
 

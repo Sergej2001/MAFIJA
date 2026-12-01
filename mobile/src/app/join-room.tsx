@@ -1,11 +1,11 @@
+import { RoomEntryScreen } from '../components/investigation/RoomEntryScreen';
+import { InvestigationButton, InvestigationInput, RoomCodeInput } from '../components/investigation/controls';
+import { InvestigationNotice } from '../components/investigation/dossiers';
+import { investigationLobby } from '../i18n/investigationLobby';
 import { useAudio } from '../audio/AudioProvider';
-import { useState } from 'react';
-import { Alert } from 'react-native';
+import { useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { AppScreen } from '../components/ui/AppScreen';
-import { AppButton } from '../components/ui/AppButton';
-import { AppInput } from '../components/ui/AppInput';
 
 import { useLanguage } from '../i18n/LanguageContext';
 import { useRoom } from '../stores/RoomContext';
@@ -13,7 +13,8 @@ import { roomService } from '../services/roomService';
 import { getApiErrorMessage } from '../services/apiError';
 
 export default function JoinRoomScreen() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const copy = investigationLobby[language];
   const { markRoomEntry } = useAudio();
   const router = useRouter();
   const { beginSession } = useRoom();
@@ -28,9 +29,12 @@ export default function JoinRoomScreen() {
   const [codeError, setCodeError] = useState('');
 
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const submitting = useRef(false);
 
   async function handleJoinRoom() {
-    if (loading) return;
+    if (submitting.current) return;
+    setError('');
 
     const name = nickname.trim();
 
@@ -52,6 +56,7 @@ export default function JoinRoomScreen() {
       return;
     }
 
+    submitting.current = true;
     setLoading(true);
 
     try {
@@ -67,56 +72,23 @@ export default function JoinRoomScreen() {
 
       router.replace('/lobby');
     } catch (error) {
-      Alert.alert(
-        t.network.error,
-        getApiErrorMessage(error, t.network)
-      );
+      setError(getApiErrorMessage(error, t.network));
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   }
 
   return (
-    <AppScreen
-      title={t.joinRoom.title}
-      subtitle={t.joinRoom.subtitle}
-    >
-      <AppInput
-        label={t.common.nickname}
-        placeholder={t.common.nicknamePlaceholder}
-        value={nickname}
-        maxLength={20}
-        editable={!loading}
-        error={nameError}
-        onChangeText={(value) => {
-          setNickname(value);
-          setNameError('');
-        }}
-      />
-
-      <AppInput
-        label={t.joinRoom.roomCode}
-        placeholder={t.joinRoom.codePlaceholder}
-        value={roomCode}
-        keyboardType="number-pad"
-        maxLength={6}
-        editable={!loading}
-        error={codeError}
-        onChangeText={(value) => {
-          setRoomCode(value.replace(/\D/g, ''));
-          setCodeError('');
-        }}
-      />
-
-      <AppButton
-        title={
-          loading
-            ? t.network.loading
-            : t.joinRoom.join
-        }
-        onPress={handleJoinRoom}
-        disabled={loading}
-      />
-    </AppScreen>
+    <RoomEntryScreen heading={copy.existing} stamp={copy.access} title={copy.joinTitle} note={copy.codeHelp}>
+      <InvestigationInput label={t.common.nickname} placeholder={t.common.nicknamePlaceholder}
+        value={nickname} maxLength={20} disabled={loading}
+        onChangeText={value => { setNickname(value); setNameError(''); setError(''); }} />
+      {nameError ? <InvestigationNotice tone="error" message={nameError} /> : null}
+      <RoomCodeInput segmented label={copy.sixDigits} value={roomCode} disabled={loading}
+        onChangeText={value => { setRoomCode(value); setCodeError(''); setError(''); }} />
+      {codeError || error ? <InvestigationNotice tone="error" message={codeError || error} /> : null}
+      <InvestigationButton label={t.joinRoom.join} onPress={handleJoinRoom} loading={loading} />
+    </RoomEntryScreen>
   );
 }

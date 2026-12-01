@@ -155,7 +155,7 @@ test('personal audio remains available without a shared audio snapshot and can o
   let language = 'sr';
   const room = { id:'room', players:[] };
   const { RoomAudioPanel } = await load('../src/audio/RoomAudioPanel.tsx', {
-    ...ui, Switch:'Switch', AudioPreferenceControls:'AudioPreferenceControls',
+    ...ui, ...investigationUI, Switch:'Switch', AudioPreferenceControls:'AudioPreferenceControls',
     useState: () => [open, change => { open = change(open); }],
     useLanguage: () => ({ language }),
     useRoom: () => ({ session:{ room, playerId:'guest' }, game:{ phase } }),
@@ -210,7 +210,7 @@ test('folding local controls leaves the phase view and its selection key intact 
   const useRoom = () => ({ session:{room,playerId:'human',sessionToken:'test'}, game, privateRole });
   let open = false;
   const { RoomAudioPanel } = await load('../src/audio/RoomAudioPanel.tsx', {
-    ...ui, Switch:'Switch', AudioPreferenceControls:'AudioPreferenceControls',
+    ...ui, ...investigationUI, Switch:'Switch', AudioPreferenceControls:'AudioPreferenceControls',
     useState: () => [open, change => { open = change(open); }], useRoom, useLanguage: () => ({ language:'en' }),
   });
   const { default: GameScreen } = await load('../src/app/game.tsx', {
@@ -258,7 +258,7 @@ test('only the host can cancel the displayed proposal and supplies its ID and re
   const status = { revision: 7, narratorLanguage: 'sr', proposal: { requestId:'latest', playerId:'guest' }, members:[] };
   const sent = [];
   const { RoomAudioPanel } = await load('../src/audio/RoomAudioPanel.tsx', {
-    ...ui, React:{...ui.React, Fragment:'Fragment'}, Switch:'Switch', AudioPreferenceControls:'AudioPreferenceControls',
+    ...ui, ...investigationUI, React:{...ui.React, Fragment:'Fragment'}, Switch:'Switch', AudioPreferenceControls:'AudioPreferenceControls',
     useState: () => [true, () => {}], useLanguage: () => ({ language }), cancelProposalCommand,
     useRoom: () => ({ session:{ playerId, room:{ players:[{ id:'host', host:true }, { id:'guest' }] } } }),
     useAudio: () => ({ roomAudio:{ status, send:command => sent.push(command) } }),
@@ -286,7 +286,7 @@ test('only the current non-departed host gets the Cinema controls', async () => 
   const room = {id:'room', code:'123456', players:[player]};
   let session = {room, playerId:'host', sessionToken:'test'};
   const { CinemaHostPanel } = await load('../src/components/cinema/CinemaHostPanel.tsx', {
-    ...ui, useRoom: () => ({session}),
+    ...ui, ...investigationUI, useRoom: () => ({session}),
   });
   assert.equal(CinemaHostPanel().props.code, room.code);
   player.host = false;
@@ -299,20 +299,45 @@ test('only the current non-departed host gets the Cinema controls', async () => 
 });
 
 test('Cinema QR pre-fills only a six-digit player join code without joining automatically', async () => {
+  const { investigationLobby } = await import('../src/i18n/investigationLobby.ts');
   let params = { roomCode: '123456' };
   const { default: JoinRoom } = await load('../src/app/join-room.tsx', {
-    ...ui, AppScreen: 'AppScreen', AppInput: 'AppInput',
+    ...ui, ...investigationUI, investigationLobby, RoomEntryScreen: 'RoomEntryScreen', InvestigationInput: 'InvestigationInput', RoomCodeInput: 'RoomCodeInput', useRef: current => ({current}),
     useRoom: () => ({}), useAudio: () => ({}), useRouter: () => ({}),
-    useLanguage: () => ({ t: translations.en }),
+    useLanguage: () => ({ t: translations.en, language: 'en' }),
     useLocalSearchParams: () => params,
     roomService: { joinRoom: () => assert.fail('QR must not join automatically') },
     useState: value => [typeof value === 'function' ? value() : value, () => {}],
   });
-  const roomInput = () => nodes(JoinRoom()).find(node => node.props?.label === translations.en.joinRoom.roomCode);
+  const roomInput = () => nodes(JoinRoom()).find(node => node.type === 'RoomCodeInput');
   assert.equal(roomInput().props.value, '123456');
   params = { roomCode: '123456&token=invalid' };
   assert.equal(roomInput().props.value, '');
   params = {};
   assert.equal(roomInput().props.value, '');
-  assert.equal(roomInput().props.editable, true);
+  assert.equal(roomInput().props.disabled, false);
+});
+
+test('lobby audio presentation retains host versus recipient command gates', async () => {
+  const { cancelProposalCommand } = await load('../src/audio/roomAudioApi.ts', { request: () => {} });
+  let playerId = 'host';
+  const status = { revision: 9, narratorLanguage: 'sr', activePlayerId: 'host',
+    proposal: { requestId: 'p1', playerId: 'guest' }, members: [] };
+  const commands = [];
+  const { LobbyRoomAudio } = await load('../src/audio/RoomAudioPanel.tsx', {
+    ...ui, ...investigationUI, React: { ...ui.React, Fragment: 'Fragment' }, cancelProposalCommand,
+    useState: value => [value, () => {}], useLanguage: () => ({ language: 'en' }),
+    useRoom: () => ({ session: { playerId, room: { players: [{ id: 'host', host: true }, { id: 'guest' }] } } }),
+    useAudio: () => ({ roomAudio: { status, send: command => commands.push(command) } }),
+  });
+  const buttons = () => {
+    const panel = LobbyRoomAudio();
+    return nodes(panel.type(panel.props)).filter(node => node.type === 'InvestigationButton');
+  };
+  buttons().find(button => button.props.label === 'Cancel proposal').props.onPress();
+  assert.deepEqual(commands[0], { action: 'CANCEL_PROPOSAL', requestId: 'p1', revision: 9 });
+  playerId = 'guest';
+  assert.ok(!buttons().some(button => button.props.label === 'Cancel proposal'));
+  buttons().find(button => button.props.label === 'Accept').props.onPress();
+  assert.deepEqual(commands[1], { action: 'ACCEPT', requestId: 'p1', revision: 9 });
 });

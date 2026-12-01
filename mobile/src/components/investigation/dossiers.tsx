@@ -14,6 +14,8 @@ export type PlayerDossierProps = {
   status: DossierStatus;
   language: InvestigationLanguage;
   host?: boolean;
+  selfLabel?: string;
+  publicStatusLabel?: string;
   selection?: DossierSelection;
   onPress?: () => void;
   variant?: 'regular' | 'small' | 'horizontal';
@@ -32,15 +34,16 @@ function Silhouette({ compact, crossedOut }: { compact: boolean; crossedOut?: bo
   );
 }
 
-export function PlayerDossier({ name, status, language, host = false, selection, onPress, variant = 'regular' }: PlayerDossierProps) {
+export function PlayerDossier({ name, status, language, host = false, selfLabel, publicStatusLabel, selection, onPress, variant = 'regular' }: PlayerDossierProps) {
   const [focused, setFocus] = useState(false);
   const state = dossierState(status, host, selection, language);
   const horizontal = variant === 'horizontal';
-  const copy = [name, state.publicLabel, state.selectionLabel].filter(Boolean).join(', ');
+  const publicLabel = publicStatusLabel ?? state.publicLabel;
+  const copy = [name, publicLabel, selfLabel, state.selectionLabel].filter(Boolean).join(', ');
   const card = [
     styles.dossier, horizontal && styles.horizontal,
     (status === 'eliminated' || status === 'departed' || status === 'disconnected') && styles.muted,
-    state.selected && styles.selected, state.disabled && !state.selected && styles.inactive,
+    (state.selected || selfLabel) && styles.selected, state.disabled && !state.selected && styles.inactive,
   ];
   const contents = (
     <>
@@ -48,7 +51,8 @@ export function PlayerDossier({ name, status, language, host = false, selection,
       <Silhouette compact={variant !== 'regular'} crossedOut={state.crossedOut} />
       <View style={styles.identity}>
         <Text style={[styles.name, !horizontal && styles.center]}>{name}</Text>
-        <Text style={[styles.status, !horizontal && styles.center, state.crossedOut && styles.eliminated]}>{state.publicLabel}</Text>
+        <Text style={[styles.status, !horizontal && styles.center, state.crossedOut && styles.eliminated]}>{publicLabel}</Text>
+        {selfLabel && <Text style={[styles.selection, !horizontal && styles.center]}>{selfLabel}</Text>}
         {selection && selection !== 'available' && (
           <Text style={[styles.selection, !horizontal && styles.center]}>{state.selected ? '✓ ' : ''}{state.selectionLabel}</Text>
         )}

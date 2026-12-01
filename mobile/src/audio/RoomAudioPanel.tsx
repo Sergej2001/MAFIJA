@@ -7,6 +7,11 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { useRoom } from '../stores/RoomContext';
 import { useAudio } from './AudioProvider';
 import { CinemaMixControls } from './CinemaMixControls';
+import { InvestigationButton } from '../components/investigation/controls';
+import { PanelSwitch, InvestigationLanguageChoices } from '../components/investigation/settings';
+import { investigation } from '../components/investigation/theme';
+import { CaseDocument } from '../components/investigation/surfaces';
+import { investigationLobby } from '../i18n/investigationLobby';
 import { cancelProposalCommand } from './roomAudioApi';
 
 const labels = {
@@ -50,14 +55,19 @@ export function RoomAudioPanel() {
   );
 }
 
-function SharedRoomAudioControls() {
+export function LobbyRoomAudio() {
+  return <SharedRoomAudioControls themed />;
+}
+
+function SharedRoomAudioControls({ themed = false }: { themed?: boolean } = {}) {
   const { session } = useRoom();
   const { roomAudio, transferPilotSupported, ready } = useAudio();
   const { language } = useLanguage();
   const [expanded, setExpanded] = useState(false);
   const t = labels[language];
   const { status, send } = roomAudio;
-  if (!session || !status) return null;
+  if (!session || !status) return themed
+    ? <Text style={styles.paperInk}>{investigationLobby[language].unavailableAudio}</Text> : null;
   const self = session.playerId;
   const players = session.room.players;
   const host = players.some(player => player.id === self && player.host);
@@ -65,53 +75,69 @@ function SharedRoomAudioControls() {
   const request = status.proposal;
   const cinema = status.cinema;
   const name = (id: string | null) => id && id === cinema?.deviceId ? t.tv : players.find(player => player.id === id)?.nickname;
+  function action(label: string, onPress: () => void, options: { variant?: 'text' | 'secondary'; disabled?: boolean } = {}) {
+    const { disabled, variant } = options;
+    return themed ? <InvestigationButton label={label} onPress={onPress} disabled={disabled} variant="paper" />
+      : <AppButton title={label} onPress={onPress} disabled={disabled} variant={variant} />;
+  }
+  const ink = themed ? styles.paperInk : styles.info;
+  const activeDevice = status.transferring ? t.transfer : name(status.activePlayerId) ?? t.none;
   return (
-    <View style={styles.shared}>
-      <AppButton variant="text" title={t.settings} onPress={() => setExpanded(value => !value)} />
-      <Text style={styles.info}>{t.title} · {status.transferring ? t.transfer : name(status.activePlayerId) ?? t.none}</Text>
-      {(expanded || request?.playerId === self) && <>
-        <Text style={styles.info}>{t.narrator} · {status.narratorLanguage === 'en' ? 'English' : 'Srpski'}</Text>
-        {host && <View style={styles.buttons}>
+    <View style={themed ? styles.paper : styles.shared}>
+      {!themed && action(t.settings, () => setExpanded(value => !value), { variant: 'text' })}
+      {themed ? <CaseDocument title={t.title}><Text style={styles.paperInk}>{activeDevice}</Text></CaseDocument>
+        : <Text style={ink}>{t.title} · {activeDevice}</Text>}
+      {(themed || expanded || request?.playerId === self) && <>
+        {themed && host ? <CaseDocument title={t.narrator}>
+          <InvestigationLanguageChoices language={status.narratorLanguage} locale={language}
+            change={value => { if (value !== status.narratorLanguage) send({ action: 'SET_NARRATOR_LANGUAGE', narratorLanguage: value, revision: status.revision }); }} />
+        </CaseDocument> : <Text style={ink}>{t.narrator} · {status.narratorLanguage === 'en' ? 'English' : 'Srpski'}</Text>}
+        {!themed && host && <View style={styles.buttons}>
           {(['sr', 'en'] as const).map(value => (
-            <AppButton key={value} title={value === 'sr' ? 'Srpski' : 'English'}
-              variant="secondary" disabled={status.narratorLanguage === value}
-              onPress={() => send({ action: 'SET_NARRATOR_LANGUAGE', narratorLanguage: value, revision: status.revision })} />
+            <View key={value}>{action(value === 'sr' ? 'Srpski' : 'English',
+              () => send({ action: 'SET_NARRATOR_LANGUAGE', narratorLanguage: value, revision: status.revision }),
+              { variant: 'secondary', disabled: status.narratorLanguage === value })}</View>
           ))}
         </View>}
-        {cinema?.deviceId && <Text style={styles.info}>{t.tv} · {cinema.ready ? t.available : t.tvNotReady}</Text>}
-        {host && cinema?.deviceId && <AppButton variant="secondary" title={t.chooseTv}
-          disabled={!cinema.ready || status.activePlayerId === cinema.deviceId || request?.playerId === cinema.deviceId}
-          onPress={() => send({ action: 'SELECT_TV', playerId: cinema.deviceId!, revision: status.revision })} />}
-        {host && cinema && <CinemaMixControls mix={cinema.mix}
+        {cinema?.deviceId && <Text style={ink}>{t.tv} · {cinema.ready ? t.available : t.tvNotReady}</Text>}
+        {host && cinema?.deviceId && action(t.chooseTv, () =>
+          send({ action: 'SELECT_TV', playerId: cinema.deviceId!, revision: status.revision }),
+          { variant: 'secondary', disabled: !cinema.ready || status.activePlayerId === cinema.deviceId || request?.playerId === cinema.deviceId })}
+        {host && cinema && <CinemaMixControls themed={themed} mix={cinema.mix}
           save={mix => send({ action: 'SET_CINEMA_MIX', mix, revision: status.revision })} />}
-        {request && <Text style={styles.info}>{t.waiting} · {name(request.playerId)}</Text>}
-        {host && !granted && <AppButton variant="secondary" title={t.optIn} onPress={() => send({ action: 'ACCEPT' })} />}
-        {host && request && <AppButton variant="secondary" title={t.cancel} onPress={() => {
+        {request && <Text style={ink}>{t.waiting} · {name(request.playerId)}</Text>}
+        {host && !granted && action(t.optIn, () => send({ action: 'ACCEPT' }), { variant: 'secondary' })}
+        {host && request && action(t.cancel, () => {
           const command = cancelProposalCommand(status);
           if (command) send(command);
-        }} />}
-        {request?.playerId === self && <View style={styles.buttons}>
-          <AppButton title={t.accept} onPress={() => send({ action: 'ACCEPT', requestId: request.requestId, revision: status.revision })} />
-          <AppButton variant="secondary" title={t.decline} onPress={() => send({ action: 'DECLINE', requestId: request.requestId, revision: status.revision })} />
+        }, { variant: 'secondary' })}
+        {request?.playerId === self && <View style={themed ? styles.paper : styles.buttons}>
+          {action(t.accept, () => send({ action: 'ACCEPT', requestId: request.requestId, revision: status.revision }))}
+          {action(t.decline, () => send({ action: 'DECLINE', requestId: request.requestId, revision: status.revision }), { variant: 'secondary' })}
         </View>}
-        {granted && <AppButton variant="secondary" title={t.withdraw} onPress={() => send({ action: 'WITHDRAW' })} />}
-        {transferPilotSupported && <View style={styles.buttons}>
-          <Text style={[styles.info, { flex: 1 }]}>{t.pilot}</Text>
-          <Switch accessibilityLabel={t.pilot} value={roomAudio.pilotReady} disabled={!ready} onValueChange={roomAudio.setPilotReady} />
-        </View>}
-        {roomAudio.playing && <Text style={styles.info}>{t.active}</Text>}
+        {granted && action(t.withdraw, () => send({ action: 'WITHDRAW' }), { variant: 'secondary' })}
+        {transferPilotSupported && (themed ?
+          <PanelSwitch label={t.pilot} value={roomAudio.pilotReady} disabled={!ready} onChange={roomAudio.setPilotReady} language={language} />
+          : <View style={styles.buttons}>
+            <Text style={[styles.info, { flex: 1 }]}>{t.pilot}</Text>
+            <Switch accessibilityLabel={t.pilot} value={roomAudio.pilotReady} disabled={!ready} onValueChange={roomAudio.setPilotReady} />
+          </View>)}
+        {roomAudio.playing && <Text style={ink}>{t.active}</Text>}
         {host && status.members.filter(member => member.playerId !== self || granted).map(member => (
-          <AppButton key={member.playerId} variant="text"
-            title={`${name(member.playerId) ?? '…'} · ${member.available ? t.available : member.consent ? t.consent : t.unavailable}`}
-            onPress={() => send({ action: 'SELECT', playerId: member.playerId, revision: status.revision })} />
+          <View key={member.playerId}>{action(
+            `${name(member.playerId) ?? '…'} · ${member.available ? t.available : member.consent ? t.consent : t.unavailable}`,
+            () => send({ action: 'SELECT', playerId: member.playerId, revision: status.revision }), { variant: 'text' })}</View>
         ))}
-        {roomAudio.error && <Text style={styles.error}>{t.failed}</Text>}
+        {roomAudio.error && <Text style={themed ? styles.paperError : styles.error}>{t.failed}</Text>}
       </>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  paper: { gap: investigation.space.sm },
+  paperInk: { color: investigation.color.ink, fontSize: investigation.text.body },
+  paperError: { color: investigation.color.destructive, fontSize: investigation.text.body },
   panel: { borderRadius: 10, padding: 8, gap: 4, backgroundColor: Colors.surface },
   shared: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: Colors.border, gap: 4 },
   localToggle: { minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 8 },

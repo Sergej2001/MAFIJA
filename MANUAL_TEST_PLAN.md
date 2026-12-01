@@ -667,3 +667,10 @@ naredne noći i prva noć revanša. Konačni funkcionalni rezultat H je
 **18/18**. Zadržavanje prikaza na 0 s tokom privatnih međukrugova
 potvrđeno je automatizovano. Grupna partija ostaje otvorena.
 [Postupak ponovne provere](docs/CINEMA_PARTY_TV_SPECIFICATION.md#ponovna-fizička-provera-prve-noći)
+
+### Cinema Party TV I – grupna proba
+
+Za večernju partiju koristi [LAN uputstvo](docs/CINEMA_PARTY_LAN_GUIDE.md).
+Dovoljna je kratka provera ulaska najmanje dva telefona, prvog noćnog
+tajmera i jednog javnog audio izlaza. Rezultat grupne partije, fizičkog
+Androida i fizičkog TV QR skeniranja upisuje se nakon potvrde korisnika.

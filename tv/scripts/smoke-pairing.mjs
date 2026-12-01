@@ -514,6 +514,49 @@ async function verifyProjection() {
   console.log('PASS Cinema Chrome complete real CUSTOM game, live deadlines, reconnect, rematch, revocation, 4/20-player 1080p/4K, fullscreen and both languages');
 }
 
+async function verifyStandardGames() {
+  for (const gameMode of ['CLASSIC', 'EXTENDED']) {
+    const host = await createRoom(`Cinema ${gameMode}`, { gameMode });
+    const players = [host];
+    for (let index = 1; index < 4; index++) {
+      players.push(await (await api(`/rooms/${host.room.code}/join`, { body: { nickname: `Player ${index}` } })).json());
+    }
+    const { room, act, cookie } = await connectRoom(host);
+    const readTv = async () => (await api('/cinema/snapshot', { body: {}, cookie })).json();
+    const game = (path, body, player = host) => api(room + '/game' + path, { body, token: player.sessionToken });
+    const { gameId } = await (await game('/start', {})).json();
+    await waitPhase('ROLE_REVEAL');
+    assert.equal((await readTv()).state.mode, gameMode);
+    const mafia = [];
+    for (const player of players) {
+      if ((await (await game('/my-role', undefined, player)).json()).team === 'MAFIA') mafia.push(player);
+      await game('/ready', { gameId }, player);
+    }
+    assert.equal(mafia.length, 1);
+    await waitPhase('NIGHT');
+    const night = (await readTv()).state;
+    assert.ok(night.deadline);
+    assert.ok(night.roster.every(player => Object.keys(player).sort().join(',') === 'alive,departed,host,nickname'));
+    await waitPhase('DAY_RESULTS', 35000);
+    for (const player of players) await game('/day/confirm', { gameId, round: 1 }, player);
+    await waitPhase('DISCUSSION');
+    for (const player of players.slice(0, 3)) await game('/day/discussion-skip', { gameId, round: 1, skip: true }, player);
+    await waitPhase('VOTING');
+    for (const player of players) {
+      await game('/day/vote', {
+        gameId, round: 1, skip: player === mafia[0], targetId: player === mafia[0] ? null : mafia[0].playerId,
+      }, player);
+    }
+    await waitPhase('VOTE_RESULTS');
+    assert.equal((await readTv()).state.ballot.outcome, 'ELIMINATED');
+    await waitPhase('GAME_OVER', 13500);
+    assert.equal((await readTv()).state.winner, 'TOWN');
+    await act('DISABLE');
+    await waitState('revoked');
+    console.log(`PASS complete ${gameMode} Cinema game, privacy, public timer and manual disable`);
+  }
+}
+
 const secrets = [];
 try {
   await send('Network.enable');
@@ -657,7 +700,8 @@ try {
     assert.ok(bundle.includes(`./audio/room-output.js?v=${version}`));
   }
 
-  await verifyProjection();
+  if (process.env.CINEMA_STANDARD_ONLY === '1') await verifyStandardGames();
+  else await verifyProjection();
   const allowed = new Set(['/tv/', '/tv/board.js', '/tv/projection.js', '/tv/qrcode.mjs', '/api/cinema/snapshot', '/tv/screen.css', '/tv/screen.js', '/favicon.ico', '/api/cinema/pair', '/api/cinema/session']);
   for (const path of ['/tv/audio/room-output.js', '/tv/audio/browser-adapter.js', '/tv/audio/public-player.js',
     ...['lease','manager','effects','narration','preferences','scenes','catalog'].map(name => `/tv/shared-audio/${name}.js`)]) allowed.add(path);

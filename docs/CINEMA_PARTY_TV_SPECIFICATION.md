@@ -1053,3 +1053,13 @@ noći, čitljivost i odbrojavanje sa kauča, prelaz na jutro, odbrojavanje
 narednih noći i prve noći revanša. Funkcionalni zbir etape H je
 **18/18**. Ponašanje tokom mafijaških međukrugova pokriveno je
 automatizovanim testovima. Fizička provera tog slučaja nije potvrđena.
+
+## 18. Etapa I – provera lokalnog kandidata
+
+Komande za kontrolisani LAN, Expo Go za iOS i Android, Screen Mirroring,
+ručni oporavak i proba pre prve partije su u
+[uputstvu za Cinema Party](CINEMA_PARTY_LAN_GUIDE.md).
+[Release notes](RELEASE_NOTES_V0_4_1_ALPHA.md) navode potvrđene i
+otvorene provere. Potvrde G i H važe za navedenu postavku.
+Stvarna grupna partija i otvorene fizičke provere iz odeljka 8
+ostaju zasebne stavke sa postojećim rokovima.

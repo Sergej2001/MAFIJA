@@ -10,8 +10,10 @@ import {
   ActivityIndicator,
 } from 'react-native';
 
-import { Colors } from '../../constants/colors';
-import { AppButton } from '../ui/AppButton';
+import { investigation } from '../investigation/theme';
+import { InvestigationButton } from '../investigation/controls';
+import { CaseDocument, DocumentText, EvidenceStamp } from '../investigation/surfaces';
+import { PlayerDossierGrid } from '../investigation/dossiers';
 import DayTimer from './DayTimer';
 
 import { useRoom } from '../../stores/RoomContext';
@@ -146,31 +148,19 @@ export default function DiscussionView({
   return (
     <View style={styles.container}>
 
-      {!controllerMode && (<>
-      <Text style={styles.title}>
-        {d.day.toUpperCase()} {round}
-      </Text>
-
-      <Text style={styles.icon}>💬</Text>
-
-      <Text style={styles.heading}>
-        {d.discussion}
-      </Text>
-
-      <Text style={styles.description}>
-        {d.discussionDescription}
-      </Text>
-
-      </>)}
+      {!controllerMode && <CaseDocument title={d.discussion}>
+        <EvidenceStamp label={`${d.day} ${round}`} />
+        <DocumentText>{d.discussionDescription}</DocumentText>
+      </CaseDocument>}
       {error != null && (
         <View style={styles.card}>
           <Text style={styles.error}>
             {getDayApiErrorMessage(error, d)}
           </Text>
 
-          <AppButton
-            title={d.retry}
-            variant="text"
+          <InvestigationButton
+            label={d.retry}
+            variant="paper"
             onPress={refresh}
           />
         </View>
@@ -179,7 +169,7 @@ export default function DiscussionView({
       {!state ? (
         <ActivityIndicator
           size="large"
-          color={Colors.gold}
+          color={investigation.color.accent}
         />
       ) : (
         <>
@@ -199,7 +189,7 @@ export default function DiscussionView({
           {!state.alive && (
             <View style={styles.card}>
               <Text style={styles.heading}>
-                👻 {d.eliminated}
+                {d.eliminated}
               </Text>
 
               <Text style={styles.description}>
@@ -210,7 +200,6 @@ export default function DiscussionView({
 
           {state.silenced && (
             <View style={styles.silencedCard}>
-              <Text style={styles.icon}>🤫</Text>
 
               <Text style={styles.warning}>
                 {d.youAreSilenced}
@@ -224,7 +213,7 @@ export default function DiscussionView({
               <View style={styles.skipCard}>
 
                 <Text style={styles.skipTitle}>
-                  ⏩ {skipText.title}
+                  {skipText.title}
                 </Text>
 
                 <Text style={styles.skipDescription}>
@@ -258,8 +247,8 @@ export default function DiscussionView({
                       </Text>
                     )}
 
-                    <AppButton
-                      title={
+                    <InvestigationButton
+                      label={
                         submitting
                           ? skipText.submitting
                           : state.votedToSkipDiscussion
@@ -268,7 +257,7 @@ export default function DiscussionView({
                       }
                       variant={
                         state.votedToSkipDiscussion
-                          ? 'secondary'
+                          ? 'paper'
                           : 'primary'
                       }
                       disabled={
@@ -289,9 +278,7 @@ export default function DiscussionView({
               {skipText.transitioning}
             </Text>
           ) : remainingSeconds === 0 ? (
-            <Text style={styles.warning}>
-              {d.discussionFinished}
-            </Text>
+            <CaseDocument><DocumentText>{d.discussionFinished}</DocumentText></CaseDocument>
           ) : null}
         </>
       )}
@@ -301,74 +288,18 @@ export default function DiscussionView({
         {d.alivePlayers} ({alivePlayers.length})
       </Text>
 
-      {alivePlayers.map(player => {
-        const isSilenced =
-          player.id === silencedPlayerId ||
-          (
-            player.id === session?.playerId &&
-            state?.silenced
-          );
-
-        return (
-          <View
-            key={player.id}
-            style={styles.playerCard}
-          >
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>
-                {player.nickname.charAt(0).toUpperCase()}
-              </Text>
-            </View>
-
-            <View style={styles.playerInfo}>
-              <Text style={styles.playerName}>
-                {player.nickname}
-
-                {player.id === session?.playerId
-                  ? ` (${t.lobby.you})`
-                  : ''}
-              </Text>
-
-              {isSilenced && (
-                <Text style={styles.warning}>
-                  🤫 {d.silenced}
-                </Text>
-              )}
-            </View>
-
-            <View style={styles.aliveDot} />
-          </View>
-        );
-      })}
-
-      {eliminatedPlayers.length > 0 && (
-        <>
-          <Text style={styles.sectionTitle}>
-            {d.eliminatedPlayers} ({eliminatedPlayers.length})
-          </Text>
-
-          {eliminatedPlayers.map(player => (
-            <View
-              key={player.id}
-              style={[
-                styles.playerCard,
-                styles.deadPlayer,
-              ]}
-            >
-              <Text style={styles.deadIcon}>💀</Text>
-
-              <Text
-                style={[
-                  styles.playerName,
-                  styles.deadName,
-                ]}
-              >
-                {player.nickname}
-              </Text>
-            </View>
-          ))}
-        </>
-      )}
+      <PlayerDossierGrid players={alivePlayers.map(player => ({
+        id: player.id, name: player.nickname, language, status: player.departed ? 'departed' : 'active',
+        selfLabel: player.id === session?.playerId ? t.lobby.you : undefined,
+        detail: player.id === silencedPlayerId || (player.id === session?.playerId && state?.silenced)
+          ? d.silenced : undefined,
+      }))} />
+      {eliminatedPlayers.length > 0 && <>
+        <Text style={styles.sectionTitle}>{d.eliminatedPlayers} ({eliminatedPlayers.length})</Text>
+        <PlayerDossierGrid players={eliminatedPlayers.map(player => ({
+          id: player.id, name: player.nickname, language, status: 'eliminated',
+        }))} />
+      </>}
       </>)}
     </View>
   );
@@ -380,80 +311,68 @@ const styles = StyleSheet.create({
     gap: 16,
   },
 
-  title: {
-    fontSize: 30,
-    fontWeight: '900',
-    color: Colors.gold,
-    textAlign: 'center',
-  },
-
-  icon: {
-    fontSize: 55,
-    textAlign: 'center',
-  },
-
   heading: {
-    color: Colors.text,
+    color: investigation.color.ink,
     fontSize: 24,
     fontWeight: '800',
     textAlign: 'center',
   },
 
   description: {
-    color: Colors.textSecondary,
+    color: investigation.color.secondary,
     fontSize: 16,
     lineHeight: 24,
     textAlign: 'center',
   },
 
   card: {
-    backgroundColor: Colors.surface,
-    borderRadius: 18,
+    backgroundColor: investigation.color.paper,
+    borderRadius: investigation.border.corner,
     padding: 18,
     gap: 12,
   },
 
   silencedCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: 18,
+    backgroundColor: investigation.color.paper,
+    borderRadius: investigation.border.corner,
     borderWidth: 2,
-    borderColor: Colors.gold,
+    borderColor: investigation.color.accent,
     padding: 18,
     gap: 12,
   },
 
   skipCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: 18,
+    backgroundColor: investigation.color.paper,
+    borderRadius: investigation.border.corner,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: investigation.color.edge,
     padding: 18,
     gap: 12,
   },
 
   skipTitle: {
-    color: Colors.text,
+    color: investigation.color.ink,
     fontSize: 20,
     fontWeight: '800',
     textAlign: 'center',
   },
 
   skipDescription: {
-    color: Colors.textSecondary,
+    color: investigation.color.secondary,
     fontSize: 14,
     lineHeight: 21,
     textAlign: 'center',
   },
 
   skipCounter: {
-    color: Colors.gold,
+    color: investigation.color.accent,
     fontSize: 32,
     fontWeight: '900',
     textAlign: 'center',
   },
 
   skipLabel: {
-    color: Colors.textSecondary,
+    color: investigation.color.secondary,
     fontSize: 14,
     textAlign: 'center',
     marginTop: -8,
@@ -461,100 +380,46 @@ const styles = StyleSheet.create({
 
   progressTrack: {
     height: 10,
-    backgroundColor: Colors.surfaceLight,
+    backgroundColor: investigation.color.paperLight,
     borderRadius: 5,
     overflow: 'hidden',
   },
 
   progressFill: {
     height: '100%',
-    backgroundColor: Colors.success,
+    backgroundColor: investigation.color.active,
     borderRadius: 5,
   },
 
   successText: {
-    color: Colors.success,
+    color: investigation.color.active,
     fontSize: 14,
     fontWeight: '700',
     textAlign: 'center',
   },
 
   transitioning: {
-    color: Colors.gold,
+    color: investigation.color.light,
     fontSize: 17,
     fontWeight: '700',
     textAlign: 'center',
   },
 
   sectionTitle: {
-    color: Colors.text,
+    color: investigation.color.light,
     fontSize: 19,
     fontWeight: '700',
     marginTop: 8,
   },
 
-  playerCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.surface,
-    borderRadius: 14,
-    padding: 14,
-    gap: 12,
-  },
-
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: Colors.surfaceLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  avatarText: {
-    color: Colors.gold,
-    fontSize: 20,
-    fontWeight: '800',
-  },
-
-  playerInfo: {
-    flex: 1,
-    gap: 4,
-  },
-
-  playerName: {
-    color: Colors.text,
-    fontSize: 17,
-    fontWeight: '700',
-  },
-
-  aliveDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: Colors.success,
-  },
-
-  deadPlayer: {
-    opacity: 0.55,
-  },
-
-  deadName: {
-    textDecorationLine: 'line-through',
-  },
-
-  deadIcon: {
-    fontSize: 25,
-  },
-
   warning: {
-    color: Colors.gold,
+    color: investigation.color.accent,
     fontSize: 14,
     lineHeight: 22,
   },
 
   error: {
-    color: Colors.error,
+    color: investigation.color.destructive,
     textAlign: 'center',
   },
 });

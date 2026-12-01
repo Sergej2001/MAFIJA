@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
   status: { fontSize: text.status, fontWeight: '700', color: color.active },
   eliminated: { color: color.destructive },
   selection: { color: color.accent, fontWeight: '800', fontSize: text.status, marginTop: space.xxs },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  grid: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   timer: { color: color.accent, fontSize: text.timer, fontFamily: displayFont, fontVariant: ['tabular-nums'], fontWeight: '700' },
   timerCompact: { fontSize: text.title },
   timerWarning: { color: color.destructive },

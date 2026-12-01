@@ -1,5 +1,5 @@
 import { PlayerDossierGrid } from '../investigation/dossiers';
-import { CaseDocument } from '../investigation/surfaces';
+import { CaseDocument, DocumentText, EvidenceStamp } from '../investigation/surfaces';
 import FollowOnTv from './FollowOnTv';
 import { phaseSeconds } from '../../services/phasePresentation';
 import { useState } from 'react';
@@ -11,7 +11,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 
-import { Colors } from '../../constants/colors';
+
 import { InvestigationButton } from '../investigation/controls';
 import { investigation } from '../investigation/theme';
 import DayTimer from './DayTimer';
@@ -495,20 +495,10 @@ export default function NightActionView({
   return (
     <View style={styles.container}>
 
-      {!controllerMode && (<>
-      <Text style={styles.title}>
-        {n.night.toUpperCase()} {round}
-      </Text>
+      {!controllerMode && <CaseDocument title={n.citySleeps}>
+        <EvidenceStamp label={`${n.night} ${round}`} />
 
-      <Text style={styles.moon}>
-        🌙
-      </Text>
-
-      <Text style={styles.heading}>
-        {n.citySleeps}
-      </Text>
-
-      </>)}
+      </CaseDocument>}
       {error != null && (
 
         <View style={styles.card}>
@@ -534,7 +524,7 @@ export default function NightActionView({
         <View style={styles.waitingCard}>
 
           <ActivityIndicator
-            color={Colors.gold}
+            color={investigation.color.accent}
             size="large"
           />
 
@@ -599,10 +589,6 @@ export default function NightActionView({
 
             <View style={styles.waitingCard}>
 
-              <Text style={styles.moon}>
-                👻
-              </Text>
-
               <Text style={styles.heading}>
                 {n.eliminated}
               </Text>
@@ -620,7 +606,7 @@ export default function NightActionView({
 
               <ActivityIndicator
                 size="large"
-                color={Colors.gold}
+                color={investigation.color.accent}
               />
 
               <Text style={styles.warning}>
@@ -641,9 +627,7 @@ export default function NightActionView({
 
             <>
 
-              <Text style={styles.description}>
-                {n.description}
-              </Text>
+              <CaseDocument><DocumentText>{n.description}</DocumentText></CaseDocument>
 
               {state.actions[0]?.actionType === 'COMPARE_TEAMS' ? (
                 <JournalistChoices
@@ -681,20 +665,8 @@ const styles = StyleSheet.create({
     gap: 16,
   },
 
-  title: {
-    color: Colors.gold,
-    fontSize: 30,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-
-  moon: {
-    fontSize: 48,
-    textAlign: 'center',
-  },
-
   heading: {
-    color: Colors.text,
+    color: investigation.color.ink,
     fontSize: 23,
     fontWeight: '800',
     textAlign: 'center',
@@ -703,31 +675,31 @@ const styles = StyleSheet.create({
   paperCopy: { color: investigation.color.ink, fontSize: investigation.text.small },
 
   description: {
-    color: Colors.textSecondary,
+    color: investigation.color.secondary,
     fontSize: 14,
     lineHeight: 21,
   },
 
   card: {
-    backgroundColor: Colors.surface,
-    borderRadius: 18,
+    backgroundColor: investigation.color.paper,
+    borderRadius: investigation.border.corner,
     padding: 16,
     gap: 10,
   },
 
-  playerName: { flex: 1, color: Colors.text, fontSize: 16, fontWeight: '700' },
+  playerName: { flex: 1, color: investigation.color.ink, fontSize: 16, fontWeight: '700' },
 
   mafiaInfo: {
-    backgroundColor: Colors.surface,
+    backgroundColor: investigation.color.paper,
     borderWidth: 1,
-    borderColor: Colors.mafia,
+    borderColor: investigation.color.accent,
     borderRadius: 16,
     padding: 14,
     gap: 10,
   },
 
   mafiaTitle: {
-    color: Colors.mafia,
+    color: investigation.color.accent,
     fontWeight: '800',
     fontSize: 17,
   },
@@ -735,30 +707,30 @@ const styles = StyleSheet.create({
   mafiaVoteRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.surfaceLight,
+    backgroundColor: investigation.color.paperLight,
     borderRadius: 10,
     padding: 10,
     gap: 8,
   },
 
   voteTotal: {
-    color: Colors.gold,
+    color: investigation.color.accent,
     fontSize: 17,
     fontWeight: '800',
   },
 
   waitingCard: {
     padding: 22,
-    backgroundColor: Colors.surface,
-    borderRadius: 20,
+    backgroundColor: investigation.color.paper,
+    borderRadius: investigation.border.corner,
     gap: 16,
     alignItems: 'center',
   },
 
   savedCard: {
-    backgroundColor: Colors.surface,
+    backgroundColor: investigation.color.paper,
     borderWidth: 1,
-    borderColor: Colors.success,
+    borderColor: investigation.color.active,
     borderRadius: 16,
     padding: 16,
     alignItems: 'center',
@@ -766,21 +738,21 @@ const styles = StyleSheet.create({
   },
 
   success: {
-    color: Colors.success,
+    color: investigation.color.active,
     fontSize: 17,
     fontWeight: '800',
     textAlign: 'center',
   },
 
   warning: {
-    color: Colors.gold,
+    color: investigation.color.accent,
     fontSize: 15,
     lineHeight: 23,
     textAlign: 'center',
   },
 
   error: {
-    color: Colors.error,
+    color: investigation.color.destructive,
     fontSize: 14,
     textAlign: 'center',
   },

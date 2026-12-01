@@ -10,8 +10,10 @@ import {
   ActivityIndicator,
 } from 'react-native';
 
-import { Colors } from '../../constants/colors';
-import { AppButton } from '../ui/AppButton';
+import { investigation as theme } from '../investigation/theme';
+import { InvestigationButton } from '../investigation/controls';
+import { CaseDocument, EvidenceStamp } from '../investigation/surfaces';
+import { PlayerDossierGrid } from '../investigation/dossiers';
 import DayTimer from './DayTimer';
 import PrivateNightReportsView from './PrivateNightReportsView';
 
@@ -174,18 +176,10 @@ export default function DayResultsView({
   return (
     <View style={styles.container}>
 
-      {!controllerMode && (<>
-      <Text style={styles.title}>
-        {d.day.toUpperCase()} {result?.round ?? state?.round ?? ''}
-      </Text>
+      {!controllerMode && <CaseDocument title={d.cityWakes}>
+        <EvidenceStamp label={`${d.day} ${result?.round ?? state?.round ?? ''}`.trim()} />
 
-      <Text style={styles.sun}>☀️</Text>
-
-      <Text style={styles.heading}>
-        {d.cityWakes}
-      </Text>
-
-      </>)}
+      </CaseDocument>}
       {state?.phase === 'DAY_RESULTS' && state.deadline && (!controllerMode || (state.canConfirm && !state.confirmed && remainingSeconds > 0)) && (
         <DayTimer
           compact={controllerMode}
@@ -227,9 +221,9 @@ export default function DayResultsView({
             {getDayApiErrorMessage(requestError, d)}
           </Text>
 
-          <AppButton
-            title={d.retry}
-            variant="text"
+          <InvestigationButton
+            label={d.retry}
+            variant="paper"
             onPress={retry}
           />
         </View>
@@ -238,7 +232,7 @@ export default function DayResultsView({
       {(loadingResults || !state) && (
         <ActivityIndicator
           size="large"
-          color={Colors.gold}
+          color={theme.color.accent}
         />
       )}
 
@@ -250,7 +244,6 @@ export default function DayResultsView({
           <View style={styles.card}>
             {result.eliminatedPlayers.length === 0 ? (
               <>
-                <Text style={styles.icon}>🕊️</Text>
 
                 <Text style={styles.success}>
                   {n.nobodyEliminated}
@@ -258,20 +251,15 @@ export default function DayResultsView({
               </>
             ) : (
               <>
-                <Text style={styles.icon}>💀</Text>
 
                 <Text style={styles.heading}>
                   {n.eliminatedPlayers}
                 </Text>
 
-                {result.eliminatedPlayers.map(player => (
-                  <Text
-                    key={player.id}
-                    style={styles.playerName}
-                  >
-                    {eliminatedPlayerLabel(player, role => gameTranslations[language].roles[role].name)}
-                  </Text>
-                ))}
+                <PlayerDossierGrid players={result.eliminatedPlayers.map(player => ({
+                  id: player.id, name: eliminatedPlayerLabel(player, role => gameTranslations[language].roles[role].name),
+                  language, status: 'eliminated',
+                }))} />
 
                 <Text style={styles.description}>
                   {result.eliminatedPlayers.length === 1
@@ -285,16 +273,15 @@ export default function DayResultsView({
           {!!result.revivedPlayers?.length && (
             <View style={styles.card}>
               <Text style={styles.heading}>{n.revivedPlayers}</Text>
-              {result.revivedPlayers.map(player => (
-                <Text key={player.id} style={styles.playerName}>{player.nickname}</Text>
-              ))}
+              <PlayerDossierGrid players={result.revivedPlayers.map(player => ({
+                id: player.id, name: player.nickname, language, status: 'active',
+              }))} />
             </View>
           )}
 
       </>)}
           {result.silencedPlayer && (!controllerMode || result.silencedPlayer.id === session?.playerId) && (
             <View style={styles.card}>
-              <Text style={styles.icon}>🤫</Text>
 
               <Text style={styles.heading}>
                 {d.silenced}
@@ -315,7 +302,6 @@ export default function DayResultsView({
 
           {investigation && (
             <View style={styles.investigationCard}>
-              <Text style={styles.icon}>🔎</Text>
 
               <Text style={styles.heading}>
                 {n.investigation}
@@ -356,7 +342,6 @@ export default function DayResultsView({
         <>
           {!state.alive ? (
             <View style={styles.card}>
-              <Text style={styles.icon}>👻</Text>
 
               <Text style={styles.heading}>
                 {d.eliminated}
@@ -377,8 +362,8 @@ export default function DayResultsView({
               </Text>
             </View>
           ) : state.canConfirm ? (
-            <AppButton
-              title={
+            <InvestigationButton
+              label={
                 submitting
                   ? d.confirming
                   : d.continue
@@ -431,76 +416,60 @@ const styles = StyleSheet.create({
     gap: 18,
   },
 
-  title: {
-    fontSize: 30,
-    fontWeight: '900',
-    color: Colors.gold,
-    textAlign: 'center',
-  },
-
-  sun: {
-    fontSize: 85,
-    textAlign: 'center',
-  },
-
   heading: {
     fontSize: 22,
     fontWeight: '800',
-    color: Colors.text,
+    color: theme.color.ink,
     textAlign: 'center',
   },
 
   card: {
-    backgroundColor: Colors.surface,
-    borderRadius: 20,
+    backgroundColor: theme.color.paper,
+    borderRadius: theme.border.corner,
     padding: 20,
     gap: 12,
     alignItems: 'center',
   },
 
   investigationCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: 20,
+    backgroundColor: theme.color.paper,
+    borderRadius: theme.border.corner,
     borderWidth: 2,
-    borderColor: Colors.civilian,
+    borderColor: theme.color.active,
     padding: 20,
     gap: 12,
     alignItems: 'center',
   },
 
-  icon: {
-    fontSize: 45,
-  },
-
   playerName: {
-    color: Colors.text,
+    color: theme.color.ink,
     fontSize: 20,
     fontWeight: '700',
   },
 
   description: {
-    color: Colors.textSecondary,
+    color: theme.color.secondary,
     fontSize: 15,
     lineHeight: 23,
     textAlign: 'center',
   },
 
   success: {
-    color: Colors.success,
+    color: theme.color.active,
     fontSize: 17,
     fontWeight: '700',
     textAlign: 'center',
   },
 
   warning: {
-    color: Colors.gold,
+    color: theme.color.accent,
     fontSize: 15,
     lineHeight: 23,
     textAlign: 'center',
   },
 
   error: {
-    color: Colors.error,
+    color: theme.color.destructive,
     fontSize: 15,
     fontWeight: '600',
     textAlign: 'center',
@@ -517,14 +486,14 @@ const styles = StyleSheet.create({
   track: {
     height: 10,
     width: '100%',
-    backgroundColor: Colors.surfaceLight,
+    backgroundColor: theme.color.paperLight,
     borderRadius: 10,
     overflow: 'hidden',
   },
 
   fill: {
     height: '100%',
-    backgroundColor: Colors.success,
+    backgroundColor: theme.color.active,
     borderRadius: 10,
   },
 });

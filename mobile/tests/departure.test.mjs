@@ -218,20 +218,20 @@ test('game departure confirmation can be cancelled and redirects home only after
     gameTranslations: { en: { loading: 'Loading' } },
     Colors: {}, investigation,
     StyleSheet: { create: styles => styles },
-    SafeAreaView: 'SafeAreaView',
+    InvestigationScreen: 'InvestigationScreen',
     Stack: { Screen: 'StackScreen' },
     Redirect: 'Redirect',
     View: 'View',
     Text: 'Text',
     ActivityIndicator: 'ActivityIndicator',
-    AppButton: 'AppButton',
+    InvestigationButton: 'InvestigationButton',
   });
   function render() {
     cursor = 0;
     return GameScreen();
   }
   function button(node, label) {
-    if (node?.type === 'AppButton' && node.props.title === label) return node.props;
+    if (node?.type === 'InvestigationButton' && node.props.label === label) return node.props;
     return node?.children?.map(child => button(child, label)).find(Boolean);
   }
 

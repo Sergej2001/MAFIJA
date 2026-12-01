@@ -43,7 +43,7 @@ const investigationUI = {
   InvestigationScreen: 'InvestigationScreen', InvestigationNotice: 'InvestigationNotice',
   InvestigationHeader: 'InvestigationHeader', InvestigationLanguageChoices: 'InvestigationLanguageChoices',
   CaseDocument: 'CaseDocument', CaseFolder: 'CaseFolder', DocumentText: 'DocumentText',
-  investigation: { color: {}, space: {}, text: {}, border: {} }, displayFont: 'monospace',
+  investigation: { color: {}, space: {}, text: {}, border: {}, phase: {} }, displayFont: 'monospace',
 };
 
 test('home keeps real navigation, reports the configured version and gates room actions during restore', async () => {
@@ -202,6 +202,8 @@ test('reset while in a room only restores local audio and a disabled slider labe
 });
 
 test('folding local controls leaves the phase view and its selection key intact as server phases advance', async () => {
+  const { investigationLobby } = await import('../src/i18n/investigationLobby.ts');
+
   const phaseViews = { ROLE_REVEAL:'DayTimer', NIGHT:'NightActionView', DAY_RESULTS:'DayResultsView',
     DISCUSSION:'DiscussionView', VOTING:'VotingView', VOTE_RESULTS:'VoteResultsView', GAME_OVER:'GameOverView' };
   const room = { id:'room', code:'123456', gameId:'game', status:'IN_PROGRESS', players:[] };
@@ -209,10 +211,17 @@ test('folding local controls leaves the phase view and its selection key intact 
   const privateRole = { role:'CIVILIAN', team:'TOWN', ready:true, mafiaTeammateIds:[] };
   const useRoom = () => ({ session:{room,playerId:'human',sessionToken:'test'}, game, privateRole });
   let open = false;
-  const { RoomAudioPanel } = await load('../src/audio/RoomAudioPanel.tsx', {
-    ...ui, ...investigationUI, Switch:'Switch', AudioPreferenceControls:'AudioPreferenceControls',
-    useState: () => [open, change => { open = change(open); }], useRoom, useLanguage: () => ({ language:'en' }),
+  let tab = 'room';
+  let cursor = 0;
+  const { RoomControls } = await load('../src/components/investigation/RoomControls.tsx', {
+    ...ui, ...investigationUI, React:{...ui.React, Fragment:'Fragment'},
+    InvestigationDialog:'InvestigationDialog', InvestigationHeaderActions:'InvestigationHeaderActions',
+    AudioPreferenceControls:'AudioPreferenceControls', InvestigationRoomAudio:'InvestigationRoomAudio',
+    useState: () => cursor++ === 0 ? [open, value => { open = value; }] : [tab, value => { tab = value; }],
+    useRoom, useOptionalAudio: () => null, investigationLobby,
+    useLanguage: () => ({ language:'en', t:translations.en }),
   });
+  const renderControls = () => { cursor = 0; return nodes(RoomControls({title:'Game'})); };
   const { default: GameScreen } = await load('../src/app/game.tsx', {
     ...ui, ...investigationUI, React:{...ui.React, Fragment:'Fragment'}, useRoom, useOptionalAudio: () => null,
     useLanguage: () => ({language:'en',t:translations.en}),
@@ -221,24 +230,29 @@ test('folding local controls leaves the phase view and its selection key intact 
     departureTranslations:{en:{}}, gameTranslations:{en:{roles:{CIVILIAN:{name:'Civilian'}}}},
     nightTranslations:{en:{revivalSuccess:'Private result arrived'}}, dayTranslations:{en:{}},
     currentLifecycleNotice: () => game.phase === 'DAY_RESULTS' ? {revivedSomeone:true} : null,
-    ScrollView:'ScrollView', Stack:{Screen:'Screen'}, RoomAudioPanel:'RoomAudioPanel', CinemaHostPanel:'CinemaHostPanel',
+    Stack:{Screen:'Screen'}, RoomControls:'RoomControls', CinemaHostPanel:'CinemaHostPanel',
     ...Object.fromEntries(Object.values(phaseViews).map(name => [name,name])),
   });
 
   function toggle() {
-    nodes(RoomAudioPanel()).find(node => node.type === 'Pressable').props.onPress();
+    const rendered = renderControls();
+    if (open) rendered.find(node => node.type === 'InvestigationDialog').props.onDismiss();
+    else {
+      rendered.find(node => node.type === 'InvestigationHeader').props.action.props.audio.onPress();
+      renderControls().find(node => node.props?.label === 'Personal audio').props.onPress();
+    }
   }
   for (const [phase, component] of Object.entries(phaseViews)) {
     game.phase = phase;
     const before = nodes(GameScreen());
-    assert.ok(before.some(node => node.type === 'RoomAudioPanel'));
+    assert.ok(before.some(node => node.type === 'RoomControls'));
     const phaseView = before.find(node => node.type === component);
     assert.ok(phaseView);
     toggle();
     const after = nodes(GameScreen());
     assert.deepEqual(after.find(node => node.type === component).props, phaseView.props);
     assert.ok(after.some(node => node.type === 'Text' && node.children.includes('Private result arrived')) === (phase === 'DAY_RESULTS'));
-    assert.ok(nodes(RoomAudioPanel()).some(node => node.type === 'AudioPreferenceControls'));
+    assert.ok(renderControls().some(node => node.type === 'AudioPreferenceControls'));
     toggle();
     assert.deepEqual(nodes(GameScreen()).find(node => node.type === component).props, phaseView.props);
   }
@@ -248,7 +262,7 @@ test('folding local controls leaves the phase view and its selection key intact 
   assert.ok(nodes(GameScreen()).some(node => node.type === 'DayResultsView'));
   game.phase = 'GAME_OVER';
   assert.ok(nodes(GameScreen()).some(node => node.type === 'GameOverView'));
-  assert.ok(nodes(RoomAudioPanel()).some(node => node.type === 'AudioPreferenceControls'));
+  assert.ok(renderControls().some(node => node.type === 'AudioPreferenceControls'));
 });
 
 test('only the host can cancel the displayed proposal and supplies its ID and revision', async () => {
@@ -324,14 +338,14 @@ test('lobby audio presentation retains host versus recipient command gates', asy
   const status = { revision: 9, narratorLanguage: 'sr', activePlayerId: 'host',
     proposal: { requestId: 'p1', playerId: 'guest' }, members: [] };
   const commands = [];
-  const { LobbyRoomAudio } = await load('../src/audio/RoomAudioPanel.tsx', {
+  const { InvestigationRoomAudio } = await load('../src/audio/RoomAudioPanel.tsx', {
     ...ui, ...investigationUI, React: { ...ui.React, Fragment: 'Fragment' }, cancelProposalCommand,
     useState: value => [value, () => {}], useLanguage: () => ({ language: 'en' }),
     useRoom: () => ({ session: { playerId, room: { players: [{ id: 'host', host: true }, { id: 'guest' }] } } }),
     useAudio: () => ({ roomAudio: { status, send: command => commands.push(command) } }),
   });
   const buttons = () => {
-    const panel = LobbyRoomAudio();
+    const panel = InvestigationRoomAudio();
     return nodes(panel.type(panel.props)).filter(node => node.type === 'InvestigationButton');
   };
   buttons().find(button => button.props.label === 'Cancel proposal').props.onPress();

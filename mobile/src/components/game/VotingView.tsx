@@ -7,12 +7,13 @@ import {
   View,
   Text,
   StyleSheet,
-  Pressable,
   ActivityIndicator,
 } from 'react-native';
 
-import { Colors } from '../../constants/colors';
-import { AppButton } from '../ui/AppButton';
+import { investigation } from '../investigation/theme';
+import { InvestigationButton } from '../investigation/controls';
+import { CaseDocument, DocumentText, EvidenceStamp } from '../investigation/surfaces';
+import { PlayerDossierGrid } from '../investigation/dossiers';
 import DayTimer from './DayTimer';
 
 import { useRoom } from '../../stores/RoomContext';
@@ -110,27 +111,19 @@ export default function VotingView({
   return (
     <View style={styles.container}>
 
-      {!controllerMode && (<>
-      <Text style={styles.title}>
-        {d.day.toUpperCase()} {round}
-      </Text>
+      {!controllerMode && <CaseDocument title={d.voting}>
+        <EvidenceStamp label={`${d.day} ${round}`} />
 
-      <Text style={styles.icon}>🗳️</Text>
-
-      <Text style={styles.heading}>
-        {d.voting}
-      </Text>
-
-      </>)}
+      </CaseDocument>}
       {error != null && (
         <View style={styles.card}>
           <Text style={styles.error}>
             {getDayApiErrorMessage(error, d)}
           </Text>
 
-          <AppButton
-            title={d.retry}
-            variant="text"
+          <InvestigationButton
+            label={d.retry}
+            variant="paper"
             onPress={refresh}
           />
         </View>
@@ -139,7 +132,7 @@ export default function VotingView({
       {!state ? (
         <ActivityIndicator
           size="large"
-          color={Colors.gold}
+          color={investigation.color.accent}
         />
       ) : (
         <>
@@ -160,7 +153,6 @@ export default function VotingView({
 
           {!state.alive ? (
             <View style={styles.card}>
-              <Text style={styles.icon}>👻</Text>
 
               <Text style={styles.heading}>
                 {d.eliminated}
@@ -197,94 +189,28 @@ export default function VotingView({
           ) : state.canVote &&
                 remainingSeconds > 0 ? (
             <>
-              <Text style={styles.description}>
-                {d.votingDescription}
-              </Text>
+              <CaseDocument><DocumentText>{d.votingDescription}</DocumentText></CaseDocument>
 
               <Text style={styles.sectionTitle}>
                 {d.choosePlayer}
               </Text>
 
-              {state.availableTargets.map(player => {
-                const selected =
-                  selection?.type === 'PLAYER' &&
-                  selection.targetId === player.id;
+              <PlayerDossierGrid players={state.availableTargets.map(player => ({
+                id: player.id, name: player.nickname, language, status: 'active',
+                selection: selection?.type === 'PLAYER' && selection.targetId === player.id ? 'selected' : 'available',
+                interactionDisabled: submitting,
+                onPress: () => {
+                  feedback('selectPlayer');
+                  setSelection({ type: 'PLAYER', targetId: player.id });
+                },
+              }))} />
+              {showSkip && <InvestigationButton label={d.skip}
+                selected={selection?.type === 'SKIP'} icon={selection?.type === 'SKIP' ? '✓' : undefined}
+                variant={selection?.type === 'SKIP' ? 'primary' : 'paper'} disabled={submitting}
+                onPress={() => { feedback('selectPlayer'); setSelection({ type: 'SKIP' }); }} />}
 
-                return (
-                  <Pressable
-                    key={player.id}
-                    disabled={submitting}
-                    onPress={() => {
-                      feedback('selectPlayer');
-                      setSelection({
-                        type: 'PLAYER',
-                        targetId: player.id,
-                      });
-                    }}
-                    style={[
-                      styles.playerCard,
-                      selected && styles.selected,
-                    ]}
-                  >
-                    <View style={styles.avatar}>
-                      <Text style={styles.avatarText}>
-                        {player.nickname.charAt(0).toUpperCase()}
-                      </Text>
-                    </View>
-
-                    <Text style={styles.playerName}>
-                      {player.nickname}
-                    </Text>
-
-                    <Text
-                      style={[
-                        styles.check,
-                        selected && styles.selectedCheck,
-                      ]}
-                    >
-                      {selected ? '✓' : '○'}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-
-              {showSkip && (
-                <Pressable
-                  disabled={submitting}
-                  onPress={() => {
-                    feedback('selectPlayer');
-                    setSelection({ type: 'SKIP' });
-                  }}
-                  style={[
-                    styles.playerCard,
-                    selection?.type === 'SKIP' &&
-                      styles.selected,
-                  ]}
-                >
-                  <Text style={styles.skipIcon}>
-                    ⏭️
-                  </Text>
-
-                  <Text style={styles.playerName}>
-                    {d.skip}
-                  </Text>
-
-                  <Text
-                    style={[
-                      styles.check,
-                      selection?.type === 'SKIP' &&
-                        styles.selectedCheck,
-                    ]}
-                  >
-                    {selection?.type === 'SKIP'
-                      ? '✓'
-                      : '○'}
-                  </Text>
-                </Pressable>
-              )}
-
-              <AppButton
-                title={
+              <InvestigationButton
+                label={
                   submitting
                     ? d.submittingVote
                     : d.confirmVote
@@ -301,7 +227,7 @@ export default function VotingView({
                 {d.timeExpired}
               </Text>
 
-              <ActivityIndicator color={Colors.gold} />
+              <ActivityIndicator color={investigation.color.accent} />
             </View>
           )}
 
@@ -340,118 +266,55 @@ const styles = StyleSheet.create({
     gap: 16,
   },
 
-  title: {
-    color: Colors.gold,
-    fontSize: 30,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-
-  icon: {
-    fontSize: 55,
-    textAlign: 'center',
-  },
-
   heading: {
-    color: Colors.text,
+    color: investigation.color.ink,
     fontSize: 24,
     fontWeight: '800',
     textAlign: 'center',
   },
 
   description: {
-    color: Colors.textSecondary,
+    color: investigation.color.secondary,
     fontSize: 15,
     lineHeight: 23,
     textAlign: 'center',
   },
 
   sectionTitle: {
-    color: Colors.text,
+    color: investigation.color.light,
     fontSize: 19,
     fontWeight: '700',
   },
 
   card: {
-    backgroundColor: Colors.surface,
-    borderRadius: 18,
+    backgroundColor: investigation.color.paper,
+    borderRadius: investigation.border.corner,
     padding: 20,
     gap: 12,
     alignItems: 'center',
   },
 
-  playerCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.surface,
-    borderRadius: 14,
-    borderWidth: 2,
-    borderColor: Colors.border,
-    padding: 14,
-    gap: 12,
-  },
-
-  selected: {
-    borderColor: Colors.gold,
-    backgroundColor: Colors.surfaceLight,
-  },
-
-  avatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: Colors.surfaceLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  avatarText: {
-    color: Colors.gold,
-    fontSize: 20,
-    fontWeight: '800',
-  },
-
-  playerName: {
-    flex: 1,
-    color: Colors.text,
-    fontSize: 17,
-    fontWeight: '700',
-  },
-
-  check: {
-    color: Colors.textSecondary,
-    fontSize: 24,
-  },
-
-  selectedCheck: {
-    color: Colors.gold,
-  },
-
-  skipIcon: {
-    fontSize: 30,
-  },
-
   successIcon: {
-    color: Colors.success,
+    color: investigation.color.active,
     fontSize: 70,
     fontWeight: '900',
   },
 
   success: {
-    color: Colors.success,
+    color: investigation.color.active,
     fontSize: 17,
     fontWeight: '700',
     textAlign: 'center',
   },
 
   warning: {
-    color: Colors.gold,
+    color: investigation.color.accent,
     fontSize: 15,
     textAlign: 'center',
   },
 
   error: {
-    color: Colors.error,
+    color: investigation.color.destructive,
     textAlign: 'center',
   },
 
@@ -466,14 +329,14 @@ const styles = StyleSheet.create({
   track: {
     width: '100%',
     height: 10,
-    backgroundColor: Colors.surfaceLight,
+    backgroundColor: investigation.color.paperLight,
     borderRadius: 10,
     overflow: 'hidden',
   },
 
   fill: {
     height: '100%',
-    backgroundColor: Colors.success,
+    backgroundColor: investigation.color.active,
     borderRadius: 10,
   },
 });

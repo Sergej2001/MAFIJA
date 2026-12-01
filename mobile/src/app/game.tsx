@@ -1,26 +1,23 @@
 import { investigation } from '../components/investigation/theme';
-import { RoleDossier } from '../components/investigation/dossiers';
-import { CaseDocument, DocumentText, EvidenceStamp } from '../components/investigation/surfaces';
+import { InvestigationNotice, RoleDossier } from '../components/investigation/dossiers';
+import { CaseDocument, DocumentText, EvidenceStamp, InvestigationScreen } from '../components/investigation/surfaces';
 import FollowOnTv from '../components/game/FollowOnTv';
 import { CinemaHostPanel } from '../components/cinema/CinemaHostPanel';
 import { useOptionalAudio } from '../audio/AudioProvider';
-import { RoomAudioPanel } from '../audio/RoomAudioPanel';
+import { RoomControls } from '../components/investigation/RoomControls';
 import { useEffect, useRef, useState } from 'react';
 
 import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
   ActivityIndicator,
   Alert,
 } from 'react-native';
 
 import { Redirect, Stack } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Colors } from '../constants/colors';
-import { AppButton } from '../components/ui/AppButton';
+import { InvestigationButton } from '../components/investigation/controls';
 
 import DayTimer from '../components/game/DayTimer';
 import { dayTranslations } from '../i18n/dayTranslations';
@@ -120,26 +117,27 @@ export default function GameScreen() {
 
   const departureControl = confirmDeparture ? (
     <View style={styles.statusCard}>
-      <Text style={styles.description}>{departure.warning}</Text>
+      <Text style={styles.paperDescription}>{departure.warning}</Text>
       {departureError && (
-        <Text accessibilityLiveRegion="polite" style={styles.description}>{departure.saveError}</Text>
+        <Text accessibilityLiveRegion="polite" style={styles.paperDescription}>{departure.saveError}</Text>
       )}
-      <AppButton
-        title={departure.confirm}
+      <InvestigationButton
+        label={departure.confirm}
+        variant="destructive"
         onPress={() => void requestDeparture()}
         disabled={savingDeparture}
       />
-      <AppButton
-        title={departure.cancel}
-        variant="text"
+      <InvestigationButton
+        label={departure.cancel}
+        variant="paper"
         onPress={() => setConfirmDeparture(false)}
         disabled={savingDeparture}
       />
     </View>
   ) : (
-    <AppButton
-      title={departure.leave}
-      variant="text"
+    <InvestigationButton
+      label={departure.leave}
+      variant="outline"
       onPress={() => setConfirmDeparture(true)}
       disabled={!session.room.gameId}
     />
@@ -190,7 +188,7 @@ export default function GameScreen() {
 
   if (!game || game.gameId !== session.room.gameId || !privateRole) {
     return (
-      <SafeAreaView style={styles.container}>
+      <InvestigationScreen>
 
         <Stack.Screen
           options={{
@@ -202,10 +200,10 @@ export default function GameScreen() {
 
         <View style={styles.centerContent}>
 
-          <ActivityIndicator size="large" color={Colors.gold} />
+          <ActivityIndicator size="large" color={investigation.color.light} />
           <Text style={styles.description}>{g.loading}</Text>
         </View>
-      </SafeAreaView>
+      </InvestigationScreen>
     );
   }
 
@@ -244,12 +242,6 @@ export default function GameScreen() {
             game.totalPlayerCount
         )
       : 0;
-
-  const isDayPhase =
-    game.phase === 'DAY_RESULTS' ||
-    game.phase === 'DISCUSSION' ||
-    game.phase === 'VOTING' ||
-    game.phase === 'VOTE_RESULTS';
 
   const phaseKey =
     `${session.room.code}-${session.playerId}-${game.gameId}-${game.round}-${game.phase}`;
@@ -413,8 +405,8 @@ export default function GameScreen() {
               <>
                 {renderPrivateRole()}
 
-                <AppButton
-                  title={
+                <InvestigationButton
+                  label={
                     confirming
                       ? g.confirming
                       : g.ready
@@ -434,7 +426,7 @@ export default function GameScreen() {
                   {g.waiting}
                 </Text>
 
-                <Text style={styles.description}>
+                <Text style={styles.paperDescription}>
                   {g.waitingDescription}
                 </Text>
 
@@ -476,7 +468,7 @@ export default function GameScreen() {
           <View style={styles.centerContent}>
             <ActivityIndicator
               size="large"
-              color={Colors.gold}
+              color={investigation.color.light}
             />
           </View>
         );
@@ -484,29 +476,20 @@ export default function GameScreen() {
   }
 
   return (
-    <SafeAreaView
-      style={[
-        styles.container,
-        game.phase === 'NIGHT' &&
-          styles.nightContainer,
-        isDayPhase &&
-          styles.dayContainer,
-      ]}
-    >
+    <InvestigationScreen mode={{
+      ROLE_REVEAL: 'reveal', NIGHT: 'night', DAY_RESULTS: 'morning', DISCUSSION: 'discussion',
+      VOTING: 'voting', VOTE_RESULTS: 'results', GAME_OVER: 'end',
+    }[game.phase] as keyof typeof investigation.phase}>
       <Stack.Screen
         options={{
           gestureEnabled: false,
         }}
       />
 
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-
-        {departureControl}
-        <RoomAudioPanel />
-        <CinemaHostPanel />
+        <RoomControls title={language === 'sr' ? 'Partija' : 'Game'}
+          onLeave={() => setConfirmDeparture(true)} leaveLabel={departure.leave} leaveDisabled={!session.room.gameId || savingDeparture} />
+        {confirmDeparture && departureControl}
+        <CinemaHostPanel investigationStyle />
 
         {!controllerMode && host && initialHost?.gameId === game.gameId && host.id !== initialHost.playerId && (
           <Text accessibilityLiveRegion="polite" style={styles.description}>{departure.newHost(host.nickname)}</Text>
@@ -518,16 +501,14 @@ export default function GameScreen() {
         ))}
 
         {connectionError && (
-          <Text accessibilityLiveRegion="polite" style={styles.description}>
-            {t.reconnection.offline}
-          </Text>
+          <InvestigationNotice message={t.reconnection.offline} tone="warning" />
         )}
 
         {game.phase !== 'ROLE_REVEAL' && (
           <>
-            <AppButton
-              title={visibleRoleGameId === game.gameId ? g.hideRole : g.showRole}
-              variant="text"
+            <InvestigationButton
+              label={visibleRoleGameId === game.gameId ? g.hideRole : g.showRole}
+              variant="outline"
               onPress={() => setVisibleRoleGameId(
                 current => current === game.gameId ? null : game.gameId
               )}
@@ -554,21 +535,21 @@ export default function GameScreen() {
             {lifeNotice.revived && (
               <>
                 <Text style={styles.label}>{night.revivedTitle}</Text>
-                <Text style={styles.description}>{night.revivedDescription} {roleInfo.name}</Text>
+                <Text style={styles.paperDescription}>{night.revivedDescription} {roleInfo.name}</Text>
               </>
             )}
-            {lifeNotice.revivedSomeone && <Text style={styles.description}>{night.revivalSuccess}</Text>}
+            {lifeNotice.revivedSomeone && <Text style={styles.paperDescription}>{night.revivalSuccess}</Text>}
             {lifeNotice.silencerTransformed && (
               <>
                 <Text style={styles.label}>{night.silencerTransformedTitle}</Text>
-                <Text style={styles.description}>{night.silencerTransformedDescription}</Text>
+                <Text style={styles.paperDescription}>{night.silencerTransformedDescription}</Text>
               </>
             )}
             {lifeNotice.transformed && (
               <>
                 <Text style={styles.label}>{night.mimicTransformedTitle}</Text>
-                <Text style={styles.description}>{night.mimicTransformedDescription} {roleInfo.name}</Text>
-                <Text style={styles.description}>{roleInfo.description}</Text>
+                <Text style={styles.paperDescription}>{night.mimicTransformedDescription} {roleInfo.name}</Text>
+                <Text style={styles.paperDescription}>{roleInfo.description}</Text>
               </>
             )}
           </View>
@@ -576,31 +557,11 @@ export default function GameScreen() {
 
         {renderPhase()}
 
-      </ScrollView>
-    </SafeAreaView>
+    </InvestigationScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-
-  nightContainer: {
-    backgroundColor: Colors.night,
-  },
-
-  dayContainer: {
-    backgroundColor: Colors.day,
-  },
-
-  content: {
-    flexGrow: 1,
-    padding: 24,
-    gap: 24,
-  },
-
   centerContent: {
     flex: 1,
     justifyContent: 'center',
@@ -612,19 +573,20 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 30,
     fontWeight: '800',
-    color: Colors.gold,
+    color: investigation.color.light,
     textAlign: 'center',
   },
 
+  paperDescription: { color: investigation.color.ink, fontSize: investigation.text.body },
   description: {
-    color: Colors.textSecondary,
+    color: investigation.color.light,
     fontSize: 16,
     lineHeight: 25,
     textAlign: 'center',
   },
 
   statusCard: {
-    backgroundColor: Colors.surfaceLight,
+    backgroundColor: investigation.color.paperLight,
     width: '100%',
     borderRadius: 14,
     padding: 16,
@@ -634,20 +596,20 @@ const styles = StyleSheet.create({
 
   label: {
     fontSize: 14,
-    color: Colors.textSecondary,
+    color: investigation.color.ink,
     fontWeight: '600',
   },
 
   privateLabel: { color: investigation.color.ink, fontWeight: '700' },
 
   warning: {
-    color: Colors.gold,
+    color: investigation.color.light,
     textAlign: 'center',
     fontSize: 14,
   },
 
   waitingCard: {
-    backgroundColor: Colors.surface,
+    backgroundColor: investigation.color.paper,
     borderRadius: 24,
     alignItems: 'center',
     padding: 28,
@@ -657,18 +619,18 @@ const styles = StyleSheet.create({
   readyIcon: {
     fontSize: 70,
     fontWeight: '800',
-    color: Colors.success,
+    color: investigation.color.active,
   },
 
   waitingTitle: {
     fontSize: 22,
-    color: Colors.text,
+    color: investigation.color.ink,
     fontWeight: '700',
     textAlign: 'center',
   },
 
   progressCard: {
-    backgroundColor: Colors.surface,
+    backgroundColor: investigation.color.paper,
     borderRadius: 16,
     padding: 20,
     gap: 14,
@@ -681,27 +643,22 @@ const styles = StyleSheet.create({
   },
 
   playerCount: {
-    color: Colors.success,
+    color: investigation.color.active,
     fontSize: 18,
     fontWeight: '700',
   },
 
   progressTrack: {
-    backgroundColor: Colors.surfaceLight,
+    backgroundColor: investigation.color.paperLight,
     height: 10,
     borderRadius: 10,
     overflow: 'hidden',
   },
 
   progressFill: {
-    backgroundColor: Colors.success,
+    backgroundColor: investigation.color.active,
     height: '100%',
     borderRadius: 10,
   },
 
-  error: {
-    color: Colors.error,
-    fontSize: 14,
-    textAlign: 'center',
-  },
 });

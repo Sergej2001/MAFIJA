@@ -19,3 +19,17 @@ dosijeima, sa tamnocrvenim okvirom i kvačicom za izbor. Privatni nalazi
 koriste papirni dokument. Kontrole koriste postojeće zahteve i
 autorizaciju. Prošlo je 29 ciljanih testova, TypeScript i ESLint.
 Vizuelni i fizički pregled čekaju objedinjenu proveru.
+
+## Etapa G — Aktivne faze
+
+Noć, jutro, diskusija i glasanje koriste papirne dokumente, zajedničke
+dosijee i PhaseTimer. Rokovi, trajanja i mašine stanja ostaju u postojećim
+hookovima i na serveru. Dnevni izbor, preskakanje, privatni jutarnji
+rezultati i mafijaški međukrugovi koriste iste postojeće komande.
+
+Zajednički RoomControls otvara iste stvarne audio i globalne kontrole u
+lobiju i partiji. Fazni prikaz ostaje montiran dok je panel otvoren.
+Cinema Controller Mode zadržava prikaz privatne akcije i sažeti tajmer,
+poruku za praćenje igre na TV-u i automatski povratak punog prikaza.
+Prošla su 33 ciljana testa, TypeScript i ESLint. Fizički i vizuelni
+pregled ostaju otvoreni.

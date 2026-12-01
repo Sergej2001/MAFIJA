@@ -1,14 +1,11 @@
 import { CinemaHostPanel } from '../components/cinema/CinemaHostPanel';
-import { LobbyRoomAudio } from '../audio/RoomAudioPanel';
-import { useAudio } from '../audio/AudioProvider';
+import { RoomControls } from '../components/investigation/RoomControls';
 import { InvestigationButton, InvestigationDialog } from '../components/investigation/controls';
 import { InvestigationNotice, PlayerDossierGrid } from '../components/investigation/dossiers';
-import { CaseDocument, CaseFolder, displayFont, DocumentText, InvestigationHeader, InvestigationHeaderActions, InvestigationScreen } from '../components/investigation/surfaces';
+import { CaseDocument, CaseFolder, displayFont, DocumentText, InvestigationScreen } from '../components/investigation/surfaces';
 import { InvestigationIcon } from '../components/investigation/InvestigationIcon';
-import { InvestigationLanguageChoices } from '../components/investigation/settings';
 import { lobbyDossiers, roomCodeForSharing } from '../components/investigation/lobbyPresentation';
 import { investigation } from '../components/investigation/theme';
-import { AudioPreferenceControls } from '../components/ui/AudioPreferenceControls';
 import { investigationLobby } from '../i18n/investigationLobby';
 import { useState } from 'react';
 
@@ -56,11 +53,8 @@ function WaitingLobby({ session }: { session: RoomSession }) {
     connectionError,
   } = useRoom();
 
-  const { t, language, setLanguage } = useLanguage();
-  const { roomAudio } = useAudio();
+  const { t, language } = useLanguage();
   const copy = investigationLobby[language];
-  const [panel, setPanel] = useState<'audio' | 'settings' | null>(null);
-  const [audioTab, setAudioTab] = useState<'room' | 'personal'>('room');
   const [copyStatus, setCopyStatus] = useState<'copied' | 'copyError'>();
   const [confirmLeave, setConfirmLeave] = useState(false);
 
@@ -92,7 +86,6 @@ function WaitingLobby({ session }: { session: RoomSession }) {
 
   const publicCode = roomCodeForSharing(room.code);
   const players = lobbyDossiers(room, playerId, { you: copy.you, joined: copy.joined, host: t.lobby.host });
-  const incomingProposal = roomAudio.status?.proposal?.playerId === playerId;
 
   async function copyRoomCode() {
     if (!publicCode) return;
@@ -214,7 +207,7 @@ function WaitingLobby({ session }: { session: RoomSession }) {
     : editing ? copy.editBeforeStart : undefined;
 
   function showLeave() {
-    if (!stopLeave) { setPanel(null); setConfirmLeave(true); }
+    if (!stopLeave) setConfirmLeave(true);
   }
 
   return (
@@ -222,14 +215,8 @@ function WaitingLobby({ session }: { session: RoomSession }) {
       {startReason && <Text aria-live="polite" style={styles.footerReason}>{startReason}</Text>}
       <InvestigationButton label={copy.start} onPress={() => void startGame()} disabled={!canStart} loading={starting} />
     </View> : undefined}>
-      <InvestigationHeader title={copy.lobby}
-        back={{ label: t.common.back, onPress: showLeave }}
-        action={<InvestigationHeaderActions
-          audio={{ label: copy.audio, onPress: () => setPanel('audio') }}
-          settings={{ label: t.settings.title, onPress: () => setPanel('settings') }} />} />
+      <RoomControls title={copy.lobby} onBack={showLeave} onLeave={showLeave} leaveDisabled={stopLeave} />
       {connectionError && <InvestigationNotice tone="warning" message={t.reconnection.offline} />}
-      {incomingProposal && <InvestigationButton variant="paper" label={copy.audioProposal}
-        onPress={() => { setAudioTab('room'); setPanel('audio'); }} />}
       <CaseFolder>
         <View aria-hidden style={styles.pin} />
         <CaseDocument title={copy.caseNumber}>
@@ -269,27 +256,6 @@ function WaitingLobby({ session }: { session: RoomSession }) {
       </View>}
       {!isHost && <CaseDocument><DocumentText>{copy.waiting}</DocumentText></CaseDocument>}
       <InvestigationButton label={t.lobby.leave} variant="destructiveOutline" onPress={showLeave} disabled={stopLeave} loading={leaving} />
-      {panel === 'audio' && <InvestigationDialog visible presentation="sheet" title={copy.audio}
-        titleIcon={<InvestigationIcon name="volume" color={investigation.color.accent} />}
-        cancelLabel={copy.close} onDismiss={() => setPanel(null)}>
-        <View style={styles.actions}>
-          <InvestigationButton label={copy.roomAudio} selected={audioTab === 'room'} variant={audioTab === 'room' ? 'primary' : 'paper'}
-            onPress={() => setAudioTab('room')} />
-          <InvestigationButton label={copy.personal} selected={audioTab === 'personal'} variant={audioTab === 'personal' ? 'primary' : 'paper'}
-            onPress={() => setAudioTab('personal')} />
-        </View>
-        {audioTab === 'room' ? <LobbyRoomAudio /> :
-          <CaseDocument title={copy.personal}><AudioPreferenceControls appearance="investigation" /></CaseDocument>}
-      </InvestigationDialog>}
-      {panel === 'settings' && <InvestigationDialog visible presentation="sheet" title={t.settings.title}
-        titleIcon={<InvestigationIcon name="settings" color={investigation.color.accent} />}
-        cancelLabel={copy.close} onDismiss={() => setPanel(null)}>
-        <CaseDocument title={t.settings.language}>
-          <InvestigationLanguageChoices language={language} locale={language} change={setLanguage} />
-        </CaseDocument>
-        <CaseDocument title={t.settings.audio}><AudioPreferenceControls appearance="investigation" /></CaseDocument>
-        <InvestigationButton label={t.lobby.leave} variant="destructiveOutline" disabled={stopLeave} onPress={showLeave} />
-      </InvestigationDialog>}
       <InvestigationDialog visible={confirmLeave} title={t.lobby.leaveTitle} cancelLabel={t.lobby.cancel}
         onDismiss={() => setConfirmLeave(false)}
         confirm={{ label: t.lobby.leave, destructive: true, onPress: () => { setConfirmLeave(false); void leaveRoom(); } }}>

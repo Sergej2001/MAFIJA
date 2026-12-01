@@ -11,8 +11,8 @@ test('controller presentation uses shared room state without changing the phase 
   for (const view of ['NightAction', 'DayResults', 'Discussion', 'Voting', 'VoteResults', 'GameOver']) {
     assert.match(game, new RegExp(`<${view}View\\s+key=\\{phaseKey\\}`));
   }
-  assert.match(game, /<CinemaHostPanel \/>/);
-  assert.match(game, /<RoomAudioPanel \/>/);
+  assert.match(game, /<CinemaHostPanel investigationStyle \/>/);
+  assert.match(game, /<RoomControls title=/);
 });
 
 test('controller variants retain night choices, private reports, compact timers and day voting', () => {

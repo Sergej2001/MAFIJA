@@ -55,7 +55,7 @@ export function RoomAudioPanel() {
   );
 }
 
-export function LobbyRoomAudio() {
+export function InvestigationRoomAudio() {
   return <SharedRoomAudioControls themed />;
 }
 

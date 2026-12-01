@@ -20,10 +20,10 @@ function Grain({ paper = false }: { paper?: boolean }) {
 }
 
 export function InvestigationScreen({ children, footer, mode = 'normal', scroll = true }: {
-  children: ReactNode; footer?: ReactNode; mode?: 'normal' | 'night'; scroll?: boolean;
+  children: ReactNode; footer?: ReactNode; mode?: 'normal' | keyof typeof theme.phase; scroll?: boolean;
 }) {
   return (
-    <SafeAreaView style={[styles.screen, mode === 'night' && styles.night]}>
+    <SafeAreaView style={[styles.screen, mode !== 'normal' && { backgroundColor: theme.phase[mode] }]}>
       <Grain />
       {scroll ? (
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
@@ -93,7 +93,6 @@ export function DocumentText({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.board },
-  night: { backgroundColor: theme.phase.night },
   grain: { height: StyleSheet.hairlineWidth, position: 'absolute', left: 0, right: 0 },
   scroll: { flexGrow: 1, padding: space.lg },
   content: { width: '100%', maxWidth: size.content, alignSelf: 'center', gap: space.lg },

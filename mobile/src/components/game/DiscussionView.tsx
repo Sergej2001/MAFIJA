@@ -1,3 +1,4 @@
+import FollowOnTv from './FollowOnTv';
 import { useAudio } from '../../audio/AudioProvider';
 import { canShowSkip, phaseSeconds } from '../../services/phasePresentation';
 import { useEffect, useState } from 'react';
@@ -22,6 +23,7 @@ import { getDayApiErrorMessage } from '../../services/dayApiError';
 import { roomService } from '../../services/roomService';
 
 interface Props {
+  controllerMode?: boolean;
   roomCode: string;
   gameId: string;
   sessionToken: string;
@@ -29,6 +31,7 @@ interface Props {
 }
 
 export default function DiscussionView({
+  controllerMode = false,
   roomCode,
   gameId,
   sessionToken,
@@ -137,9 +140,13 @@ export default function DiscussionView({
     state?.phase === 'DISCUSSION' &&
     state.round === round;
 
+  const hasSkipControl = discussionActive && canShowSkip(state, 'discussion') &&
+    remainingSeconds > 0 && requiredSkipVotes > 0;
+
   return (
     <View style={styles.container}>
 
+      {!controllerMode && (<>
       <Text style={styles.title}>
         {d.day.toUpperCase()} {round}
       </Text>
@@ -154,6 +161,7 @@ export default function DiscussionView({
         {d.discussionDescription}
       </Text>
 
+      </>)}
       {error != null && (
         <View style={styles.card}>
           <Text style={styles.error}>
@@ -175,8 +183,10 @@ export default function DiscussionView({
         />
       ) : (
         <>
+      {(!controllerMode || hasSkipControl) && (<>
           <DayTimer
-            label={d.remainingTime}
+            compact={controllerMode}
+            label={controllerMode ? (d.discussion) : d.remainingTime}
             remainingSeconds={
               discussionActive
                 ? remainingSeconds
@@ -185,6 +195,7 @@ export default function DiscussionView({
             totalSeconds={discussionDuration}
           />
 
+      </>)}
           {!state.alive && (
             <View style={styles.card}>
               <Text style={styles.heading}>
@@ -207,10 +218,9 @@ export default function DiscussionView({
             </View>
           )}
 
-          {discussionActive &&
-            canShowSkip(state, 'discussion') &&
-            remainingSeconds > 0 &&
-            requiredSkipVotes > 0 && (
+          {controllerMode && !hasSkipControl && <FollowOnTv />}
+
+          {hasSkipControl && (
               <View style={styles.skipCard}>
 
                 <Text style={styles.skipTitle}>
@@ -286,6 +296,7 @@ export default function DiscussionView({
         </>
       )}
 
+      {!controllerMode && (<>
       <Text style={styles.sectionTitle}>
         {d.alivePlayers} ({alivePlayers.length})
       </Text>
@@ -358,6 +369,7 @@ export default function DiscussionView({
           ))}
         </>
       )}
+      </>)}
     </View>
   );
 }

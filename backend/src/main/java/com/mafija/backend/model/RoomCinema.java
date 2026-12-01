@@ -42,6 +42,7 @@ public final class RoomCinema {
     private byte[] expiredDigest;
     private Instant absoluteExpiry;
     private Instant idleExpiry;
+    private Instant lastSnapshot;
     private Instant attemptsReset = Instant.EPOCH;
     private int attempts;
 
@@ -143,7 +144,15 @@ public final class RoomCinema {
         return room.audio().tv(generation, command);
     }
 
+    public boolean controllerActive() {
+        synchronized (room) {
+            var now = room.audioTime();
+            return audioDevice(now) != null && lastSnapshot != null && now.isBefore(lastSnapshot.plusSeconds(5));
+        }
+    }
+
     public CinemaSnapshot snapshot() {
+        lastSnapshot = room.audioTime();
         return projection.capture(room, generation);
     }
 
@@ -170,6 +179,7 @@ public final class RoomCinema {
         hostChanged();
         if (sessionDigest != null) room.audio().remove(generation);
         sessionDigest = null;
+        lastSnapshot = null;
         expiredDigest = null;
         absoluteExpiry = null;
         idleExpiry = null;
@@ -180,6 +190,7 @@ public final class RoomCinema {
         expiredDigest = sessionDigest;
         room.audio().remove(generation);
         sessionDigest = null;
+        lastSnapshot = null;
         absoluteExpiry = null;
         idleExpiry = null;
         return true;

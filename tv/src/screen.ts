@@ -178,7 +178,7 @@ async function exchange(path: 'session' | 'pair' | 'snapshot', payload: object) 
 }
 
 function poll() {
-  void exchange(authorized ? 'snapshot' : 'session', {});
+  if (!document.hidden) void exchange(authorized ? 'snapshot' : 'session', {});
 }
 
 form.addEventListener('submit', event => {
@@ -203,7 +203,16 @@ fullscreen.addEventListener('click', async () => {
   }
 });
 audioButton.addEventListener('click', () => void audio.toggle());
-document.addEventListener('visibilitychange', () => { if (document.hidden) audio.hide(); });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    poll();
+    return;
+  }
+  audio.hide();
+  window.clearTimeout(timer);
+  running?.abort();
+  running = undefined;
+});
 document.addEventListener('fullscreenchange', renderFullscreen);
 window.addEventListener('pageshow', () => {
   poll();

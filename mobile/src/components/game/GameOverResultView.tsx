@@ -27,12 +27,14 @@ import type {
 } from '../../types/day';
 
 interface Props {
+  compact?: boolean;
   roomCode: string;
   gameId: string;
   sessionToken: string;
 }
 
 export default function GameOverView({
+  compact = false,
   roomCode,
   gameId,
   sessionToken,
@@ -148,9 +150,7 @@ export default function GameOverView({
   return (
     <View style={styles.container}>
 
-      <Text style={styles.title}>
-        {d.gameOver.toUpperCase()}
-      </Text>
+      {!compact && <Text style={styles.title}>{d.gameOver.toUpperCase()}</Text>}
 
       {error != null && (
         <View style={styles.card}>
@@ -177,6 +177,7 @@ export default function GameOverView({
         />
       ) : (
         <>
+          {!compact && (
           <View
             style={[
               styles.winnerCard,
@@ -200,6 +201,8 @@ export default function GameOverView({
               {info.description}
             </Text>
           </View>
+
+          )}
 
           {result.winner !== 'DRAW' && (
             <View style={styles.card}>

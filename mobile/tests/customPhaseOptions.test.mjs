@@ -4,7 +4,7 @@ import {
   actionTimes, customDiscussionTimes, defaultCustomRules, defaultPhaseOptions, discussionTimes, editRoomSettings,
   phaseFlags, resetRoleConfiguration, roomSettingsDraft, roomSettingsPayload, validateRoomSettings,
 } from '../src/services/roomSettings.ts';
-import { canShowSkip, eliminatedPlayerLabel, phaseSeconds, secondsUntilDeadline } from '../src/services/phasePresentation.ts';
+import { canShowSkip, eliminatedPlayerLabel, localNightDeadline, phaseSeconds, secondsUntilDeadline } from '../src/services/phasePresentation.ts';
 import { customPhaseTranslations } from '../src/i18n/customPhaseTranslations.ts';
 import { gameTranslations } from '../src/i18n/gameTranslations.ts';
 
@@ -111,4 +111,12 @@ test('only an actual role in a server elimination record is rendered, in both la
     const translations = customPhaseTranslations[language];
     for (const flag of phaseFlags) assert.ok(translations.flags[flag] && translations.descriptions[flag]);
   }
+});
+
+test('the first private night uses a fresh monotonic deadline, including after rematch', () => {
+  const original = localNightDeadline('2026-12-01T20:00:15Z', '2026-12-01T20:00:00Z', 100, 300);
+  const later = localNightDeadline('2026-12-01T20:03:15Z', '2026-12-01T20:03:00Z', 180_100, 180_300);
+  assert.equal(original, 15_200);
+  assert.equal(later, 195_200);
+  assert.equal(Math.ceil((later - 181_300) / 1000), 14);
 });

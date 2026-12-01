@@ -2,12 +2,14 @@ import { View, Text, StyleSheet } from 'react-native';
 import { Colors } from '../../constants/colors';
 
 interface Props {
+  compact?: boolean;
   label: string;
   remainingSeconds: number;
   totalSeconds: number;
 }
 
 export default function DayTimer({
+  compact = false,
   label,
   remainingSeconds,
   totalSeconds,
@@ -29,6 +31,8 @@ export default function DayTimer({
   );
 
   const warning = seconds <= 5;
+
+  if (compact) return <Text style={[styles.compact, warning && styles.warning]}>{label} · {formattedTime}</Text>;
 
   return (
     <View style={styles.card}>
@@ -59,6 +63,7 @@ export default function DayTimer({
 }
 
 const styles = StyleSheet.create({
+  compact: { color: Colors.gold, textAlign: 'center', fontSize: 16, fontWeight: '700' },
   card: {
     backgroundColor: Colors.surface,
     padding: 22,

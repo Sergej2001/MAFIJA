@@ -131,7 +131,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
 
   const connection = useRoomWebSocket(credentials, applySnapshot, retryDepartures, loseSession);
   const session = credentials && snapshot
-    ? { room: snapshot.room, playerId: snapshot.playerId, sessionToken: credentials.sessionToken }
+    ? { room: snapshot.room, cinemaControllerActive: snapshot.cinemaControllerActive, playerId: snapshot.playerId, sessionToken: credentials.sessionToken }
     : null;
 
   function retryRestore() {

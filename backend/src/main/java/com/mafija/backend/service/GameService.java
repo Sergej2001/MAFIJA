@@ -146,6 +146,7 @@ public class GameService {
                     player.getId(),
                     RoomResponse.from(room),
                     game == null ? null : GameResponse.from(game),
+                    room.cinema().controllerActive(),
                     game == null ? null : buildPrivateRole(game, player)
             );
         }

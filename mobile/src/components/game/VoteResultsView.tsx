@@ -1,3 +1,4 @@
+import FollowOnTv from './FollowOnTv';
 import { eliminatedPlayerLabel } from '../../services/phasePresentation';
 import { gameTranslations } from '../../i18n/gameTranslations';
 import { useRoom } from '../../stores/RoomContext';
@@ -25,6 +26,7 @@ import { getDayApiErrorMessage } from '../../services/dayApiError';
 import type { VoteResult } from '../../types/day';
 
 interface Props {
+  controllerMode?: boolean;
   roomCode: string;
   gameId: string;
   sessionToken: string;
@@ -32,6 +34,7 @@ interface Props {
 }
 
 export default function VoteResultsView({
+  controllerMode = false,
   roomCode,
   gameId,
   sessionToken,
@@ -117,6 +120,8 @@ export default function VoteResultsView({
         return '';
     }
   }
+
+  if (controllerMode) return <FollowOnTv />;
 
   return (
     <View style={styles.container}>

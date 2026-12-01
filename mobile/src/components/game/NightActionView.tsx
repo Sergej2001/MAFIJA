@@ -1,3 +1,4 @@
+import FollowOnTv from './FollowOnTv';
 import { phaseSeconds } from '../../services/phasePresentation';
 import { useState } from 'react';
 
@@ -44,6 +45,7 @@ import type {
 } from '../../types/night';
 
 interface Props {
+  controllerMode?: boolean;
   roomCode: string;
   gameId: string;
   sessionToken: string;
@@ -523,6 +525,7 @@ function NightChoices({
 }
 
 export default function NightActionView({
+  controllerMode = false,
   roomCode,
   gameId,
   sessionToken,
@@ -561,6 +564,7 @@ export default function NightActionView({
   return (
     <View style={styles.container}>
 
+      {!controllerMode && (<>
       <Text style={styles.title}>
         {n.night.toUpperCase()} {round}
       </Text>
@@ -573,6 +577,7 @@ export default function NightActionView({
         {n.citySleeps}
       </Text>
 
+      </>)}
       {error != null && (
 
         <View style={styles.card}>
@@ -614,9 +619,11 @@ export default function NightActionView({
 
         <>
 
+      {(!controllerMode || (state.canAct && remainingSeconds > 0 && state.actions.some(action => !action.locked))) && (<>
           <DayTimer
+            compact={controllerMode}
 
-            label={n.remainingTime}
+            label={controllerMode ? (language === "sr" ? "Noć" : "Night") : n.remainingTime}
 
             remainingSeconds={
               transitioning
@@ -627,7 +634,10 @@ export default function NightActionView({
             totalSeconds={phaseSeconds(session?.room, gameId, 'NIGHT', state.mafiaVotingRound > 1)}
           />
 
-          {state.mafiaVotingRound > 1 && (
+      </>)}
+          {controllerMode && (!state.canAct || remainingSeconds <= 0 || !state.actions.some(action => !action.locked)) && <FollowOnTv />}
+
+          {state.mafiaVotingRound > 1 && (!controllerMode || state.canAct) && (
 
             <View style={styles.card}>
 

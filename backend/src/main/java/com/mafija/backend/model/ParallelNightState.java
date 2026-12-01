@@ -25,6 +25,7 @@ public class ParallelNightState {
 
     private ParallelNightStatus status;
 
+    private final Instant initialDeadline;
     private Instant deadline;
 
     private int mafiaVotingRound;
@@ -81,8 +82,12 @@ public class ParallelNightState {
 
         this.mafiaVotingRound = 1;
 
-        this.deadline = clock.instant()
-                .plusSeconds(durationSeconds);
+        this.initialDeadline = clock.instant().plusSeconds(durationSeconds);
+        this.deadline = initialDeadline;
+    }
+
+    public Instant getInitialDeadline() {
+        return initialDeadline;
     }
 
     public synchronized int getRound() {

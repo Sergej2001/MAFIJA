@@ -4,6 +4,7 @@ import com.mafija.backend.dto.CinemaSnapshot;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -18,6 +19,36 @@ import static com.mafija.backend.model.ParallelNightActionType.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class CinemaProjectionTest {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void firstAndSecondNightStartWithFreshPrivateDeadlines(boolean revealTimeout) {
+        var fixture = new Fixture(GameMode.CUSTOM, false, Role.DETECTIVE);
+        var game = fixture.room.getGameState();
+        assertNull(game.getParallelNightState());
+        if (revealTimeout) {
+            fixture.advance(30);
+            assertTrue(game.processRoleRevealTimeout());
+        } else {
+            fixture.enterNight();
+        }
+        var first = game.getParallelNightState();
+        assertEquals(fixture.clock.instant().plusSeconds(15), first.getDeadline());
+        assertEquals(fixture.clock.instant().plusSeconds(15), fixture.read().state().deadline());
+
+        fixture.morning(new NightResult(1, List.of(), null), null);
+        game.startDiscussion(60);
+        fixture.advance(60);
+        game.startVoting();
+        game.completeVoting(new VoteResult(1, VoteOutcome.NO_VOTES, null, Map.of(), 0, 4, 0));
+        fixture.advance(10);
+        game.startNextNight();
+        var second = game.getParallelNightState();
+        assertEquals(2, second.getRound());
+        assertEquals(fixture.clock.instant().plusSeconds(15), second.getDeadline());
+        assertTrue(second.getDeadline().isAfter(first.getDeadline()));
+        assertEquals(fixture.clock.instant().plusSeconds(15), fixture.read().state().deadline());
+    }
+
     @ParameterizedTest
     @EnumSource(Role.class)
     void privateActivityDoesNotChangeProjectionForAnyRole(Role role) {
@@ -70,7 +101,8 @@ class CinemaProjectionTest {
             f.advance(60);
             night.resolveDeadline(Set.of(f.host.getId(), f.second.getId()), Set.of(f.third.getId(), f.fourth.getId()));
             assertTrue(night.isMafiaRunoff());
-            assertNull(f.read().state().deadline());
+            assertEquals(night.getInitialDeadline(), f.read().state().deadline());
+            assertNotEquals(night.getDeadline(), f.read().state().deadline());
             unchanged(before, f.read());
         }
     }
@@ -132,7 +164,7 @@ class CinemaProjectionTest {
 
     @ParameterizedTest
     @EnumSource(VoteOutcome.class)
-    void publishesEachBallotOutcomeWithoutPublishingVoteCounts(VoteOutcome outcome) {
+    void publishesOnlyAggregatedTotalsAfterEachBallotOutcome(VoteOutcome outcome) {
         var f = new Fixture(GameMode.CUSTOM, true, Role.DETECTIVE);
         var game = f.room.getGameState();
         f.enterNight();
@@ -146,6 +178,8 @@ class CinemaProjectionTest {
                 Map.of(f.second.getId(), 1), 0, 4, 1));
         var ballot = f.read().state().ballot();
         assertEquals(outcome, ballot.outcome());
+        assertEquals(List.of(new CinemaSnapshot.VoteTotal("Second", 1)), ballot.totals());
+        assertEquals(0, ballot.skipVotes());
         assertEquals(eliminated ? new CinemaSnapshot.Elimination("Second", Role.MAFIOSO) : null, ballot.eliminated());
     }
 

@@ -1,3 +1,4 @@
+import FollowOnTv from './FollowOnTv';
 import { useState } from 'react';
 
 import {
@@ -23,6 +24,7 @@ import {
 import GameOverResultView from './GameOverResultView';
 
 interface Props {
+  controllerMode?: boolean;
 
   roomCode: string;
   gameId: string;
@@ -31,6 +33,7 @@ interface Props {
 }
 
 export default function GameOverView({
+  controllerMode = false,
   roomCode,
   gameId,
   sessionToken,
@@ -151,7 +154,9 @@ export default function GameOverView({
 
       </View>
 
+      {controllerMode && <FollowOnTv />}
       <GameOverResultView
+        compact={controllerMode}
         gameId={gameId}
 
         roomCode={roomCode}

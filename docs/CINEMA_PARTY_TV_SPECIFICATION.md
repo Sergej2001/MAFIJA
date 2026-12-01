@@ -117,7 +117,7 @@ audio. Audio status ima zasebnu reviziju za ograde i spremnost.
 | --- | --- |
 | Lobi | Kod i QR za igrače, javni roster, kapacitet i režim. Kod za TV se ne prikazuje. |
 | Otkrivanje uloga | Neutralan uvod i javni rok. Bez karata i pojedinačnih potvrda. |
-| Noć | Jedna scena po logičkoj noći. Prikaz broja samo uz bezbedan javni rok. U ostalim slučajevima neutralan statičan prikaz bez brojanja, nezavisna od privatnih događaja. |
+| Noć | Jedna scena po logičkoj noći sa velikim odbrojavanjem do osnovnog serverskog roka. Po isteku stoji na 0 s do sledeće javne faze. |
 | Jutro | Objavljene eliminacije i oživljavanja. Imena i uloge samo u meri u kojoj su izričito javno objavljeni u tekućem režimu. Odlazak se ne pretvara u eliminaciju. |
 | Diskusija i glasanje | Javno vreme faze, bez živih pojedinačnih glasova i privatnih akcija. |
 | Ishod glasanja | Objavljen ishod i javno objavljena eliminacija samo kad postoji. Odvojeni su nerešeno glasanje i ishod bez eliminacije. |
@@ -445,9 +445,10 @@ Izvor zahteva ne može zadati sobu kroz payload, putanju ili query.
 | `state` | `roomCode`, `mode`, `capacity`, `gameId`, `phase`, `round`, `deadline`, `roster`, `morning`, `ballot` i `winner`. |
 
 Roster nosi samo nadimak i javne oznake domaćina, stanja u igri i
-konačnog odlaska. Noć se prikazuje kao jedna javna faza, bez numeričkog
-roka u sva tri režima. Privatne akcije, potvrde i mafijaški međukrugovi
-ne menjaju snimak ili brojače. Jutro sadrži objavljene eliminacije i
+konačnog odlaska. U sva tri režima, `state.deadline` u noći objavljuje
+početni rok koji server utvrdi pri ulasku u tu noć. Privatne akcije,
+potvrde i mafijaški međukrugovi ne menjaju rok, reviziju ni audio
+sekvencu. Posle osnovnog roka TV prikazuje 0 s do javnog prelaza. Jutro sadrži objavljene eliminacije i
 oživljavanja. Dnevni rezultat sadrži vrstu ishoda i dozvoljenu
 eliminaciju. Postojeće pravilo otkrivanja uloge važi samo za stvarnu
 eliminaciju, u odgovarajućem rezultatu ako je opcija uključena.
@@ -478,8 +479,8 @@ otvoreno. JavaScript za QR se pakuje sa TV klijentom (MIT).
 
 Komande iz etape C za `smoke-pairing.mjs` sada pokreću i stvarnu
 CUSTOM partiju od lobija do završnice, početka revanša, osvežavanja
-i opoziva. Uzorak testira javno noćno stanje bez roka, najmanje jednu
-stvarnu promenu sa aktivnim tajmerom, prekid i nastavak polling-a,
+i opoziva. Uzorak testira osnovni noćni rok i odbrojavanje svih vremenski
+ograničenih javnih faza, prekid i nastavak polling-a,
 javni QR, rostere od 4 i 20 igrača i oba jezika. Preostali javni
 ishodi su predstavljeni kontrolisanim testovima. Posebni JUnit
 testovi porede snimke i brojače za svih 19 uloga, privatne potvrde,
@@ -590,7 +591,7 @@ python3 scripts/simulate_players.py --room 123456 --bots 3 --skip-discussion \\
 - [ ] U lobiju proveri QR i običan kod. Expo Go koristi običan kod.
   Na instaliranom buildu proveri da QR predpopunjava polje sobe.
 - [ ] Odigraj partiju do kraja. Uporedi javne faze sa telefonom i proveri
-  da je noć bez brojanja i da privatne akcije nemaju prikaz na TV-u.
+  da noć odbrojava do osnovnog roka i da privatne akcije ne menjaju TV prikaz.
 - [ ] Tokom vidljivog tajmera isključi i vrati mrežu browseru. Po
   povratku proveri aktuelnu fazu i tajmer. Pokreni revanš bez
   ponovnog uparivanja i na kraju opozovi TV kroz host panel.
@@ -744,12 +745,16 @@ zvuka i dalje može da bude centralni javni ekran.
   omogućava kasnije ponovno povezivanje. Svežina veze za prikaz ima
   kraći, zaseban rok od trajanja autorizacije TV sesije.
 - Telefoni dobijaju samo zajednički status kroz postojeće osvežavanje
-  sobe i sesije, bez TV kredencijala. Gubitak TV veze, opoziv i ručno
+  sesije, kao `cinemaControllerActive` u autentifikovanom odgovoru
+  `GET /api/rooms/{code}/game/session`, bez TV kredencijala.
+  Gubitak TV veze, opoziv i ručno
   isključivanje Cinema režima vraćaju standardni prikaz na svim
   telefonima. Povratak autorizovanog TV-a ponovo aktivira Controller
-  Mode dok je Cinema režim uključen. Pri razradi odrediti rok svežine
-  i maksimalno vreme povratka, uz testiranje propuštenih i zastarelih
-  signala.
+  Mode dok je Cinema režim uključen. Autorizovani snapshot u
+  vidljivom tabu obnavlja signal na približno jednu sekundu. Signal
+  ističe nakon pet sekundi, a postojeći telefonski polling je tri
+  sekunde. Ručni DISABLE poništava i signal i TV autorizaciju.
+  Provera je nezavisna od spremnosti, saglasnosti i vlasništva zvuka.
 - Prelaz menja prezentaciju, uz postojeći `gameId`, identitet faze i
   serverski rok. Vidljivost javnih panela menja se bez ponovnog
   montiranja komponenti koje čuvaju metu, glas ili privatni rezultat.
@@ -765,12 +770,14 @@ zvuka i dalje može da bude centralni javni ekran.
 | Jutro | Privatni nalazi, obaveštenja i potrebna potvrda. Javni jutarnji rezime je na TV-u. |
 | Diskusija | Dostupne individualne kontrole, uključujući preskakanje kada ga pravila dozvoljavaju. |
 | Glasanje | Postojeći izbor, potvrda ili izmena glasa i mali indikator tajmera. |
-| Rezultat, završnica i stanja čekanja | Neutralna poruka „Prati partiju na televizoru” / “Follow the game on the TV” kada igrač nema dostupnu radnju. Zadržati dozvoljene kontrole, uključujući revanš za hosta, pristup sopstvenoj ulozi i privatnim rezultatima, podešavanja i odlazak. |
+| Rezultat, završnica i stanja čekanja | Neutralna poruka „Prati igru na televizoru.” / “Follow the game on the TV” kada igrač nema dostupnu radnju. Zadržati dozvoljene kontrole, uključujući revanš za hosta, pristup sopstvenoj ulozi i privatnim rezultatima, podešavanja i odlazak. |
 
 Ponovo koristiti komponente igre, host panel i postojeću SR/EN
 lokalizaciju. Mobilni aplikativni prikaz ostaje funkcionalan kada
 TV nema javni zvuk. TV projekcija zadržava postojeću listu dozvoljenih
 javnih podataka, uključujući neutralnu noć bez privatnih međukrugova.
+Zbir glasova po kandidatu i broj preskočenih glasova prikazuju se
+tek u `VOTE_RESULTS`. Identitet glasača ostaje van TV projekcije.
 
 ### Kriterijumi za završetak H
 
@@ -787,7 +794,17 @@ javnih podataka, uključujući neutralnu noć bez privatnih međukrugova.
    potvrde, rezultate, izabrane mete ili neobjavljene glasove.
 
 Fizička matrica etape I uključuje isti uzorak na Philips-u sa
-najmanje dva telefona. Funkcionalnost je planirana posle etape G.
+najmanje dva telefona. Etapa H je implementirana. Konačni funkcionalni rezultat fizičke provere je 18/18, uz istoriju
+17/18 i naknadnih 5/5 za TV tajmer.
+
+Automatizovana regresija H obuhvata 633 backend, 142 mobile, 20 Python
+i 14 TV testova. Chrome proba nad same-origin JAR-om obuhvata CUSTOM
+partiju, prekid i obnovu TV prikaza, privatnu noćnu akciju, očuvan
+poslati glas i serverski rok, revanš, ručno isključenje i vidljivost
+dugmeta za zvuk nakon osvežavanja sa važećom sesijom. Mobilni testovi
+proveravaju stabilan identitet komponenti koje čuvaju lokalni nacrt.
+Očuvanje neposlatog izbora na fizičkom iPhone-u proverava se u kratkoj
+proceduri H.
 
 ## 16. Etapa G – muzika tokom dnevne diskusije
 
@@ -977,5 +994,62 @@ U običnom Chrome profilu dugme za zvuk nije bilo prikazano iako je
 TV bio uparen i serverska zastavica uključena. Incognito prozor je
 radio. Tačan uzrok na korisničkom profilu ostaje nepotvrđen. Stariji
 TV build može prikazati lobi iz važeće sesije bez novog dugmeta.
-HTML se sada servira uz no-store, a skripte i stilovi nose verziju
-builda. Sesijski cookie zadržava postojeći životni vek.
+HTML se sada servira uz `Cache-Control: no-store`, a skripte i stilovi
+nose verziju builda. Sesijski cookie zadržava postojeći životni vek.
+Chrome regresija proverava ponovno učitavanje sa postojećim cookiejem.
+Ako je ranije otvoreni tab i dalje na starom buildu, jednom upotrebi
+Cmd+Shift+R u običnom prozoru i proveri da li se opcija pojavila.
+
+
+### Kratka fizička provera H
+
+Koristi iste terminale i CUSTOM sobu za četiri igrača iz
+[probnog scenarija G](#fizički-probni-scenario--jedan-iphone-i-philips).
+Za H ostavi zvuk na iPhone-u. U sobi postavi noć i glasanje na 60 s
+kako bi ostalo vremena za promenu režima. Sačekaj da Chrome prikaže
+lobi, a zatim pokreni partiju.
+
+1. Potvrdi svoju ulogu na iPhone-u i proveri da TV prikazuje neutralan
+   početak. Tokom noći izaberi metu i ostavi izbor neposlat.
+2. Sakrij TV tab. Sačekaj povratak punog prikaza na iPhone-u i proveri
+   da se ista meta i isti preostali rok zadržavaju. Vrati tab, pa
+   potvrdi izbor i ponovi promenu prikaza sa prihvaćenim izborom.
+3. Na TV-u proveri javne jutarnje rezultate. Za proveru privatnog
+   nalaza u dodatnoj CUSTOM partiji postavi Detektiva na REQUIRED dok
+   je soba u lobiju. Proveru uradi u partiji u kojoj je Detektiv na
+   iPhone-u. Tokom glasanja ponovi predaju prikaza sa neposlatim i sa
+   poslatim glasom.
+4. Proveri čitljivost faze, tajmera, rostera i ishoda sa mesta
+   gledanja na Philips-u. Prebaci SR/EN. Na telefonu proveri neutralnu
+   poruku kada nema radnje i dostupnost revanša po završetku.
+5. Isključi Screen Mirroring uz otvoren Chrome. Ako Chrome ostane
+   povezan, na telefonu izaberi **Cinema Party TV → Deaktiviraj**.
+   Pun prikaz treba da se vrati. Ponovo aktiviraj i upari TV. Proveri
+   i revanš bez ponovnog uparivanja kada sesija nije opozvana.
+
+### Ponovna fizička provera prve noći
+
+Fizički rezultat etape H za prethodni build ostaje **17/18**.
+Korisnik je razjasnio da se prijava odnosila na televizor. Odsustvo
+brojeva tada je odgovaralo prethodnoj specifikaciji.
+
+Novi TV prikaz odbrojava do osnovnog serverskog roka svake noći.
+Na isteku ostaje `0 s` do sledećeg javnog stanja. Privatni međukrugovi
+ne resetuju tajmer. Kompaktni privatni tajmer na iPhone-u i dalje
+koristi monotonski sat i stvarni rok dozvoljene akcije.
+
+Koristi iste komande, uparivanje i tri bota kao u kratkoj proveri H.
+U CUSTOM sobi postavi noć na 60 s. Nakon poslednje potvrde uloge
+proveri da na TV-u iz daljine možeš pročitati odbrojavanje i da je
+na početku usklađeno s privatnim tajmerom na iPhone-u. Proveri
+odbrojavanje jutra, diskusije, glasanja i rezultata. Pokreni revanš
+u istoj sobi i proveri da prva noć ponovo dobije pun rok. Ako se
+dogodi mafijaški međukrug, očekuj da TV ostane na `0 s` do javnog
+prelaza.
+
+Korisnik je na iPhone-u, MacBook Air M1 i Philips The One preko
+Screen Mirroringa potvrdio **5/5** ciljanih provera: odbrojavanje prve
+noći, čitljivost i odbrojavanje sa kauča, prelaz na jutro, odbrojavanje
+narednih noći i prve noći revanša. Funkcionalni zbir etape H je
+**18/18**. Ponašanje tokom mafijaških međukrugova pokriveno je
+automatizovanim testovima. Fizička provera tog slučaja nije potvrđena.

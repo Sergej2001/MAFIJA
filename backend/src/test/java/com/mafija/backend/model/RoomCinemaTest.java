@@ -25,6 +25,24 @@ class RoomCinemaTest {
     private final RoomCinema cinema = room.cinema();
 
     @Test
+    void controllerModeRequiresFreshProjectionAndSurvivesSessionReconnectWithoutAudio() {
+        var token = connect(issue());
+        assertFalse(cinema.controllerActive());
+        assertEquals(CONNECTED, cinema.readSession(token, true));
+        assertFalse(cinema.controllerActive(), "Session or audio requests cannot stand in for a display");
+        cinema.snapshot();
+        assertTrue(cinema.controllerActive());
+        clock.advance(Duration.ofSeconds(5));
+        assertFalse(cinema.controllerActive());
+        assertEquals(CONNECTED, cinema.readSession(token, true));
+        cinema.snapshot();
+        assertTrue(cinema.controllerActive());
+        cinema.command(DISABLE, null);
+        assertFalse(cinema.controllerActive());
+        assertEquals(UNAUTHORIZED, cinema.readSession(token, true));
+    }
+
+    @Test
     void codeHasApprovedAlphabetAndExpiresAtTwoMinutes() {
         var challenge = issue();
         assertTrue(challenge.code().matches("[A-HJ-NP-Z2-9]{8}"));

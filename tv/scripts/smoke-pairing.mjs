@@ -322,6 +322,7 @@ function prepareAudioTest(room, host, generation) {
       await send('Page.reload');
       await waitPhase('DISCUSSION', 6000);
       assert.equal(await tvMode(), 'locked');
+      assert.equal(await evaluate("document.querySelector('#tv-audio').hidden"), false, 'Restored TV session must show audio unlock');
       assert.equal(await samples(), false, 'Reload reopened sound without permission');
     },
   };
@@ -344,7 +345,24 @@ async function verifyProjection() {
   }
   const { room, act, cookie } = await connectRoom(host);
   const snapshot = async () => (await api('/cinema/snapshot', { body: {}, cookie })).json();
+  async function assertRenderedTimer() {
+    const current = await snapshot();
+    const expected = Math.max(0, Math.ceil((Date.parse(current.state.deadline) - Date.parse(current.serverNow)) / 1000));
+    const value = await evaluate(`(() => { const timer = document.querySelector('#timer');
+      return { hidden: timer.hidden, text: timer.textContent }; })()`);
+    assert.equal(value.hidden, false);
+    assert.match(value.text, /^\d+ s$/);
+    assert.ok(Math.abs(parseInt(value.text, 10) - expected) <= 1);
+  }
+  const roomState = async () => (await api(room + '/game/session', { token: host.sessionToken })).json();
   const lobby = await snapshot();
+  assert.equal((await roomState()).cinemaControllerActive, true);
+  await evaluate("Object.defineProperty(document, 'hidden', { configurable: true, value: true }); document.dispatchEvent(new Event('visibilitychange'))");
+  await delay(5400);
+  assert.equal((await roomState()).cinemaControllerActive, false);
+  await evaluate("delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))");
+  await delay(1250);
+  assert.equal((await roomState()).cinemaControllerActive, true);
   const keys = value => Object.keys(value).sort();
   assert.deepEqual(keys(lobby), ['audioSequence','cinemaGeneration','publicRevision','schemaVersion','serverNow','state']);
   assert.deepEqual(keys(lobby.state), ['ballot','capacity','deadline','gameId','mode','morning','phase','roomCode','roster','round','winner']);
@@ -361,6 +379,7 @@ async function verifyProjection() {
     assert.deepEqual(keys(isolated.status),
       ['active','candidate','contextId','draining','gameId','generation','mix','narratorLanguage','proposalId','revision']);
     await audio.lobby();
+    assert.equal((await roomState()).cinemaControllerActive, true);
   }
 
   const game = (path, body, player = host) => api(room + '/game' + path, { token: player.sessionToken, body });
@@ -369,7 +388,7 @@ async function verifyProjection() {
   await waitPhase('ROLE_REVEAL');
   await capture('game-start');
   if (audio) await audio.waitsForTv();
-  assert.ok(await evaluate("/^[0-9]+ s$/.test(document.querySelector('#timer').textContent)"));
+  await assertRenderedTimer();
   for (const player of players) {
     if ((await (await game('/my-role', undefined, player)).json()).role === 'MAFIOSO') player.mafia = true;
   }
@@ -383,7 +402,31 @@ async function verifyProjection() {
   await waitPhase('NIGHT');
   assert.equal(await evaluate('getComputedStyle(document.body).backgroundColor'), 'rgb(18, 24, 46)');
   await capture('night');
-  assert.ok(await evaluate("document.querySelector('#timer').hidden && document.querySelector('#join').hidden"));
+  assert.ok(await evaluate("document.querySelector('#join').hidden"));
+  const civil = players.find(player => !player.mafia);
+  const nightState = await (await game('/night', undefined, civil)).json();
+  const assertPrivateNightDeadline = (state, expectedGameId) => {
+    assert.equal(state.gameId, expectedGameId);
+    assert.equal(state.round, 1);
+    assert.equal(state.mafiaVotingRound, 1);
+    assert.equal(state.canAct, true);
+    const left = Date.parse(state.deadline) - Date.parse(state.serverTime);
+    assert.ok(left > 10_000 && left <= 15_000, 'First private night must initialize a fresh 15-second deadline');
+  };
+  assertPrivateNightDeadline(nightState, gameId);
+  assert.equal((await snapshot()).state.deadline, nightState.deadline);
+  await assertRenderedTimer();
+  const suspicion = nightState.actions.find(action => action.actionType === 'SUSPICION');
+  assert.ok(suspicion, 'Fixture is expected to have a Civil suspicion action');
+  const privateTarget = suspicion.availableTargets[0].id;
+  const beforeSuspicion = await snapshot();
+  await game('/night/action', { gameId, round: 1, mafiaVotingRound: nightState.mafiaVotingRound, actionType: 'SUSPICION', targetId: privateTarget }, civil);
+  const afterSuspicion = await snapshot();
+  assert.equal(afterSuspicion.publicRevision, beforeSuspicion.publicRevision);
+  assert.equal(afterSuspicion.audioSequence, beforeSuspicion.audioSequence);
+  assert.deepEqual(afterSuspicion.state, beforeSuspicion.state);
+  const acceptedNight = await (await game('/night', undefined, civil)).json();
+  assert.equal(acceptedNight.actions.find(action => action.actionType === 'SUSPICION').selectedTargetId, privateTarget);
   if (audio) {
     await audio.night();
   } else {
@@ -394,25 +437,41 @@ async function verifyProjection() {
     await waitPhase('NIGHT');
   }
   await waitPhase('DAY_RESULTS', 19000);
+  await assertRenderedTimer();
   await capture('morning');
   for (const player of players) await game('/day/confirm', { gameId, round: 1 }, player);
   await waitPhase('DISCUSSION');
+  await assertRenderedTimer();
   await capture('discussion');
   if (audio) await audio.discussion();
   for (const player of players.slice(0, 3)) await game('/day/discussion-skip', { gameId, round: 1, skip: true }, player);
   await waitPhase('VOTING');
   await capture('voting');
-  const vote = await snapshot();
-  const delta = (Date.parse(vote.state.deadline) - Date.parse(vote.serverNow)) / 1000;
-  const rendered = parseInt(await evaluate("document.querySelector('#timer').textContent"), 10);
-  assert.ok(Math.abs(rendered - Math.ceil(delta)) <= 1, 'Timer exceeds one-second deviation');
+  await assertRenderedTimer();
   const mafia = players.find(player => player.mafia);
-  for (const player of players) {
+  const firstVoter = players.find(player => player !== mafia);
+  const submitted = await (await game('/day/vote', { gameId, round: 1, skip: false, targetId: mafia.playerId }, firstVoter)).json();
+  await evaluate("Object.defineProperty(document, 'hidden', { configurable: true, value: true }); document.dispatchEvent(new Event('visibilitychange'))");
+  await delay(5400);
+  assert.equal((await roomState()).cinemaControllerActive, false);
+  const retained = await (await game('/day', undefined, firstVoter)).json();
+  assert.equal(retained.deadline, submitted.deadline);
+  assert.equal(retained.selectedTargetId, submitted.selectedTargetId);
+  assert.equal(retained.voted, true);
+  await evaluate("delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))");
+  await waitPhase('VOTING', 2200);
+  for (const player of players.filter(player => player !== firstVoter)) {
     await game('/day/vote', { gameId, round: 1, skip: player === mafia, targetId: player === mafia ? null : mafia.playerId }, player);
   }
   await waitPhase('VOTE_RESULTS');
+  await assertRenderedTimer();
   await capture('vote-elimination');
-  assert.equal((await snapshot()).state.ballot.outcome, 'ELIMINATED');
+  const ballot = (await snapshot()).state.ballot;
+  assert.equal(ballot.outcome, 'ELIMINATED');
+  assert.deepEqual(keys(ballot), ['eliminated', 'outcome', 'skipVotes', 'totals']);
+  assert.equal(ballot.skipVotes, 1);
+  assert.ok(ballot.totals.some(total => total.votes === 3));
+  assert.ok(ballot.totals.every(total => keys(total).join(',') === 'nickname,votes'));
   await waitPhase('GAME_OVER', 13500);
   await capture('game-over');
   assert.equal((await snapshot()).state.winner, 'TOWN');
@@ -421,12 +480,21 @@ async function verifyProjection() {
   await waitPhase('WAITING');
   await capture('rematch-lobby');
   assert.equal((await snapshot()).cinemaGeneration, lobby.cinemaGeneration);
-  assert.notEqual((await (await game('/start', {})).json()).gameId, gameId);
+  const rematchId = (await (await game('/start', {})).json()).gameId;
+  assert.notEqual(rematchId, gameId);
   await waitPhase('ROLE_REVEAL');
   await send('Page.reload');
   await waitPhase('ROLE_REVEAL', 6000);
-  await act('DISCONNECT');
+  for (const player of players) await game('/ready', { gameId: rematchId }, player);
+  const newNight = await (await game('/night', undefined, civil)).json();
+  assertPrivateNightDeadline(newNight, rematchId);
+  assert.notEqual(newNight.deadline, nightState.deadline);
+  await waitPhase('NIGHT', 6000);
+  assert.equal((await snapshot()).state.deadline, newNight.deadline);
+  await assertRenderedTimer();
+  await act('DISABLE');
   await waitState('revoked');
+  assert.equal((await roomState()).cinemaControllerActive, false);
   await api('/cinema/snapshot', { body: {}, cookie, expected: 401 });
 
   const full = await createRoom('Cinema Full Lobby', { maxPlayers: 20, gameMode: 'EXTENDED' });
@@ -442,6 +510,7 @@ async function verifyProjection() {
   await verifyPublishedLabels(await (await api('/cinema/snapshot', { body: {}, cookie: fullConnection.cookie })).json());
   await fullConnection.act('DISABLE');
   await waitState('revoked');
+  console.log('PASS Cinema Controller shared display, timeout and reconnect, private night action, retained vote and manual disable');
   console.log('PASS Cinema Chrome complete real CUSTOM game, live deadlines, reconnect, rematch, revocation, 4/20-player 1080p/4K, fullscreen and both languages');
 }
 

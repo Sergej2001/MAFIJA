@@ -81,7 +81,7 @@ export function createRoomOutput(changed: (mode: Mode) => void) {
     const s = value.state;
     if (grant.gameId !== s.gameId) return;
     player?.observe(`${value.cinemaGeneration}/${grant.contextId}`, value.audioSequence, {
-      phase: s.phase, round: s.round, winner: s.winner, phaseDeadline: s.deadline,
+      phase: s.phase, round: s.round, winner: s.winner, phaseDeadline: s.phase === 'NIGHT' ? null : s.deadline,
       votingDeadline: s.phase === 'VOTING' ? s.deadline : null,
       eliminated: s.morning?.eliminated.length, revived: s.morning?.revived.length,
       voteOutcome: s.ballot?.outcome ?? null,

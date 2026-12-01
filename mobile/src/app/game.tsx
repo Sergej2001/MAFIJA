@@ -1,3 +1,4 @@
+import FollowOnTv from '../components/game/FollowOnTv';
 import { CinemaHostPanel } from '../components/cinema/CinemaHostPanel';
 import { useOptionalAudio } from '../audio/AudioProvider';
 import { RoomAudioPanel } from '../audio/RoomAudioPanel';
@@ -257,7 +258,9 @@ export default function GameScreen() {
   const phaseKey =
     `${session.room.code}-${session.playerId}-${game.gameId}-${game.round}-${game.phase}`;
 
+  const controllerMode = session.cinemaControllerActive === true && !connectionError;
   const phaseProps = {
+    controllerMode,
     roomCode: session.room.code,
     sessionToken: session.sessionToken,
     round: game.round,
@@ -384,6 +387,7 @@ export default function GameScreen() {
         return (
           <DayResultsView
             key={phaseKey}
+            controllerMode={controllerMode}
             gameId={phaseProps.gameId}
             roomCode={phaseProps.roomCode}
             sessionToken={phaseProps.sessionToken}
@@ -420,6 +424,7 @@ export default function GameScreen() {
         return (
           <GameOverView
             key={phaseKey}
+            controllerMode={controllerMode}
             gameId={phaseProps.gameId}
             roomCode={phaseProps.roomCode}
             sessionToken={phaseProps.sessionToken}
@@ -433,11 +438,12 @@ export default function GameScreen() {
               {g.secretRole}
             </Text>
 
-            <DayTimer
+            {(!controllerMode || !isReady) && <DayTimer
+              compact={controllerMode}
               label={dayTranslations[language].remainingTime}
               remainingSeconds={roleRevealSeconds}
               totalSeconds={30}
-            />
+            />}
 
             {!isReady ? (
               <>
@@ -453,7 +459,7 @@ export default function GameScreen() {
                   disabled={confirming || roleRevealSeconds <= 0}
                 />
               </>
-            ) : (
+            ) : controllerMode ? <FollowOnTv /> : (
               <View style={styles.waitingCard}>
 
                 <Text style={styles.readyIcon}>
@@ -471,7 +477,7 @@ export default function GameScreen() {
               </View>
             )}
 
-            <View style={styles.progressCard}>
+            {!controllerMode && <View style={styles.progressCard}>
 
               <View style={styles.progressHeader}>
 
@@ -497,7 +503,7 @@ export default function GameScreen() {
                 />
               </View>
 
-            </View>
+            </View>}
           </>
         );
 
@@ -538,10 +544,10 @@ export default function GameScreen() {
         <RoomAudioPanel />
         <CinemaHostPanel />
 
-        {host && initialHost?.gameId === game.gameId && host.id !== initialHost.playerId && (
+        {!controllerMode && host && initialHost?.gameId === game.gameId && host.id !== initialHost.playerId && (
           <Text accessibilityLiveRegion="polite" style={styles.description}>{departure.newHost(host.nickname)}</Text>
         )}
-        {session.room.players.filter(player => player.departed).map(player => (
+        {!controllerMode && session.room.players.filter(player => player.departed).map(player => (
           <Text key={player.id} accessibilityLiveRegion="polite" style={styles.description}>
             {departure.departed(player.nickname)}
           </Text>

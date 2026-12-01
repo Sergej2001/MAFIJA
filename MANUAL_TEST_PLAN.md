@@ -637,8 +637,7 @@ ostaju evidentirane.
 
 Korisnik je potvrdio TV prikaz stvarne CLASSIC partije u Chrome-u i
 prenos slike preko Screen Mirroring-a na Philips The One. Screen
-Mirroring je primarna ruta. Fizička TV reprodukcija zvuka, slušni
-handoff i HDMI ostaju otvoreni. [Večernji probni scenario i komande](docs/CINEMA_PARTY_TV_SPECIFICATION.md#fizički-probni-scenario--jedan-iphone-i-philips)
+Mirroring je primarna ruta. Fizička TV reprodukcija zvuka i slušni handoff potvrđeni su u etapi G. HDMI ostaje otvoren. [Večernji probni scenario i komande](docs/CINEMA_PARTY_TV_SPECIFICATION.md#fizički-probni-scenario--jedan-iphone-i-philips)
 
 Završna fizička provera sledi nakon etape H. U Controller Mode-u
 prekinuti TV vezu dok jedan telefon bira noćnu metu, zatim ponoviti
@@ -650,3 +649,21 @@ Controller Mode-a. [Plan Controller Mode-a](docs/CINEMA_PARTY_TV_SPECIFICATION.m
 ### Cinema Party TV G – fizički rezultat
 
 Potvrđeno je 15/15 na iPhone-u, MacBook Air M1 i Philips The One preko Screen Mirroringa. Rezultati pojedinačnih provera su u [Cinema Party TV specifikaciji](docs/CINEMA_PARTY_TV_SPECIFICATION.md#potvrda-fizičke-provere-g). Precizna latencija nije merena.
+
+Prvobitni scenario etape H je [kratka fizička provera na iPhone-u i Philips-u](docs/CINEMA_PARTY_TV_SPECIFICATION.md#kratka-fizička-provera-h).
+
+### Cinema Party TV H – fizički rezultat
+
+Korisnik je na iPhone-u, MacBook Air M1 i Philips The One potvrdio
+**17/18** provera. Prošli su Controller Mode, privatne akcije i nalazi
+Detektiva, neposlate mete i glasovi, poslati izbori, prekid i obnova
+TV veze, promena jezika, revanš i ručna deaktivacija. Dugme za
+otključavanje TV zvuka prikazalo se nakon osvežavanja običnog Chrome
+prozora. Prijava se odnosila na namerno skriveno TV odbrojavanje u
+prethodnom buildu. Po novoj specifikaciji TV odbrojava do osnovnog
+serverskog roka. Na istoj fizičkoj postavci ponovna provera je prošla
+**5/5**: prva noć, čitljivost i odbrojavanje sa kauča, prelaz na jutro,
+naredne noći i prva noć revanša. Konačni funkcionalni rezultat H je
+**18/18**. Zadržavanje prikaza na 0 s tokom privatnih međukrugova
+potvrđeno je automatizovano. Grupna partija ostaje otvorena.
+[Postupak ponovne provere](docs/CINEMA_PARTY_TV_SPECIFICATION.md#ponovna-fizička-provera-prve-noći)

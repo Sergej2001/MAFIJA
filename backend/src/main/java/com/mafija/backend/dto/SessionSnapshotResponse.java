@@ -6,6 +6,7 @@ public record SessionSnapshotResponse(
         UUID playerId,
         RoomResponse room,
         GameResponse game,
+        boolean cinemaControllerActive,
         PrivateRoleResponse privateRole
 ) {
     @Override

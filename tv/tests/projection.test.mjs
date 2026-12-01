@@ -33,12 +33,19 @@ test('confirmed rematch and explicit new authorization advance without accepting
   assert.equal(cursor.apply(snapshot(9), 6), false);
 });
 
-test('timer uses server offset and monotonic time, clamps to zero and hides private night deadlines', () => {
+test('timer uses server offset and monotonic time, clamps to zero for each timed public phase', () => {
   const current = snapshot(1);
   assert.equal(timerAt(current, 35000), 50000);
   assert.equal(secondsRemaining(50000, 40320), 10);
   assert.equal(secondsRemaining(50000, 51320), 0);
-  assert.equal(timerAt({ ...current, state: { ...current.state, phase: 'NIGHT' } }, 35000), null);
+  for (const phase of ['ROLE_REVEAL', 'NIGHT', 'DAY_RESULTS', 'DISCUSSION', 'VOTING', 'VOTE_RESULTS']) {
+    assert.equal(timerAt({ ...current, state: { ...current.state, phase } }, 35000), 50000);
+  }
+  for (const phase of ['WAITING', 'GAME_OVER']) {
+    assert.equal(timerAt({ ...current, state: { ...current.state, phase, deadline: null } }, 35000), null);
+  }
+  const afterBaseNight = { ...current, serverNow: '2026-12-01T00:00:17Z', state: { ...current.state, phase: 'NIGHT' } };
+  assert.equal(secondsRemaining(timerAt(afterBaseNight, 52000), 52000), 0);
 });
 
 test('QR payload carries only a valid six-digit room code', () => {

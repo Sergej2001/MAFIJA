@@ -47,12 +47,14 @@ export interface Room {
 }
 
 export interface RoomSession {
+  cinemaControllerActive?: boolean;
   playerId: string;
   sessionToken: string;
   room: Room;
 }
 
 export interface SessionSnapshot {
+  cinemaControllerActive?: boolean;
   playerId: string;
   room: Room;
   game: GameState | null;

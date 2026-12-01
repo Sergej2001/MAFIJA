@@ -1,3 +1,4 @@
+import FollowOnTv from './FollowOnTv';
 import { useAudio } from '../../audio/AudioProvider';
 import { canShowSkip, phaseSeconds } from '../../services/phasePresentation';
 import { useState } from 'react';
@@ -22,6 +23,7 @@ import { dayTranslations } from '../../i18n/dayTranslations';
 import { getDayApiErrorMessage } from '../../services/dayApiError';
 
 interface Props {
+  controllerMode?: boolean;
   roomCode: string;
   gameId: string;
   sessionToken: string;
@@ -34,6 +36,7 @@ type Selection =
   | null;
 
 export default function VotingView({
+  controllerMode = false,
   roomCode,
   gameId,
   sessionToken,
@@ -107,6 +110,7 @@ export default function VotingView({
   return (
     <View style={styles.container}>
 
+      {!controllerMode && (<>
       <Text style={styles.title}>
         {d.day.toUpperCase()} {round}
       </Text>
@@ -117,6 +121,7 @@ export default function VotingView({
         {d.voting}
       </Text>
 
+      </>)}
       {error != null && (
         <View style={styles.card}>
           <Text style={styles.error}>
@@ -138,8 +143,10 @@ export default function VotingView({
         />
       ) : (
         <>
+      {(!controllerMode || (state.canVote && !state.voted && remainingSeconds > 0)) && (<>
           <DayTimer
-            label={d.remainingTime}
+            compact={controllerMode}
+            label={controllerMode ? (d.voting) : d.remainingTime}
             remainingSeconds={
               state.phase === 'VOTING'
                 ? remainingSeconds
@@ -147,6 +154,9 @@ export default function VotingView({
             }
             totalSeconds={phaseSeconds(session?.room, gameId, 'VOTING')}
           />
+
+      </>)}
+          {controllerMode && (!state.canVote || state.voted || remainingSeconds <= 0) && <FollowOnTv />}
 
           {!state.alive ? (
             <View style={styles.card}>
@@ -295,6 +305,7 @@ export default function VotingView({
             </View>
           )}
 
+      {!controllerMode && (<>
           <View style={styles.card}>
             <View style={styles.progressHeader}>
               <Text style={styles.description}>
@@ -316,6 +327,7 @@ export default function VotingView({
               />
             </View>
           </View>
+      </>)}
         </>
       )}
     </View>

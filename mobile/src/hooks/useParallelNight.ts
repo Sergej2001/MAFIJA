@@ -1,4 +1,4 @@
-import { secondsUntilDeadline } from '../services/phasePresentation';
+import { localNightDeadline } from '../services/phasePresentation';
 import {
   useEffect,
   useRef,
@@ -42,8 +42,9 @@ export function useParallelNight(
   const { game, refreshVersion } = useRoom();
   const expectedRound = game?.round;
 
-  const [state, setState] =
-    useState<ParallelNightState | null>(null);
+  const [sample, setSample] = useState<{ state: ParallelNightState; deadline: number; receivedAt: number } | null>(null);
+  const currentSample = sample?.state.gameId === gameId && sample.state.round === expectedRound ? sample : null;
+  const state = currentSample?.state ?? null;
 
   const [submission, setSubmission] = useState<{
     choices: NightChoice[];
@@ -57,11 +58,7 @@ export function useParallelNight(
   const [submitting, setSubmitting] =
     useState(false);
 
-  const [clockOffset, setClockOffset] =
-    useState(0);
-
-  const [now, setNow] =
-    useState(() => Date.now());
+  const [now, setNow] = useState(() => performance.now());
 
   const [refreshKey, setRefreshKey] =
     useState(0);
@@ -101,24 +98,12 @@ export function useParallelNight(
 
   ) {
 
-    const receivedAt = Date.now();
-
-    const latency =
-      (receivedAt - startedAt) / 2;
-
-    setClockOffset(
-
-      Date.parse(data.serverTime) +
-
-      latency -
-
-      receivedAt
-    );
-
-    setNow(receivedAt);
-
-    setState(data);
-
+    const receivedAt = performance.now();
+    setSample({
+      state: data,
+      receivedAt,
+      deadline: localNightDeadline(data.deadline, data.serverTime, startedAt, receivedAt),
+    });
     setTransitioning(false);
   }
 
@@ -141,7 +126,7 @@ export function useParallelNight(
         const version =
           ++versionRef.current;
 
-        const startedAt = Date.now();
+        const startedAt = performance.now();
 
         try {
 
@@ -232,7 +217,7 @@ export function useParallelNight(
 
     const timer = setInterval(() => {
 
-      setNow(Date.now());
+      setNow(performance.now());
 
     }, 200);
 
@@ -240,7 +225,9 @@ export function useParallelNight(
 
   }, []);
 
-  const remainingSeconds = secondsUntilDeadline(state?.deadline, now, clockOffset);
+  const remainingSeconds = currentSample
+    ? Math.max(0, Math.ceil((currentSample.deadline - Math.max(now, currentSample.receivedAt)) / 1000))
+    : 0;
 
   async function submitChoices(
 
@@ -303,7 +290,7 @@ export function useParallelNight(
     setError(null);
 
     try {
-      let startedAt = Date.now();
+      let startedAt = performance.now();
       const isCurrent = (response?: ParallelNightState) =>
         mountedRef.current && version === versionRef.current &&
         (!response || (response.gameId === gameId && response.round === round &&
@@ -311,7 +298,7 @@ export function useParallelNight(
       const outcome = await submitNightChoices(
         choices,
         choice => {
-          startedAt = Date.now();
+          startedAt = performance.now();
           return parallelNightService.submitAction(roomCode, sessionToken, {
             gameId, ...choice, round, mafiaVotingRound,
           });

@@ -15,6 +15,13 @@ export function secondsUntilDeadline(deadline: string | null | undefined, now: n
   return deadline ? Math.max(0, Math.ceil((Date.parse(deadline) - (now + clockOffset)) / 1000)) : 0;
 }
 
+export function localNightDeadline(
+  deadline: string, serverTime: string, sentAt: number, receivedAt: number,
+): number {
+  const serverRemaining = Date.parse(deadline) - Date.parse(serverTime);
+  return receivedAt + serverRemaining - (receivedAt - sentAt) / 2;
+}
+
 export function canShowSkip(flags: Pick<DayActionState, 'allowDiscussionSkip' | 'allowEliminationSkip'> | null,
                             kind: 'discussion' | 'elimination'): boolean {
   return (kind === 'discussion' ? flags?.allowDiscussionSkip : flags?.allowEliminationSkip) !== false;

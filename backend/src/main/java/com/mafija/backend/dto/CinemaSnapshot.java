@@ -34,5 +34,8 @@ public record CinemaSnapshot(int schemaVersion, UUID cinemaGeneration, long publ
             revived = List.copyOf(revived);
         }
     }
-    public record Ballot(VoteOutcome outcome, Elimination eliminated) {}
+    public record VoteTotal(String nickname, int votes) {}
+    public record Ballot(VoteOutcome outcome, Elimination eliminated, List<VoteTotal> totals, int skipVotes) {
+        public Ballot { totals = List.copyOf(totals); }
+    }
 }

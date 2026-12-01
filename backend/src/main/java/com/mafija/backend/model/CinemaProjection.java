@@ -31,8 +31,8 @@ final class CinemaProjection {
         var deadline = switch (phase) {
             case ROLE_REVEAL -> game.getRoleRevealDeadline();
             case DAY_RESULTS, DISCUSSION, VOTING, VOTE_RESULTS -> game.getDayState().getDeadline();
-            // The night deadline changes during private mafia runoffs.
-            case WAITING, NIGHT, GAME_OVER -> null;
+            case NIGHT -> game.getParallelNightState().getInitialDeadline();
+            case WAITING, GAME_OVER -> null;
         };
         Morning morning = null;
         Ballot ballot = null;
@@ -48,7 +48,10 @@ final class CinemaProjection {
             var vote = game.getDayState().getVoteResult();
             var eliminated = players.stream().filter(player -> player.getId().equals(vote.eliminatedPlayerId()))
                     .findFirst().map(player -> elimination(player, game, vote.round(), GamePhase.VOTING)).orElse(null);
-            ballot = new Ballot(vote.outcome(), eliminated);
+            var totals = players.stream().filter(player -> vote.voteCounts().containsKey(player.getId()))
+                    .map(player -> new VoteTotal(player.getNickname(), vote.voteCounts().get(player.getId())))
+                    .toList();
+            ballot = new Ballot(vote.outcome(), eliminated, totals, vote.skipVotes());
         }
         var winner = phase == Phase.GAME_OVER && game.getGameResult() != null ? game.getGameResult().winner() : null;
         var current = new PublicState(room.getCode(), settings.gameMode(), settings.maxPlayers(), gameId,

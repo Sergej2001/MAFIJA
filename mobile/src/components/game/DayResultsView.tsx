@@ -1,3 +1,4 @@
+import FollowOnTv from './FollowOnTv';
 import { eliminatedPlayerLabel } from '../../services/phasePresentation';
 import { gameTranslations } from '../../i18n/gameTranslations';
 import { useEffect, useState } from 'react';
@@ -37,6 +38,7 @@ import type {
 } from '../../types/night';
 
 interface Props {
+  controllerMode?: boolean;
   roomCode: string;
   gameId: string;
   sessionToken: string;
@@ -45,6 +47,7 @@ interface Props {
 }
 
 export default function DayResultsView({
+  controllerMode = false,
   roomCode,
   gameId,
   sessionToken,
@@ -171,6 +174,7 @@ export default function DayResultsView({
   return (
     <View style={styles.container}>
 
+      {!controllerMode && (<>
       <Text style={styles.title}>
         {d.day.toUpperCase()} {result?.round ?? state?.round ?? ''}
       </Text>
@@ -181,9 +185,11 @@ export default function DayResultsView({
         {d.cityWakes}
       </Text>
 
-      {state?.phase === 'DAY_RESULTS' && state.deadline && (
+      </>)}
+      {state?.phase === 'DAY_RESULTS' && state.deadline && (!controllerMode || (state.canConfirm && !state.confirmed && remainingSeconds > 0)) && (
         <DayTimer
-          label={d.remainingTime}
+          compact={controllerMode}
+          label={controllerMode ? (d.cityWakes) : d.remainingTime}
           remainingSeconds={remainingSeconds}
           totalSeconds={15}
         />
@@ -236,8 +242,11 @@ export default function DayResultsView({
         />
       )}
 
+      {controllerMode && state && (!state.canConfirm || state.confirmed || remainingSeconds <= 0) && <FollowOnTv />}
+
       {result && (
         <>
+      {!controllerMode && (<>
           <View style={styles.card}>
             {result.eliminatedPlayers.length === 0 ? (
               <>
@@ -282,7 +291,8 @@ export default function DayResultsView({
             </View>
           )}
 
-          {result.silencedPlayer && (
+      </>)}
+          {result.silencedPlayer && (!controllerMode || result.silencedPlayer.id === session?.playerId) && (
             <View style={styles.card}>
               <Text style={styles.icon}>🤫</Text>
 
@@ -386,6 +396,7 @@ export default function DayResultsView({
             />
           ) : null}
 
+      {!controllerMode && (<>
           <View style={styles.card}>
             <View style={styles.progressHeader}>
               <Text style={styles.description}>
@@ -407,6 +418,7 @@ export default function DayResultsView({
               />
             </View>
           </View>
+      </>)}
         </>
       )}
     </View>

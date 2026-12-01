@@ -18,7 +18,7 @@ export type Snapshot = {
     deadline: string | null;
     roster: { nickname: string; host: boolean; alive: boolean; departed: boolean }[];
     morning: { eliminated: Elimination[]; revived: string[] } | null;
-    ballot: { outcome: VoteOutcome; eliminated: Elimination | null } | null;
+    ballot: { outcome: VoteOutcome; eliminated: Elimination | null; totals?: { nickname: string; votes: number }[]; skipVotes?: number } | null;
     winner: Winner | null;
   };
 };
@@ -51,7 +51,7 @@ export function createProjectionCursor() {
 }
 
 export function timerAt(snapshot: Snapshot, receivedAt: number) {
-  if (!snapshot.state.deadline || snapshot.state.phase === 'NIGHT') return null;
+  if (!snapshot.state.deadline) return null;
   return receivedAt + Date.parse(snapshot.state.deadline) - Date.parse(snapshot.serverNow);
 }
 

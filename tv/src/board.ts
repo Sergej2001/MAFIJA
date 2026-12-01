@@ -7,7 +7,7 @@ type Labels = {
   phases: Record<Phase, string>;
   winners: Record<Winner, string>;
   votes: Record<VoteOutcome, string>;
-  round: string; players: string; join: string; host: string; departed: string; out: string;
+  day: string; night: string; skipped: string; alive: string; rematch: string; players: string; join: string; host: string; departed: string; out: string;
   eliminated: string; revived: string; waiting: string; nobody: string;
 };
 const labels: Record<Language, Labels> = {
@@ -18,7 +18,7 @@ const labels: Record<Language, Labels> = {
       SERIAL_KILLER: 'Serijski ubica je pobedio', EXECUTIONER: 'Dželat je pobedio', DRAW: 'Nerešen kraj partije' },
     votes: { ELIMINATED: 'Eliminacija', TIE: 'Nerešeno glasanje', SKIPPED: 'Bez eliminacije',
       NO_VOTES: 'Nema važećih glasova' },
-    round: 'Krug', players: 'Igrači', join: 'Skeniraj za pridruživanje ili unesi kod u aplikaciji', host: 'Domaćin',
+    day: 'Dan', night: 'Noć', skipped: 'Preskočeni glasovi', alive: 'U igri', rematch: 'Domaćin može da pokrene revanš.', players: 'Igrači', join: 'Skeniraj za pridruživanje ili unesi kod u aplikaciji', host: 'Domaćin',
     departed: 'Otišao/la', out: 'Van igre', eliminated: 'Eliminisani', revived: 'Oživljeni',
     waiting: 'Čeka se nova faza', nobody: 'Nema eliminacija',
   },
@@ -28,7 +28,7 @@ const labels: Record<Language, Labels> = {
     winners: { MAFIA: 'Mafia wins', TOWN: 'Town wins', JESTER: 'Jester wins',
       SERIAL_KILLER: 'Serial Killer wins', EXECUTIONER: 'Executioner wins', DRAW: 'The game ends in a draw' },
     votes: { ELIMINATED: 'Elimination', TIE: 'Tied vote', SKIPPED: 'No elimination', NO_VOTES: 'No valid votes' },
-    round: 'Round', players: 'Players', join: 'Scan to join or enter the code in the app', host: 'Host', departed: 'Left',
+    day: 'Day', night: 'Night', skipped: 'Skip votes', alive: 'Alive', rematch: 'The host can start a rematch.', players: 'Players', join: 'Scan to join or enter the code in the app', host: 'Host', departed: 'Left',
     out: 'Out', eliminated: 'Eliminated', revived: 'Revived', waiting: 'Waiting for the next phase',
     nobody: 'No eliminations',
   },
@@ -109,7 +109,7 @@ function layout({ state }: Snapshot, language: Language) {
   const t = labels[language];
   section.dataset.phase = state.phase;
   heading.textContent = state.winner ? t.winners[state.winner] : t.phases[state.phase];
-  document.querySelector('#summary')!.textContent = state.round ? `${state.mode} · ${t.round} ${state.round}` : state.mode;
+  document.querySelector('#summary')!.textContent = state.round ? `${state.mode} · ${state.phase === 'NIGHT' ? t.night : t.day} ${state.round}` : state.mode;
   join.hidden = state.phase !== 'WAITING';
   const link = document.querySelector<HTMLAnchorElement>('#join-link')!;
   if (!join.hidden) {
@@ -127,7 +127,8 @@ function layout({ state }: Snapshot, language: Language) {
     name.className = 'member-name';
     name.textContent = member.nickname;
     entry.append(name);
-    const badges = [member.host && t.host, member.departed ? t.departed : !member.alive && t.out].filter(Boolean);
+    entry.dataset.life = member.departed || !member.alive ? 'out' : 'alive';
+    const badges = [member.host && t.host, member.departed ? t.departed : member.alive ? t.alive : t.out].filter(Boolean);
     if (badges.length) {
       const badge = document.createElement('span');
       badge.className = 'member-status';
@@ -147,17 +148,31 @@ function layout({ state }: Snapshot, language: Language) {
     outcomes.push(t.votes[state.ballot.outcome]);
     if (state.ballot.eliminated) outcomes.push(named(state.ballot.eliminated, language));
   }
+  if (state.winner) outcomes.push(t.rematch);
   detail.replaceChildren(...outcomes.map(text => {
     const line = document.createElement('p');
     line.textContent = text;
     return line;
   }));
+  if (state.ballot && (state.ballot.totals?.length || state.ballot.skipVotes)) {
+    const tally = document.createElement('ul');
+    tally.className = 'vote-totals';
+    const totals = [...(state.ballot.totals ?? [])];
+    if (state.ballot.skipVotes) totals.push({ nickname: t.skipped, votes: state.ballot.skipVotes });
+    for (const { nickname, votes } of totals) {
+      const row = document.createElement('li');
+      row.textContent = `${nickname} · ${votes}`;
+      tally.append(row);
+    }
+    detail.append(tally);
+  }
 }
 
 export function updateClock() {
   timer.hidden = deadline === null;
   if (deadline === null || !previousLanguage) return;
   const seconds = secondsRemaining(deadline, performance.now());
-  timer.dataset.expired = String(seconds === 0);
-  timer.textContent = seconds === 0 ? labels[previousLanguage].waiting : `${seconds} s`;
+  const waiting = seconds === 0 && section.dataset.phase !== 'NIGHT';
+  timer.dataset.expired = String(waiting);
+  timer.textContent = waiting ? labels[previousLanguage].waiting : `${seconds} s`;
 }

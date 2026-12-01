@@ -396,6 +396,145 @@ class RoomAudioTest {
         return send(player, ACQUIRE, instance, epoch, sequence, null).grant();
     }
 
+    @Test
+    void cinemaTvSharesOneLeaseAndCannotReleaseItsPhysicalFenceEarly() {
+        var phone = startHost();
+        var tv = pairTv();
+        var device = UUID.randomUUID();
+        tvCommand(READY, device, null, null, null, 1L);
+        assertEquals(host.getId(), audio.status().candidateId());
+        selectTv(tv);
+        var proposal = audio.status().proposal();
+        tvCommand(ACCEPT, device, proposal.requestId(), null, null, null);
+        assertTrue(audio.status().transferring());
+        expect(409, () -> tvCommand(ACQUIRE, device, null, null, 0L, null));
+        send(host, RELEASE, hostDevice, phone.epoch(), null, null);
+        var permit = tvCommand(ACQUIRE, device, null, null, 0L, null).grant();
+        assertTrue(permit.epoch() > phone.epoch());
+        assertEquals(tv, audio.status().activePlayerId());
+        assertEquals(3, room.getPlayers().size());
+        propose(host);
+        assertTrue(audio.status().transferring());
+        expect(403, () -> tvCommand(RELEASE, device, null, permit.epoch(), null, null));
+        expect(409, () -> acquire(host, hostDevice, null, 0));
+        clock.advanceTo(clock.instant().plusSeconds(5));
+        ready(host, hostDevice);
+        assertTrue(acquire(host, hostDevice, null, 0).epoch() > permit.epoch());
+        assertEquals(host.getId(), audio.status().activePlayerId());
+        tvCommand(READY, device, null, null, null, 2L);
+        assertEquals(host.getId(), audio.status().candidateId());
+    }
+
+    @Test
+    void cancelTvProposalAndRejectUnauthorisedOrStaleCommands() {
+        var phone = startHost();
+        var tv = pairTv();
+        var device = UUID.randomUUID();
+        tvCommand(READY, device, null, null, null, 1L);
+        expect(403, () -> audio.execute(guest, command(audio.status(), SELECT_TV, tv, null)));
+        selectTv(tv);
+        var proposal = audio.status().proposal();
+        expect(409, () -> tvCommand(ACCEPT, UUID.randomUUID(), proposal.requestId(), null, null, null));
+        audio.execute(host, command(audio.status(), CANCEL_PROPOSAL, null, proposal.requestId()));
+        expect(409, () -> tvCommand(ACCEPT, device, proposal.requestId(), null, null, null));
+        expect(403, () -> tvCommand(SET_NARRATOR_LANGUAGE, device, null, null, null, null));
+        assertEquals(phone.epoch(), acquire(host, hostDevice, phone.epoch(), 1).epoch());
+    }
+
+    @Test
+    void unavailableTvFallsBackAndOnlyAHostCanSelectItAgain() {
+        var tv = pairTv();
+        var device = UUID.randomUUID();
+        tvCommand(READY, device, null, null, null, 1L);
+        assertNull(audio.status().candidateId());
+        selectTv(tv);
+        tvCommand(ACCEPT, device, audio.status().proposal().requestId(), null, null, null);
+        var grant = tvCommand(ACQUIRE, device, null, null, 0L, null).grant();
+        tvCommand(UNAVAILABLE, device, null, null, null, 2L);
+        expect(409, () -> tvCommand(READY, device, null, null, null, 1L));
+        assertTrue(audio.status().transferring());
+        clock.advanceTo(clock.instant().plusSeconds(5));
+        send(host, ACCEPT, null, null, null, null);
+        ready(host, hostDevice);
+        assertTrue(acquire(host, hostDevice, null, 0).epoch() > grant.epoch());
+        tvCommand(READY, device, null, null, null, 3L);
+        assertEquals(host.getId(), audio.status().candidateId());
+    }
+
+    @Test
+    void replacementKeepsOldFenceAndMixIsHostOnly() {
+        var tv = pairTv();
+        var device = UUID.randomUUID();
+        tvCommand(READY, device, null, null, null, 1L);
+        selectTv(tv);
+        tvCommand(ACCEPT, device, audio.status().proposal().requestId(), null, null, null);
+        tvCommand(ACQUIRE, device, null, null, 0L, null);
+        var status = audio.status();
+        var mix = new RoomAudio.Mix(30, 20, 10, 70, 100);
+        var command = new RoomAudio.Command(SET_CINEMA_MIX, status.contextId(), status.gameId(),
+                null, null, null, null, null, status.revision(), null, null, mix);
+        expect(403, () -> audio.execute(guest, command));
+        audio.execute(host, command);
+        assertEquals(mix, room.cinema().audio(null).status().mix());
+        room.cinema().command(RoomCinema.Action.DISCONNECT, null);
+        expect(401, () -> audio.tv(tv, null));
+        var replacement = pairTv();
+        assertNotEquals(tv, replacement);
+        assertTrue(audio.status().transferring());
+        assertEquals(tv, audio.status().activePlayerId());
+        assertEquals(mix, room.cinema().audio(null).status().mix());
+    }
+
+    @Test
+    void gameBoundaryKeepsThePairButOnlyCarriesTheSameBrowserInstance() {
+        room.addPlayer(new Player("Fourth", false));
+        var tv = pairTv();
+        var device = UUID.randomUUID();
+        tvCommand(READY, device, null, null, null, 1L);
+        selectTv(tv);
+        tvCommand(ACCEPT, device, audio.status().proposal().requestId(), null, null, null);
+        var waiting = tvCommand(ACQUIRE, device, null, null, 0L, null).grant();
+
+        room.startGame(List.of(Role.MAFIOSO, Role.DETECTIVE, Role.CIVILIAN, Role.CIVILIAN));
+        assertTrue(audio.status().transferring());
+        assertEquals(tv, room.cinema().audio(null).status().generation());
+        clock.advanceTo(waiting.expiresAt().minusSeconds(1));
+        tvCommand(READY, device, null, null, null, 2L);
+        clock.advanceTo(waiting.expiresAt());
+        tvCommand(READY, device, null, null, null, 3L);
+        var playing = tvCommand(ACQUIRE, device, null, null, 0L, null).grant();
+        assertTrue(playing.epoch() > waiting.epoch());
+
+        room.getGameState().finishAtDepartureBoundary(new GameResult(Winner.DRAW, 1, List.of()));
+        room.resetGame();
+        var reopened = UUID.randomUUID();
+        tvCommand(READY, reopened, null, null, null, 1L);
+        clock.advanceTo(playing.expiresAt());
+        send(host, ACCEPT, null, null, null, null);
+        ready(host, hostDevice);
+        assertFalse(room.cinema().audio(null).status().candidate());
+        expect(409, () -> tvCommand(ACQUIRE, reopened, null, null, 0L, null));
+    }
+
+    private UUID pairTv() {
+        var cinema = room.cinema();
+        cinema.command(RoomCinema.Action.ENABLE, null);
+        cinema.beginPairing(cinema.command(RoomCinema.Action.ISSUE, null).code());
+        cinema.command(RoomCinema.Action.APPROVE, cinema.status().attemptId());
+        return audio.status().cinema().deviceId();
+    }
+
+    private void selectTv(UUID id) {
+        audio.execute(host, command(audio.status(), SELECT_TV, id, null));
+    }
+
+    private RoomAudio.TvResult tvCommand(RoomAudio.Action action, UUID instance, UUID request,
+                                         Long epoch, Long sequence, Long readinessSequence) {
+        var status = room.cinema().audio(null).status();
+        return room.cinema().audio(new RoomAudio.Command(action, status.contextId(), status.gameId(),
+                null, request, instance, epoch, sequence, status.revision(), null, readinessSequence));
+    }
+
     private void propose(Player target) {
         var currentHost = room.getPlayers().stream().filter(Player::isHost).findFirst().orElseThrow();
         var status = audio.status();

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { AudioManager } from '../src/audio/manager.ts';
-import { defaults } from '../src/audio/preferences.ts';
+import { defaults, publicPreferences } from '../src/audio/preferences.ts';
 import { createScenePlayback, createSceneTimeline, sceneTracks } from '../src/audio/scenes.ts';
 
 const scene = (phase, options = {}) => ({ phase, round: 1, votingDeadline: null, winner: null, ...options });
@@ -11,7 +11,7 @@ test('map public phases to music, atmosphere and silence', () => {
   const expected = {
     WAITING: ['lobby', 'bar', null], ROLE_REVEAL: ['reveal', null, null],
     NIGHT: ['night', 'rain', null], DAY_RESULTS: [null, 'birds', null],
-    DISCUSSION: [null, 'city', null], VOTING: ['voting', null, null],
+    DISCUSSION: ['lobby', 'city', null], VOTING: ['voting', null, null],
     VOTE_RESULTS: [null, null, null], GAME_OVER: ['home', null, null],
   };
   for (const [phase, mapping] of Object.entries(expected)) assert.deepEqual(keys(sceneTracks(scene(phase), 0, true)), mapping);
@@ -139,7 +139,7 @@ function realPlayback({ deferredKey } = {}) {
       if (key === deferredKey) return new Promise(resolve => { player.finish = () => resolve(player); });
       return Promise.resolve(player);
     },
-  }, Object.fromEntries(['night','rain','birds','city','win-town','home','voice'].map(key => [key,key])), defaults());
+  }, Object.fromEntries(['night','rain','birds','city','lobby','win-town','home','voice'].map(key => [key,key])), defaults());
   manager.setScope('game');
   const player = createScenePlayback(manager, () => true, () => 0);
   return { players, manager, player };
@@ -207,4 +207,25 @@ test('immediate re-enable never replays the morning or finale one-shot', async (
   assert.deepEqual(players.filter(voice => ['birds','win-town','home'].includes(voice.key)).map(voice => voice.key),
     ['birds','win-town','home']);
   manager.stopAll();
+});
+
+test('discussion uses quiet music and city loops at approved relative levels', () => {
+  const discussion = sceneTracks(scene('DISCUSSION'), 0, true);
+  assert.deepEqual(discussion.MUSIC, { key: 'lobby', level: .35, loop: true });
+  assert.deepEqual(discussion.AMBIENCE, { key: 'city', level: .25, loop: true });
+  const voting = sceneTracks(scene('VOTING'), 0, true);
+  assert.equal(voting.MUSIC.key, 'voting');
+  assert.equal(voting.AMBIENCE, null);
+});
+
+test('Cinema mix scales public fallback without mutating or enabling local categories', () => {
+  const local = defaults();
+  local.AMBIENCE.enabled = false;
+  const mixed = publicPreferences(local, { master: 50, music: 50, ambience: 25, effects: 0, narrator: 100 });
+  assert.equal(mixed.MUSIC.volume, .1);
+  assert.equal(mixed.AMBIENCE.enabled, false);
+  assert.equal(mixed.SOUND_EFFECTS.volume, 0);
+  assert.equal(mixed.NARRATOR.volume, .5);
+  assert.equal(local.MUSIC.volume, .4);
+  assert.equal(publicPreferences(local), local);
 });

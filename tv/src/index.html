@@ -14,10 +14,12 @@
       <h1>MAFIJA <span>Cinema Party TV</span></h1>
       <div class="controls">
         <button type="button" id="language" aria-label="Switch language to English">English</button>
+        <button type="button" id="tv-audio" hidden>Otključaj TV zvuk</button>
         <button type="button" id="fullscreen" aria-pressed="false" hidden>Ceo ekran</button>
       </div>
     </header>
     <p role="status" id="connection" data-state="checking">Provera veze…</p>
+    <p role="status" id="tv-audio-state" hidden></p>
     <p role="status" id="fullscreen-error" hidden></p>
     <form class="card" id="pairing" hidden>
       <label><span id="room-label">Kod sobe</span>

@@ -1,3 +1,4 @@
+import { createRoomOutput } from './audio/room-output.js';
 import { hideBoard, relabelBoard, showBoard, updateClock } from './board.js';
 import { createProjectionCursor } from './projection.js';
 import type { Snapshot } from './projection.js';
@@ -17,6 +18,9 @@ const copy = {
     revoked: 'TV sesija je opozvana ili više ne važi', ready: 'Unesi kod sobe i TV kod',
     invalid: 'Kod sobe ili TV kod nije važeći', limited: 'Previše pokušaja. Sačekaj pre ponovnog pokušaja.',
     conflict: 'Povezivanje je već u toku', room: 'Kod sobe', pairing: 'TV kod', submit: 'Poveži TV',
+    audioEnable: 'Otključaj TV zvuk', audioDisable: 'Isključi TV zvuk',
+    audioUnlocking: 'Otključavanje TV zvuka', audioReady: 'TV je spreman. Izaberi ga na telefonu domaćina.',
+    audioPlaying: 'TV reprodukuje javni zvuk', audioUnavailable: 'TV zvuk je trenutno nedostupan.',
     fullscreen: 'Ceo ekran', exitFullscreen: 'Izađi iz celog ekrana',
     fullscreenError: 'Ceo ekran trenutno nije dostupan.',
     language: 'English', languageLabel: 'Switch language to English',
@@ -28,6 +32,9 @@ const copy = {
     revoked: 'The TV session was revoked or is no longer valid', ready: 'Enter the room code and TV code',
     invalid: 'The room code or TV code is invalid', limited: 'Too many attempts. Wait before trying again.',
     conflict: 'Pairing is already in progress', room: 'Room code', pairing: 'TV code', submit: 'Pair TV',
+    audioEnable: 'Unlock TV audio', audioDisable: 'Disable TV audio',
+    audioUnlocking: 'Unlocking TV audio', audioReady: 'TV is ready. Select it on the host phone.',
+    audioPlaying: 'TV is playing public audio', audioUnavailable: 'TV audio is currently unavailable.',
     fullscreen: 'Full screen', exitFullscreen: 'Exit full screen',
     fullscreenError: 'Full screen is currently unavailable.',
     language: 'Srpski', languageLabel: 'Promeni jezik na srpski',
@@ -51,6 +58,25 @@ let authorized = false;
 let requestId = 0;
 let clock: number | undefined;
 const cursor = createProjectionCursor();
+const audioButton = document.querySelector<HTMLButtonElement>('#tv-audio')!;
+const audioState = document.querySelector<HTMLElement>('#tv-audio-state')!;
+let audioMode: Parameters<Parameters<typeof createRoomOutput>[0]>[0] = 'locked';
+const audio = createRoomOutput(value => { audioMode = value; renderAudio(); });
+
+function renderAudio() {
+  const t = copy[language];
+  const active = audioMode === 'ready' || audioMode === 'playing';
+  audioButton.hidden = status !== 'connected';
+  audioButton.disabled = audioMode === 'unlocking';
+  audioButton.textContent = active ? t.audioDisable : t.audioEnable;
+  audioButton.setAttribute('aria-pressed', String(active));
+  audioState.hidden = status !== 'connected' || audioMode === 'locked';
+  audioState.dataset.mode = audioMode;
+  audioState.textContent = ({
+    locked: '', ready: t.audioReady, playing: t.audioPlaying,
+    unlocking: t.audioUnlocking, unavailable: t.audioUnavailable,
+  })[audioMode];
+}
 
 function render() {
   const t = copy[language];
@@ -65,6 +91,7 @@ function render() {
   languageToggle.textContent = t.language;
   languageToggle.setAttribute('aria-label', t.languageLabel);
   renderFullscreen();
+  renderAudio();
 }
 
 function renderFullscreen() {
@@ -104,12 +131,15 @@ async function exchange(path: 'session' | 'pair' | 'snapshot', payload: object) 
       const next: Snapshot = await response.json();
       if (!controller.signal.aborted && cursor.apply(next, request)) {
         display('connected', next.state.roomCode);
-        showBoard(next, language, performance.now());
+        const received = performance.now();
+        showBoard(next, language, received);
+        audio.snapshot(next, received);
       }
     } else if (path === 'snapshot' && response.status === 401) {
       authorized = false;
       cursor.clear();
       hideBoard();
+      audio.disconnect();
       display('revoked');
     } else if (response.ok || (path === 'session' && response.status === 401)) {
       const result: Session = await response.json();
@@ -127,13 +157,14 @@ async function exchange(path: 'session' | 'pair' | 'snapshot', payload: object) 
     } else {
       const errors: Record<number, Status> = { 400: 'invalid', 404: 'invalid', 409: 'conflict', 410: 'expired', 429: 'limited' };
       if (!controller.signal.aborted) {
-        if (path === 'snapshot') hideBoard();
+        if (path === 'snapshot') { hideBoard(); audio.disconnect(); }
         display(errors[response.status] ?? 'disconnected');
       }
     }
   } catch {
     if (!controller.signal.aborted) {
       hideBoard();
+      audio.disconnect();
       display('disconnected');
     }
   } finally {
@@ -171,6 +202,8 @@ fullscreen.addEventListener('click', async () => {
     fullscreenError.hidden = false;
   }
 });
+audioButton.addEventListener('click', () => void audio.toggle());
+document.addEventListener('visibilitychange', () => { if (document.hidden) audio.hide(); });
 document.addEventListener('fullscreenchange', renderFullscreen);
 window.addEventListener('pageshow', () => {
   poll();
@@ -178,6 +211,7 @@ window.addEventListener('pageshow', () => {
 });
 window.addEventListener('online', poll);
 window.addEventListener('pagehide', () => {
+  audio.disconnect();
   window.clearTimeout(timer);
   window.clearInterval(clock);
   running?.abort();

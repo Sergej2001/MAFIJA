@@ -6,6 +6,7 @@ import { Colors } from '../constants/colors';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useRoom } from '../stores/RoomContext';
 import { useAudio } from './AudioProvider';
+import { CinemaMixControls } from './CinemaMixControls';
 import { cancelProposalCommand } from './roomAudioApi';
 
 const labels = {
@@ -16,6 +17,7 @@ const labels = {
     pilot: 'Eksperimentalni prenos · dozvoli javni zvuk i u tihom režimu', active: 'Pilot reprodukcija aktivna',
     settings: 'Audio podešavanja sobe', local: 'Lični zvuk i vibracije',
     narrator: 'Jezik javnog naratora',
+    tv: 'Cinema Party TV', chooseTv: 'Prebaci zvuk na TV', tvNotReady: 'TV čeka otključavanje zvuka',
     failed: 'Zahtev nije prihvaćen. Proveri najnovije stanje sobe.',
   },
   en: {
@@ -25,6 +27,7 @@ const labels = {
     pilot: 'Experimental transfer · allow public audio in Silent Mode', active: 'Pilot playback active',
     settings: 'Room audio settings', local: 'Personal sound and vibration',
     narrator: 'Public narrator language',
+    tv: 'Cinema Party TV', chooseTv: 'Move sound to TV', tvNotReady: 'TV sound is locked',
     failed: 'Request rejected. Check the latest room state.',
   },
 };
@@ -60,7 +63,8 @@ function SharedRoomAudioControls() {
   const host = players.some(player => player.id === self && player.host);
   const granted = status.members.find(member => member.playerId === self)?.consent;
   const request = status.proposal;
-  const name = (id: string | null) => players.find(player => player.id === id)?.nickname;
+  const cinema = status.cinema;
+  const name = (id: string | null) => id && id === cinema?.deviceId ? t.tv : players.find(player => player.id === id)?.nickname;
   return (
     <View style={styles.shared}>
       <AppButton variant="text" title={t.settings} onPress={() => setExpanded(value => !value)} />
@@ -74,6 +78,12 @@ function SharedRoomAudioControls() {
               onPress={() => send({ action: 'SET_NARRATOR_LANGUAGE', narratorLanguage: value, revision: status.revision })} />
           ))}
         </View>}
+        {cinema?.deviceId && <Text style={styles.info}>{t.tv} · {cinema.ready ? t.available : t.tvNotReady}</Text>}
+        {host && cinema?.deviceId && <AppButton variant="secondary" title={t.chooseTv}
+          disabled={!cinema.ready || status.activePlayerId === cinema.deviceId || request?.playerId === cinema.deviceId}
+          onPress={() => send({ action: 'SELECT_TV', playerId: cinema.deviceId!, revision: status.revision })} />}
+        {host && cinema && <CinemaMixControls mix={cinema.mix}
+          save={mix => send({ action: 'SET_CINEMA_MIX', mix, revision: status.revision })} />}
         {request && <Text style={styles.info}>{t.waiting} · {name(request.playerId)}</Text>}
         {host && !granted && <AppButton variant="secondary" title={t.optIn} onPress={() => send({ action: 'ACCEPT' })} />}
         {host && request && <AppButton variant="secondary" title={t.cancel} onPress={() => {

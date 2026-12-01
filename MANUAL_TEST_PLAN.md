@@ -635,10 +635,10 @@ ostaju evidentirane.
 
 ## v0.4.1 Cinema Party TV — prvi fizički prikaz
 
-Fizička provera na MacBook-u i Philips televizoru je otvorena. Prvi
-prolaz koristi Chrome i HDMI, sa fokusom na čitljivost, fullscreen,
-uparivanje, javne faze, tajmer, reconnect i revanš. AirPlay prikaz se
-proverava zasebno. [Komande i Philips checklista](docs/CINEMA_PARTY_TV_SPECIFICATION.md#macbook-i-philips-preko-hdmi-ja)
+Korisnik je potvrdio TV prikaz stvarne CLASSIC partije u Chrome-u i
+prenos slike preko Screen Mirroring-a na Philips The One. Screen
+Mirroring je primarna ruta. Fizička TV reprodukcija zvuka, slušni
+handoff i HDMI ostaju otvoreni. [Večernji probni scenario i komande](docs/CINEMA_PARTY_TV_SPECIFICATION.md#fizički-probni-scenario--jedan-iphone-i-philips)
 
 Završna fizička provera sledi nakon etape H. U Controller Mode-u
 prekinuti TV vezu dok jedan telefon bira noćnu metu, zatim ponoviti
@@ -646,3 +646,7 @@ tokom glasanja i prikaza privatnog rezultata. Na svim telefonima
 proveriti povratak punog prikaza uz isti tajmer i očuvane izbore.
 Ponovo povezati TV bez dodeljivanja javnog zvuka i proveriti povratak
 Controller Mode-a. [Plan Controller Mode-a](docs/CINEMA_PARTY_TV_SPECIFICATION.md#15-etapa-h--cinema-controller-mode)
+
+### Cinema Party TV G – fizički rezultat
+
+Potvrđeno je 15/15 na iPhone-u, MacBook Air M1 i Philips The One preko Screen Mirroringa. Rezultati pojedinačnih provera su u [Cinema Party TV specifikaciji](docs/CINEMA_PARTY_TV_SPECIFICATION.md#potvrda-fizičke-provere-g). Precizna latencija nije merena.

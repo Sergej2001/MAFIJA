@@ -18,7 +18,12 @@ class CinemaCacheFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getServletPath();
-        return !path.startsWith("/api/cinema/") && !path.matches("/api/rooms/[^/]+/cinema");
+        return !entryPage(path) && !path.startsWith("/api/cinema/") && !path.matches("/api/rooms/[^/]+/cinema");
+    }
+
+    private static boolean entryPage(String path) {
+        return path.equals("/tv") || path.equals("/tv/") || path.equals("/tv/index.html")
+                || path.equals("/tv/audio-pilot.html");
     }
 
     @Override

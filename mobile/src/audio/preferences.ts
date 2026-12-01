@@ -94,3 +94,19 @@ export function createPreferenceStore(storage: ReturnType<typeof preferenceStora
     },
   };
 }
+
+export function publicPreferences(local: Preferences, mix?: {
+  master: number; music: number; ambience: number; effects: number; narrator: number;
+}): Preferences {
+  if (!mix) return local;
+  const adjust = (category: Category, percent: number) => ({
+    ...local[category], volume: local[category].volume * mix.master * percent / 10000,
+  });
+  return {
+    MUSIC: adjust('MUSIC', mix.music),
+    AMBIENCE: adjust('AMBIENCE', mix.ambience),
+    SOUND_EFFECTS: adjust('SOUND_EFFECTS', mix.effects),
+    NARRATOR: adjust('NARRATOR', mix.narrator),
+    vibration: local.vibration,
+  };
+}

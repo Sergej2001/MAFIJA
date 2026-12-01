@@ -70,7 +70,7 @@ export function useRoomAudio(session: RoomSession | null, publicManager: AudioMa
           if (!current || !foreground || disposed || performance.now() >= deadline || !scope
             || scope.transferring || scope.contextId !== status.contextId
             || scope.scene.phase !== scene.phase || scope.scene.round !== scene.round) return 0;
-          const end = scope.scene.phaseDeadline;
+          const end = scope.cinema && scope.scene.phase === 'NIGHT' ? null : scope.scene.phaseDeadline;
           return end ? (Date.parse(end) - (Date.now() + offset.current)) / 1000 : Infinity;
         };
         publicManager.enqueueNarration({
@@ -102,7 +102,7 @@ export function useRoomAudio(session: RoomSession | null, publicManager: AudioMa
         effects.reset();
       }
       scenes.reconcile();
-      if (timeline.tick(Date.now() + offset.current).nightWarning) effects.enqueue(['warning']);
+      if (!scope?.cinema && timeline.tick(Date.now() + offset.current).nightWarning) effects.enqueue(['warning']);
     }
 
     function stop() {
@@ -170,7 +170,7 @@ export function useRoomAudio(session: RoomSession | null, publicManager: AudioMa
             trace(`${action.action}-response`);
           } catch (error) {
             if (error instanceof ApiError && (error.status === 403 || error.status === 409)
-                && (action.action === 'CANCEL_PROPOSAL' || action.action === 'ACCEPT' || action.action === 'DECLINE')) {
+                && (['CANCEL_PROPOSAL', 'ACCEPT', 'DECLINE', 'SELECT', 'SELECT_TV', 'SET_CINEMA_MIX', 'SET_NARRATOR_LANGUAGE'].includes(action.action))) {
               commandsFailed = true;
               refreshQueued = true;
               return;

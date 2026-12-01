@@ -132,6 +132,17 @@ public final class RoomCinema {
                 ? State.EXPIRED : State.UNAUTHORIZED;
     }
 
+    boolean enabled() { return enabled; }
+
+    UUID audioDevice(Instant now) {
+        return enabled && sessionDigest != null && now.isBefore(absoluteExpiry) && now.isBefore(idleExpiry)
+                ? generation : null;
+    }
+
+    public RoomAudio.TvResult audio(RoomAudio.Command command) {
+        return room.audio().tv(generation, command);
+    }
+
     public CinemaSnapshot snapshot() {
         return projection.capture(room, generation);
     }
@@ -157,6 +168,7 @@ public final class RoomCinema {
 
     private void disconnect() {
         hostChanged();
+        if (sessionDigest != null) room.audio().remove(generation);
         sessionDigest = null;
         expiredDigest = null;
         absoluteExpiry = null;
@@ -166,6 +178,7 @@ public final class RoomCinema {
     private boolean expireSession(Instant now) {
         if (sessionDigest == null || now.isBefore(absoluteExpiry) && now.isBefore(idleExpiry)) return false;
         expiredDigest = sessionDigest;
+        room.audio().remove(generation);
         sessionDigest = null;
         absoluteExpiry = null;
         idleExpiry = null;

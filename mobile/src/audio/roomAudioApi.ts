@@ -2,6 +2,8 @@ import { request } from '../services/roomService';
 import type { AudioGrant } from './lease';
 import type { PublicScene } from './scenes';
 
+export type CinemaMix = { master: number; music: number; ambience: number; effects: number; narrator: number };
+
 export type NarratorLanguage = 'sr' | 'en';
 
 export type AudioStatus = {
@@ -14,10 +16,11 @@ export type AudioStatus = {
   members: { playerId: string; consent: boolean; available: boolean }[];
   scene: PublicScene;
   narratorLanguage: NarratorLanguage;
+  cinema?: { deviceId: string | null; ready: boolean; mix: CinemaMix };
   proposal: { requestId: string; playerId: string } | null;
 };
 export type AudioCommand = {
-  action: 'SELECT' | 'ACCEPT' | 'DECLINE' | 'CANCEL_PROPOSAL' | 'WITHDRAW' | 'READY' | 'UNAVAILABLE' | 'ACQUIRE' | 'RELEASE' | 'SET_NARRATOR_LANGUAGE';
+  action: 'SELECT' | 'ACCEPT' | 'DECLINE' | 'CANCEL_PROPOSAL' | 'WITHDRAW' | 'READY' | 'UNAVAILABLE' | 'ACQUIRE' | 'RELEASE' | 'SET_NARRATOR_LANGUAGE' | 'SELECT_TV' | 'SET_CINEMA_MIX';
   narratorLanguage?: NarratorLanguage;
   playerId?: string;
   requestId?: string;
@@ -26,6 +29,7 @@ export type AudioCommand = {
   sequence?: number;
   readinessSequence?: number;
   revision?: number;
+  mix?: CinemaMix;
 };
 
 export function roomAudioApi(code: string, token: string) {

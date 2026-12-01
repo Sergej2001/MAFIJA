@@ -43,7 +43,8 @@ export function sceneTracks(scene: PublicScene, serverNow: number, transient: bo
       if (transient) ambience = music('birds', 0.35, false);
       break;
     case 'DISCUSSION':
-      ambience = music('city', 0.13);
+      musicTrack = music('lobby', 0.35);
+      ambience = music('city', 0.25);
       break;
     case 'VOTING': {
       musicTrack = music('voting', 0.55);

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { cpSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -19,6 +20,9 @@ function copySharedAudio() {
     narration: ["import type { NarratorLanguage } from './roomAudioApi';", "type NarratorLanguage = 'sr' | 'en';"],
     scenes: ["import type { Winner } from '../types/day';", "import type { Winner } from '../projection.js';"],
   };
+  const lease = readFileSync(`${mobile}/lease.ts`, 'utf8').split('export function tracePublicAudio');
+  assert.equal(lease.length, 2, 'Shared lease diagnostics boundary changed');
+  writeFileSync(`${dir}/lease.ts`, lease[0]);
   for (const module of ['manager', 'preferences', 'scenes', 'narration', 'effects']) {
     let source = readFileSync(`${mobile}/${module}.ts`, 'utf8');
     if (types[module]) {
@@ -59,6 +63,19 @@ function prepareAudio() {
     + `export const narrationIndex: readonly NarrationClip[] = ${JSON.stringify(narration)};\n`);
 }
 
+function versionResources(directory) {
+  const files = readdirSync(directory, { recursive: true }).filter(file => /\.(?:js|mjs|css|html)$/.test(file)).sort();
+  const hash = createHash('sha256');
+  for (const file of files) hash.update(file).update('\0').update(readFileSync(`${directory}/${file}`));
+  const version = hash.digest('hex').slice(0, 16);
+  for (const file of files) {
+    const path = `${directory}/${file}`;
+    const source = readFileSync(path, 'utf8');
+    writeFileSync(path, source.replace(/(["'])(\.{1,2}\/[^"'\s]+\.(?:m?js|css))\1/g,
+      (_, quote, url) => `${quote}${url}?v=${version}${quote}`));
+  }
+}
+
 try {
   cpSync('src', `${staging}/src`, { recursive: true });
   copyFileSync('tsconfig.json', `${staging}/tsconfig.json`);
@@ -70,6 +87,7 @@ try {
     copyFileSync(`src/${asset}`, `${staging}/dist/${asset}`);
   }
   copyFileSync('node_modules/qrcode-generator/dist/qrcode.mjs', `${staging}/dist/qrcode.mjs`);
+  versionResources(`${staging}/dist`);
   rmSync(output, { recursive: true, force: true });
   renameSync(`${staging}/dist`, output);
 } finally {

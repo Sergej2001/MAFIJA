@@ -1,11 +1,14 @@
 // Run against an isolated Cinema-profile JAR and a disposable Chrome DevTools profile.
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const origin = process.env.CINEMA_ORIGIN ?? 'http://127.0.0.1:18486';
 const debuggerUrl = process.env.CINEMA_CHROME_DEBUG ?? 'http://127.0.0.1:18491';
+const audioRun = process.env.CINEMA_GAME_AUDIO === '1';
+const networkLoss = process.env.CINEMA_AUDIO_LOSS === 'network';
 const screenshotDir = process.env.CINEMA_SCREENSHOTS;
 if (screenshotDir) await mkdir(screenshotDir, { recursive: true });
 const target = await fetch(debuggerUrl + '/json/new?about:blank', { method: 'PUT' }).then(response => response.json());
@@ -221,6 +224,109 @@ async function verifyPublishedLabels(snapshot) {
   }
 }
 
+async function waitFor(predicate, description, limit = 8000) {
+  const end = Date.now() + limit;
+  while (Date.now() < end) {
+    if (await predicate()) return;
+    await delay(80);
+  }
+  assert.fail(description);
+}
+
+function prepareAudioTest(room, host, generation) {
+  const instanceId = randomUUID();
+  let readinessSequence = 0;
+  const endpoint = room + '/audio';
+  const status = async () => (await api(endpoint, { token: host.sessionToken })).json();
+  async function command(action, fields = {}, expected = 200) {
+    const scope = await status();
+    const response = await api(endpoint, {
+      token: host.sessionToken, expected,
+      body: { action, contextId: scope.contextId, gameId: scope.gameId, revision: scope.revision, ...fields },
+    });
+    return expected === 200 ? response.json() : null;
+  }
+  async function phoneReady() {
+    await api(room + '/presence', { token: host.sessionToken, body: {}, expected: 204 });
+    await command('READY', { instanceId, readinessSequence: ++readinessSequence });
+  }
+  const acquirePhone = () => command('ACQUIRE', { instanceId, sequence: 0 });
+  const releasePhone = epoch => command('RELEASE', { instanceId, epoch });
+  const samples = () => evaluate('globalThis.audioHasSamples?.() ?? false');
+  const tvMode = () => evaluate("document.querySelector('#tv-audio-state').dataset.mode");
+  const unlock = () => evaluate("document.querySelector('#tv-audio').click()", { gesture: true });
+  const select = () => command('SELECT_TV', { playerId: generation });
+  async function waitsForTv() {
+    await waitFor(async () => await tvMode() === 'playing' && await samples(), 'TV audio did not start');
+    assert.equal((await status()).activePlayerId, generation);
+  }
+  async function phoneStartsAfterTv() {
+    await waitFor(async () => {
+      await phoneReady();
+      const next = await status();
+      return next.activePlayerId === null && next.candidateId === host.playerId;
+    }, 'No fallback phone became eligible');
+    assert.equal(await samples(), false, 'TV graph still produced samples before phone acquisition');
+    assert.ok((await acquirePhone()).grant);
+  }
+
+  return {
+    async lobby() {
+      await command('ACCEPT');
+      await phoneReady();
+      const { grant } = await acquirePhone();
+      assert.ok(grant);
+      await unlock();
+      await waitFor(async () => (await status()).cinema?.ready, 'TV did not become ready');
+      assert.equal(await samples(), false, 'TV opened audio before host authority');
+      await select();
+      await waitFor(async () => (await status()).transferring, 'TV proposal did not start transfer');
+      assert.equal(await samples(), false, 'TV played while phone still held its permit');
+      await releasePhone(grant.epoch);
+      await waitsForTv();
+    },
+    waitsForTv,
+    async night() {
+      await waitFor(() => [...networkPaths].some(path => /\/(night|dark)_\d+-sr\.m4a$/.test(path)),
+        'Serbian night narration did not load');
+      await phoneReady();
+      await command('SELECT', { playerId: host.playerId });
+      await phoneStartsAfterTv();
+      await command('SET_NARRATOR_LANGUAGE', { narratorLanguage: 'en' });
+      const previous = await acquirePhone();
+      await select();
+      await waitFor(async () => (await status()).transferring, 'Return to TV did not start');
+      assert.equal(await samples(), false);
+      await releasePhone(previous.grant.epoch);
+      await waitsForTv();
+    },
+    async discussion() {
+      await waitFor(() => networkPaths.has('/tv/audio/soundtrack/city.m4a')
+        && [...networkPaths].some(path => /\/discuss_\d+-en\.m4a$/.test(path)), 'Discussion loop or English narration missing');
+      await command('SET_CINEMA_MIX', { mix: { master: 0, music: 40, ambience: 35, effects: 70, narrator: 100 } });
+      await waitFor(async () => !await samples(), 'Host master did not mute TV');
+      await command('SET_CINEMA_MIX', { mix: { master: 100, music: 40, ambience: 35, effects: 70, narrator: 100 } });
+      await waitFor(samples, 'Host master did not unmute TV');
+      if (networkLoss) {
+        await send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+        await waitState('disconnected');
+        await phoneStartsAfterTv();
+        await send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+        await waitPhase('DISCUSSION', 6000);
+      } else {
+        await evaluate("Object.defineProperty(document, 'hidden', { configurable: true, value: true }); document.dispatchEvent(new Event('visibilitychange'))");
+        await phoneStartsAfterTv();
+        await evaluate('delete document.hidden');
+      }
+      assert.equal(await samples(), false, 'Foreground without consent gesture reopened sound');
+      await send('Page.reload');
+      await waitPhase('DISCUSSION', 6000);
+      assert.equal(await tvMode(), 'locked');
+      assert.equal(await samples(), false, 'Reload reopened sound without permission');
+    },
+  };
+}
+
 async function verifyProjection() {
   const specialists = ['SILENCER','CLEANER','FRAMER','INFORMANT','HYPNOTIST','DOCTOR','DETECTIVE','JOURNALIST',
     'JAILOR','SHERIFF','SERIAL_KILLER','EXECUTIONER','PRIEST','MIMIC','BODYGUARD','MAYOR','JESTER'];
@@ -248,12 +354,21 @@ async function verifyProjection() {
   assert.equal(await evaluate("document.querySelector('#join-qr').dataset.join"), 'mobile://join-room?roomCode=' + host.room.code);
   assert.ok(await evaluate("document.querySelector('#join-qr').width > 100"));
   await api('/cinema/snapshot', { body: {}, expected: 401 });
+  const audio = audioRun ? prepareAudioTest(room, host, lobby.cinemaGeneration) : null;
+  if (audio) {
+    await api('/cinema/audio', { body: {}, expected: 401 });
+    const isolated = await (await api('/cinema/audio', { body: {}, cookie })).json();
+    assert.deepEqual(keys(isolated.status),
+      ['active','candidate','contextId','draining','gameId','generation','mix','narratorLanguage','proposalId','revision']);
+    await audio.lobby();
+  }
 
   const game = (path, body, player = host) => api(room + '/game' + path, { token: player.sessionToken, body });
   const start = await (await game('/start', {})).json();
   const gameId = start.gameId;
   await waitPhase('ROLE_REVEAL');
   await capture('game-start');
+  if (audio) await audio.waitsForTv();
   assert.ok(await evaluate("/^[0-9]+ s$/.test(document.querySelector('#timer').textContent)"));
   for (const player of players) {
     if ((await (await game('/my-role', undefined, player)).json()).role === 'MAFIOSO') player.mafia = true;
@@ -269,16 +384,21 @@ async function verifyProjection() {
   assert.equal(await evaluate('getComputedStyle(document.body).backgroundColor'), 'rgb(18, 24, 46)');
   await capture('night');
   assert.ok(await evaluate("document.querySelector('#timer').hidden && document.querySelector('#join').hidden"));
-  await send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
-  await waitState('disconnected');
-  await capture('disconnected');
-  await send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
-  await waitPhase('NIGHT');
+  if (audio) {
+    await audio.night();
+  } else {
+    await send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+    await waitState('disconnected');
+    await capture('disconnected');
+    await send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    await waitPhase('NIGHT');
+  }
   await waitPhase('DAY_RESULTS', 19000);
   await capture('morning');
   for (const player of players) await game('/day/confirm', { gameId, round: 1 }, player);
   await waitPhase('DISCUSSION');
   await capture('discussion');
+  if (audio) await audio.discussion();
   for (const player of players.slice(0, 3)) await game('/day/discussion-skip', { gameId, round: 1, skip: true }, player);
   await waitPhase('VOTING');
   await capture('voting');
@@ -339,6 +459,29 @@ try {
       activeSnapshots++;
       globalThis.snapshotFetchPeak = Math.max(globalThis.snapshotFetchPeak, activeSnapshots);
       try { return await originalFetch(...args); } finally { activeSnapshots--; }
+    };
+  ` });
+  if (audioRun) await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+    const Original = globalThis.AudioContext;
+    globalThis.AudioContext = class extends Original {
+      createGain() {
+        const gain = super.createGain();
+        const connect = gain.connect.bind(gain);
+        gain.connect = (destination, ...args) => {
+          if (destination !== this.destination) return connect(destination, ...args);
+          const meter = this.createAnalyser();
+          meter.connect(destination);
+          connect(meter);
+          const samples = new Float32Array(meter.fftSize);
+          globalThis.audioHasSamples = () => {
+            if (this.state !== 'running') return false;
+            meter.getFloatTimeDomainData(samples);
+            return samples.some(value => Math.abs(value) > 0.0001);
+          };
+          return destination;
+        };
+        return gain;
+      }
     };
   ` });
   await setViewport(1920, 1080);
@@ -434,9 +577,25 @@ try {
   await api(room + '/leave', { token: host.sessionToken, body: {}, expected: 204 });
   await api('/cinema/session', { body: {}, cookie, expected: 401 });
 
+  for (const path of ['/tv/', '/tv/index.html']) {
+    const entry = await fetch(origin + path);
+    assert.equal(entry.headers.get('cache-control'), 'no-store');
+    const html = await entry.text();
+    const [, version] = html.match(/screen\.js\?v=([a-f0-9]{16})/) ?? [];
+    assert.ok(version, 'TV entry must reference a versioned JS bundle');
+    assert.ok(html.includes(`screen.css?v=${version}`));
+    const bundle = await (await fetch(`${origin}/tv/screen.js?v=${version}`)).text();
+    assert.ok(bundle.includes(`./audio/room-output.js?v=${version}`));
+  }
+
   await verifyProjection();
   const allowed = new Set(['/tv/', '/tv/board.js', '/tv/projection.js', '/tv/qrcode.mjs', '/api/cinema/snapshot', '/tv/screen.css', '/tv/screen.js', '/favicon.ico', '/api/cinema/pair', '/api/cinema/session']);
-  assert.ok([...networkPaths].every(path => allowed.has(path)), 'Unexpected TV browser request');
+  for (const path of ['/tv/audio/room-output.js', '/tv/audio/browser-adapter.js', '/tv/audio/public-player.js',
+    ...['lease','manager','effects','narration','preferences','scenes','catalog'].map(name => `/tv/shared-audio/${name}.js`)]) allowed.add(path);
+  if (audioRun) allowed.add('/api/cinema/audio');
+  assert.ok([...networkPaths].every(path => allowed.has(path)
+    || (audioRun && /^\/tv\/audio\/(narration|effects|soundtrack)\/[a-z0-9_-]+\.m4a$/.test(path))), 'Unexpected TV browser request');
+  if (audioRun) console.log(`PASS real CUSTOM TV audio, shared lease, SR/EN, mix, ${networkLoss ? 'network' : 'hidden-tab'} fallback, foreground/reload silence and isolation`);
   console.log('PASS Cinema Chrome pairing, decline, approval, refresh, replacement, disconnect, disable and isolated API');
 } catch (error) {
   // Undisplayed response credentials stay out of failure diagnostics.

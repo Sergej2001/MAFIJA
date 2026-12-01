@@ -1,6 +1,6 @@
 # Cinema Party TV — tehnička specifikacija v0.4.1
 
-**Etape A–F završene · 1. decembar 2026.**
+**Etape A–G implementirane · 1. decembar 2026.**
 
 Polazna tačka je lokalni checkpoint `v0.4-alpha`
 (`abd804e18b8d1898ac4afb58c7102e1a6f046d23`), grana
@@ -11,8 +11,8 @@ razrađuju.
 
 Cinema Party TV je opcioni LAN prikaz za CLASSIC, EXTENDED i CUSTOM.
 Domaćin ga aktivira i opoziva iz telefonskog klijenta. Jedan upareni
-Google Chrome na MacBook-u prikazuje igru na televizoru preko HDMI-ja ili
-AirPlay mirroringa. Telefoni zadržavaju uloge, privatne akcije i glasanje.
+Google Chrome na MacBook-u prikazuje igru na televizoru. Primarni put
+je Screen Mirroring na Philips-u, a HDMI je alternativni put. Telefoni zadržavaju uloge, privatne akcije i glasanje.
 TV sesija ima sopstveni identitet, van rostera, kapaciteta, kvoruma,
 pravila prisustva igrača i prenosa domaćinstva.
 
@@ -22,11 +22,11 @@ stabilan raspored i statički prikaz uz smanjeno kretanje. Fullscreen se
 traži korisničkim gestom; običan prozor ostaje upotrebljiv. Duži nadimci
 i roster od 20 igrača ne smeju sakriti fazu ili tajmer. Bootstrap,
 uparivanje i greške imaju lokalizovane poruke. Audio ide iz browsera
-preko izlaza izabranog u macOS-u. HDMI je referentni put. AirPlay se
-verifikuje zasebno, uključujući stvarni izlaz zvuka.
+preko izlaza izabranog u macOS-u. Screen Mirroring prikaz je potvrđen.
+Fizički audio izlaz i HDMI ruta proveravaju se zasebno.
 
-Van obuhvata su nativne Smart TV aplikacije, direktni Cast receiver,
-online multiplayer i voice chat. Isključen Cinema režim zadržava
+Van obuhvata su nativne Smart TV aplikacije, online multiplayer i
+voice chat. Direktna Google Cast integracija planirana je za v1.2. Isključen Cinema režim zadržava
 postojeći tok igre i zvuka.
 
 ## 2. Nalazi u checkpointu i izbor arhitekture
@@ -236,8 +236,8 @@ posle prekida uspostavlja osnovu za tekuću scenu, bez istorijskih najava.
    igrača pri 1080p i 4K, bez preliva ključnih informacija. Odobreni
    prag za stabilni LAN je da vidljiv TV primeni javnu promenu u 2 s,
    a posle svežeg snimka odstupa od serverskog tajmera najviše 1 s.
-4. **Fizički MacBook i TV, uz najmanje dva iPhone-a.** Prvo HDMI i
-   referentni browser; AirPlay zasebno. Pokrenuti pune CLASSIC, EXTENDED
+4. **Fizički MacBook i TV, uz najmanje dva iPhone-a.** Prvo Chrome i
+   Screen Mirroring; HDMI zasebno. Pokrenuti pune CLASSIC, EXTENDED
    i CUSTOM partije, uključujući noćni međukrug i revanš. Proveriti
    sinhronizaciju tajmera, jezik, jačinu, privatnost, stabilne petlje,
    predaju tokom muzike i govora, pad TV mreže, sleep, zatvaranje taba,
@@ -269,8 +269,9 @@ bez pripisivanja tih rezultata TV klijentu.
 ## 9. Zapis odluka etape A
 
 Odobreni su zaseban TV klijent i same-origin Spring Boot distribucija,
-sa lokalnim proxy-jem po potrebi. Referenca je Chrome na MacBook-u
-preko HDMI-ja. AirPlay slika i zvuk proveravaju se odvojeno. HTTP važi
+sa lokalnim proxy-jem po potrebi. Referenca je Chrome na MacBook-u.
+Kasnijom odlukom Screen Mirroring je postao primarni fizički put.
+HDMI i stvarni audio izlazi kvalifikuju se odvojeno. HTTP važi
 samo na kontrolisanom LAN-u. Van njega su potrebni HTTPS i dodatna
 bezbednosna revizija.
 
@@ -594,7 +595,7 @@ python3 scripts/simulate_players.py --room 123456 --bots 3 --skip-discussion \\
   povratku proveri aktuelnu fazu i tajmer. Pokreni revanš bez
   ponovnog uparivanja i na kraju opozovi TV kroz host panel.
 
-AirPlay prikaz se testira odvojeno posle HDMI-ja. TV audio i audio
+HDMI koraci ostaju za alternativnu rutu. Screen Mirroring je sada primarni put. TV audio i audio
 handoff su etape F i G. Provera čitljivosti na stvarnoj udaljenosti i
 fizičko skeniranje QR koda ostaju otvoreni do korisničke potvrde.
 
@@ -791,7 +792,7 @@ najmanje dva telefona. Funkcionalnost je planirana posle etape G.
 ## 16. Etapa G – muzika tokom dnevne diskusije
 
 Trenutna DISCUSSION scena koristi samo `city.m4a` na relativnom nivou
-0,13. Za G je predložena ponovna upotreba postojeće petlje
+0,13 pre etape G. Za G je odobrena ponovna upotreba postojeće petlje
 `lobby.m4a`, odlomka numere **I Knew a Guy** Kevina MacLeoda u
 trajanju od 51,10 s. Autor navodi spori noir jazz za bas, bubnjeve i
 vibrafon, bez vokala u navedenoj postavi. Ista petlja već služi
@@ -818,4 +819,163 @@ Automatizovane provere pokrivaju nivoe, prekidače, ducking, prelazak
 na glasanje i izostanak duple reprodukcije pri handoff-u. Fizička
 provera obuhvata razgovor preko istovremene muzike i grada,
 čujnost spoja petlje i izlazak iz diskusije na telefonu i TV-u.
-Odlomak je predlog za etapu G. Ovaj korak ažurira plan.
+Odobreni odlomak, nivoi i prelazi primenjeni su u zajedničkom mapiranju u etapi G.
+
+## 17. Etapa G – serverski TV zvuk
+
+Povezana TV sesija koristi sopstvenu generaciju kao identitet audio
+uređaja u istom sobnom arbitru koji već izdaje telefonske dozvole.
+TV ne ulazi u roster i nikada nije automatski rezervni uređaj.
+Upareni Chrome posle lokalnog gesta šalje READY. Host u postojećem
+sobnom audio panelu bira spreman TV. Do TV prihvatanja host može da
+otkaže predlog. Povratak zvuka na TV posle diskonekcije traži novu
+host odluku. Svež, odobren isti browser može zadržati izbor pri
+promeni gameId-a, uz novu dozvolu i prazne redove. Novi browser
+ili nova instanca po ponovnom otključavanju nemaju tu prednost.
+
+`POST /api/cinema/audio` koristi postojeći same-origin TV cookie.
+Prazan JSON vraća status zvuka. Komande su ograničene na READY,
+UNAVAILABLE, ACCEPT za sopstveni aktuelni predlog i ACQUIRE.
+TV odgovor ima svoju generaciju, javni gameId i audio context,
+reviziju, zastavice vlasnika, kandidata i drenaže, ID sopstvenog
+predloga, jezik, miks i eventualnu dozvolu. Zvuk prati postojeći
+javni snapshot. Audio odgovor izostavlja rolu, privatne podatke,
+igrački roster i interni noćni rok. Host komande SELECT_TV i
+SET_CINEMA_MIX prolaze postojeću proveru igračkog tokena, hosta i
+revizije. Prethodni mobilni ugovor ostaje isti kad Cinema nije aktivan.
+
+TV dozvola se obnavlja dok su stanje, kontekst i browser spremni.
+Promena konteksta, skrivanje, suspendovanje, mrežna greška i opoziv
+zatvaraju izlaz i otkazuju stara učitavanja. Kod odlaska TV-a arbitar
+zadržava njegovu dozvolu do isteka od pet sekundi. Browser ne šalje
+prevremeni RELEASE jer softversko gašenje ne dokazuje da je fizički
+izlaz utihnuo. Spreman iOS telefon potom automatski preuzima
+reprodukciju. Bez spremnog telefona partija nastavlja u tišini.
+Cilj oporavka od sedam sekundi ostaje fizička mera. Na čekanje utiču
+ostatak TV dozvole, telefonski polling i učitavanje scene.
+
+Host podešava jezik, master i četiri sobne kategorije. TV primenjuje
+sobne vrednosti. Na telefonu koji preuzima Cinema zvuk sobne
+vrednosti se množe sa postojećim lokalnim nivoima i prekidačima.
+Lokalne preference se ne upisuju niti menjaju. DISCUSSION koristi
+odobreni `lobby.m4a` na 35% MUSIC nivoa i `city.m4a` na 25%
+AMBIENCE nivoa, uz postojeći ducking i fade. Glasanje nastavlja
+sopstvenu scenu. Cinema telefonski fallback tokom noći takođe
+izostavlja signal roka koji bi mogao otkriti tajni međukrug.
+
+TV zvuk je eksperimentalan i zahteva eksplicitnu zastavicu servera.
+Pre fizičke kvalifikacije Web Audio uzorci potvrđuju samo izlazni
+graf browsera. Ako samo mirroring ruta padne, dok su MacBook, browser
+i mreža i dalje aktivni, browser možda nema signal da je fizički
+izlaz promenjen. U takvom slučaju ručno zaustavi TV zvuk ili zatvori
+TV tab, pa potvrdi fallback na telefonu. Isključenje MacBook Wi-Fi-ja
+nije izolovani TV test kada isti MacBook pokreće backend.
+
+### Automatizovana verifikacija etape G
+
+Početni checkpoint `b0e73e8` prošao je 799 testova. Etapa G prošla je
+806 testova (632 backend, 140 mobile, 20 Python i 14 TV), standardnu
+HTTP matricu 16/16, TypeScript, ESLint, TV build, Expo export za iOS,
+Android i web i `git diff --check`. Chrome nad same-origin JAR-om
+prošao je stvarnu CUSTOM partiju sa SR/EN zvukom, javnim miksom i
+predajom dozvole u oba smera. Odvojeno su provereni gubitak veze
+browsera i skrivanje taba, kao i osvežavanje stranice. Fizičko
+preklapanje izlaza, nivo diskusije i vreme povratka zvuka ostaju za
+slušnu proveru.
+
+### Fizički probni scenario – jedan iPhone i Philips
+
+U prvom Mac terminalu pokreni standardni TV build sa eksplicitnim
+eksperimentalnim TV zvukom na kontrolisanom LAN-u:
+
+```sh
+cd ~/Documents/MAFIJA/tv
+npm ci
+npm run build
+
+cd ~/Documents/MAFIJA/backend
+./mvnw -Pcinema-tv clean package
+java -jar target/backend-0.0.1-SNAPSHOT.jar \
+  --server.address=0.0.0.0 --server.port=18082 \
+  --mafija.cinema.tv-audio-experimental=true
+```
+
+Drugi terminal pokreće postojeći iOS javni audio režim i Expo.
+Ako je `LAN_IP` prazan, unesi IPv4 adresu aktivnog Wi-Fi interfejsa.
+
+```sh
+cd ~/Documents/MAFIJA/mobile
+LAN_IP="$(ipconfig getifaddr en0)"
+EXPO_PUBLIC_AUDIO_SCENES=1 EXPO_PUBLIC_AUDIO_DIAGNOSTICS=1 \
+  EXPO_PUBLIC_API_URL="http://${LAN_IP}:18082/api" \
+  npx expo start --lan --port 18083 --clear
+```
+
+```sh
+open -a "Google Chrome" http://127.0.0.1:18082/tv/
+```
+
+1. U macOS Control Center uključi **Screen Mirroring** na Philips
+   The One. Proveri da slika ide na televizor. Proveri izabrani
+   fizički audio izlaz u macOS-u. Priguši ga pre početka.
+2. U Expo Go napravi CUSTOM sobu za 4 igrača. Ostavi 1 mafijaša, sve
+   specijaliste OFF, noć 15 s, diskusiju 60 s i glasanje 15 s. Ostavi
+   oba preskakanja uključena. Iz **Cinema Party TV** upari Chrome i
+   potvrdi zahtev na telefonu.
+3. Na iPhone-u otvori **Audio podešavanja sobe**, daj saglasnost i
+   uključi eksperimentalnu reprodukciju kako bi telefon mogao da
+   bude rezerva. Prvo proveri zvuk na telefonu. U Chrome-u klikni
+   **Otključaj TV zvuk** i sačekaj **TV je spreman**. U host panelu
+   **Audio podešavanja sobe** izaberi **Prebaci zvuk na TV**.
+   Telefon mora potpuno da utihne pre prvog zvuka sa Philips-a.
+4. Pokreni tri bota u trećem terminalu sa stvarnim kodom sobe.
+   Startuj na telefonu. Tokom diskusije proveri tihi jazz, ambijent
+   grada i razumljivost razgovora. Probaj jezik i **Javni miks sobe**.
+   U jednoj petlji i tokom govora probaj povratak na iPhone dugmetom
+   za izbor tog telefona u sobnom audio panelu. Ponovo izaberi TV.
+5. Dok TV ima zvuk prebaci Chrome na drugi tab ili zatvori TV tab.
+   Igra nastavlja, audio treba da se vrati spremnom iPhone-u tek
+   kada prethodni izlaz utihne. Po povratku proveri da nema stare
+   najave. Otključaj zvuk i ponovo izaberi TV iz host panela.
+6. Pređi na glasanje i proveri izlazak petlje diskusije. Ako čuješ
+   paralelni zvuk, zaostalu najavu ili neprihvatljivo čekanje,
+   zabeleži fazu i oba izlaza. Za grupnu partiju koristi TV prikaz
+   sa zvukom na telefonu dok se prijavljeni problem ne razjasni.
+
+```sh
+cd ~/Documents/MAFIJA/backend
+python3 scripts/simulate_players.py --room 123456 --bots 3 \
+  --base-url http://127.0.0.1:18082/api/rooms
+```
+
+Korisnik je ranije potvrdio sliku stvarne CLASSIC partije u Chrome-u
+i Screen Mirroring na Philips-u. Fizički zvuk i slušna predaja potvrđeni su u 15 provera. Etapa H uključuje Cinema Controller Mode, a puna
+fizička provera je u etapi I. Direktni Google Cast ostaje za v1.2.
+
+### Potvrda fizičke provere G
+
+Korisnik je potvrdio 15/15 na iPhone-u, MacBook Air M1 i Philips The One
+preko Screen Mirroringa. Precizna latencija i vreme prenosa nisu mereni.
+
+1. Početna muzika na telefonu.
+2. Telefon potpuno utihne pri predaji TV-u.
+3. Muzika na Philips-u.
+4. Narator i javni efekti na Philips-u.
+5. TV potpuno utihne pri predaji telefonu.
+6. I Knew a Guy tokom diskusije.
+7. Muzika i ambijent ne ometaju razgovor.
+8. Petlja diskusije završava se pri glasanju.
+9. Promena jačine TV zvuka.
+10. Promena jezika naratora od sledeće najave.
+11. Predaja tokom govora bez duple reprodukcije.
+12. Fallback na telefon pri skrivanju taba.
+13. Fallback na telefon pri zatvaranju taba.
+14. Nema ponavljanja prethodnih najava.
+15. Ručni povratak TV zvuka nakon ponovnog povezivanja.
+
+U običnom Chrome profilu dugme za zvuk nije bilo prikazano iako je
+TV bio uparen i serverska zastavica uključena. Incognito prozor je
+radio. Tačan uzrok na korisničkom profilu ostaje nepotvrđen. Stariji
+TV build može prikazati lobi iz važeće sesije bez novog dugmeta.
+HTML se sada servira uz no-store, a skripte i stilovi nose verziju
+builda. Sesijski cookie zadržava postojeći životni vek.

@@ -322,6 +322,7 @@ ponovljivi koraci su u [planu manuelnih provera](MANUAL_TEST_PLAN.md).
 | v0.5.0-alpha | Kompletan UI/UX redizajn mobilnog i TV klijenta, tutorijal i šira integracija QR kodova. [UI/UX backlog](UI_UX_BACKLOG.md) |
 | v0.6.0-alpha | Ilustracije, animacije, filmske scene i tranzicije na mobilnom i TV klijentu. |
 | v0.7.0-alpha i kasnije | Javna infrastruktura i dalji razvoj prema postojećem planu |
+| v1.2 | Direktna Google Cast integracija. |
 
 Etapa F završena je sa 14/14 fizičkih provera na iPhone-u i 159
 prihvaćenih snimaka naracije. Etapa G je završena uz 27/27 manuelnih provera lokalnih audio podešavanja na iPhone-u. Etapa H je završena uz 34/34 fizičke provere sinhronizacije i oporavka

@@ -10,7 +10,7 @@ import { soundtrack } from './soundtrack';
 import { expoAudioAdapter } from './expoAdapter';
 import { tracePublicAudio } from './lease';
 import { AudioManager } from './manager';
-import { createPreferenceStore, preferenceStorage } from './preferences';
+import { createPreferenceStore, preferenceStorage, publicPreferences } from './preferences';
 import { useRoomAudio } from './useRoomAudio';
 import { useFeedback } from './useFeedback';
 import type { Effect } from './effects';
@@ -64,10 +64,11 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     return () => manager.setScope(null);
   }, [manager, identity, room, game]);
 
+  const mix = roomAudio.status?.cinema?.mix;
+  useLayoutEffect(() => { manager.setPreferences(preferences); }, [manager, preferences]);
   useLayoutEffect(() => {
-    manager.setPreferences(preferences);
-    publicManager.setPreferences(preferences);
-  }, [manager, publicManager, preferences]);
+    publicManager.setPreferences(publicPreferences(preferences, mix));
+  }, [publicManager, preferences, mix]);
 
   useEffect(() => {
     void preferenceStore.load();

@@ -2,6 +2,8 @@ package com.mafija.backend.controller;
 
 import com.mafija.backend.dto.CinemaSnapshot;
 import com.mafija.backend.model.Room;
+import com.mafija.backend.model.RoomAudio;
+import org.springframework.beans.factory.annotation.Value;
 import com.mafija.backend.model.RoomCinema;
 import com.mafija.backend.repository.RoomRepository;
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,16 +29,20 @@ class CinemaPairingController {
     private static final Duration COOKIE_LIFETIME = Duration.ofHours(8).plusMinutes(2);
     private static final String HOST_API = "/api/rooms/{code}/cinema";
     private final RoomRepository rooms;
+    private final boolean experimentalAudio;
     private final long[] sourceWindows = new long[2048];
     private final int[] sourceAttempts = new int[sourceWindows.length];
 
-    CinemaPairingController(RoomRepository rooms) {
+    CinemaPairingController(RoomRepository rooms,
+            @Value("${mafija.cinema.tv-audio-experimental:false}") boolean experimentalAudio) {
         this.rooms = rooms;
+        this.experimentalAudio = experimentalAudio;
     }
 
     record HostCommand(RoomCinema.Action action, UUID attemptId) {}
     record PairCommand(String roomCode, String pairingCode) {}
     record EmptyCommand() {}
+    record TvAudioCommand(RoomAudio.Command command) {}
 
     @GetMapping(HOST_API)
     RoomCinema.HostStatus hostStatus(@PathVariable String code,
@@ -93,6 +99,17 @@ class CinemaPairingController {
         requireOrigin(request);
         var result = withTv(credential, true, (room, state) ->
                 state == RoomCinema.State.CONNECTED ? room.cinema().snapshot() : null);
+        if (result == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        return result;
+    }
+
+    @PostMapping(value = TV_API + "/audio", consumes = MediaType.APPLICATION_JSON_VALUE)
+    RoomAudio.TvResult audio(@RequestBody TvAudioCommand body, HttpServletRequest request,
+            @CookieValue(name = TV_COOKIE, required = false) String credential) {
+        requireOrigin(request);
+        if (!experimentalAudio) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        var result = withTv(credential, true, (room, state) -> state == RoomCinema.State.CONNECTED
+                ? room.cinema().audio(body.command()) : null);
         if (result == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         return result;
     }

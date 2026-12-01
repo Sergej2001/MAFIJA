@@ -250,10 +250,10 @@ function WaitingLobby({ session }: { session: RoomSession }) {
         {isHost && !editing && <InvestigationButton label={copy.configure} variant="paper"
           disabled={leaving || starting || connectionError} onPress={() => setEditing(true)} />}
       </CaseDocument>
-      {customRules && !editing && showRules && <View style={styles.cinema}>
+      {customRules && !editing && showRules && <CaseDocument>
         <CustomPhaseForm options={customRules} discussionTime={room.settings.discussionTime} />
         <CustomRulesForm rules={customRules} capacity={room.settings.maxPlayers} />
-      </View>}
+      </CaseDocument>}
       {isHost && editing && <LobbySettingsEditor room={room} sessionToken={sessionToken} offline={connectionError}
         onCancel={() => setEditing(false)} onSaved={() => { setEditing(false); refreshRoom(); }} />}
       <CaseDocument title={copy.dossiers}>

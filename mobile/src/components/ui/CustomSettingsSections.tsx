@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
-import { Colors } from '../../constants/colors';
+import { investigation } from '../investigation/theme';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { customRoomTranslations } from '../../i18n/customRoomTranslations';
 import {
@@ -10,7 +10,9 @@ import {
 } from '../../services/roomSettings';
 import type { CustomSettingsDraft, CustomSettingsSection } from '../../services/roomSettings';
 import type { RoomSettings } from '../../types/room';
-import { AppButton } from './AppButton';
+import { InvestigationButton } from '../investigation/controls';
+import { CaseDocument } from '../investigation/surfaces';
+import { InvestigationNotice } from '../investigation/dossiers';
 import { CustomPhaseForm } from './CustomPhaseForm';
 import { CustomRulesForm } from './CustomRulesForm';
 
@@ -24,9 +26,9 @@ export function CustomSettingsSections({ settings, disabled, onChange }: {
   const [draft, setDraft] = useState<CustomSettingsDraft | null>(null);
   const summary = customSettingsSummary(settings);
   const cards = [
-    { section: 'roles', icon: '👥', title: labels.roleSettings,
+    { section: 'roles', title: labels.roleSettings,
       summary: `${labels.mafiaCount} ${summary.mafia} · ${labels.requiredSpecialists} ${summary.required}` },
-    { section: 'timing', icon: '⏱', title: labels.timingAndRules,
+    { section: 'timing', title: labels.timingAndRules,
       summary: `${labels.nightSummary} ${summary.night}s · ${t.lobby.discussion} ${summary.discussion}s · ${labels.votingSummary} ${summary.voting}s` },
   ] as const;
   const activeCard = cards.find(card => card.section === draft?.section);
@@ -56,7 +58,6 @@ export function CustomSettingsSections({ settings, disabled, onChange }: {
             onPress={() => open(card.section)}
             style={({ pressed }) => [styles.card, (pressed || disabled) && styles.dimmed]}
           >
-            <Text style={styles.icon}>{card.icon}</Text>
             <View style={styles.cardText}>
               <Text style={styles.heading}>{card.title}</Text>
               <Text style={styles.summary}>{card.summary}</Text>
@@ -72,6 +73,7 @@ export function CustomSettingsSections({ settings, disabled, onChange }: {
             <SafeAreaView style={styles.screen} accessibilityViewIsModal onAccessibilityEscape={cancel}>
               <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
                 <Text accessibilityRole="header" style={styles.title}>{activeCard.title}</Text>
+                <CaseDocument>
                 {draft.section === 'roles' ? (
                   <CustomRulesForm
                     rules={rules}
@@ -89,16 +91,17 @@ export function CustomSettingsSections({ settings, disabled, onChange }: {
                     })}
                   />
                 )}
+                </CaseDocument>
               </ScrollView>
               <View style={styles.footer}>
-                {roleIssue && <Text accessibilityLiveRegion="polite" style={styles.error}>{labels.errors[roleIssue]}</Text>}
+                {roleIssue && <InvestigationNotice message={labels.errors[roleIssue]} tone="error" />}
                 <View style={styles.actions}>
                   <View style={styles.action}>
-                    <AppButton title={t.lobby.cancel} variant="secondary" onPress={cancel} />
+                    <InvestigationButton label={t.lobby.cancel} variant="outline" onPress={cancel} />
                   </View>
                   <View style={styles.action}>
-                    <AppButton
-                      title={labels.confirmSection}
+                    <InvestigationButton
+                      label={labels.confirmSection}
                       disabled={disabled || Boolean(roleIssue)}
                       onPress={() => {
                         if (disabled || roleIssue) return;
@@ -121,19 +124,17 @@ const styles = StyleSheet.create({
   cards: { gap: 10 },
   card: {
     flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, minHeight: 56,
-    backgroundColor: Colors.surface, borderColor: Colors.border, borderWidth: 1, borderRadius: 14,
+    backgroundColor: investigation.color.paper, borderColor: investigation.color.edge, borderWidth: 1, borderRadius: 14,
   },
-  icon: { fontSize: 22 },
   cardText: { flex: 1, gap: 4 },
-  heading: { color: Colors.text, fontSize: 16, fontWeight: '700' },
-  summary: { color: Colors.textSecondary, fontSize: 13 },
-  arrow: { color: Colors.gold, fontSize: 24 },
+  heading: { color: investigation.color.ink, fontSize: 16, fontWeight: '700' },
+  summary: { color: investigation.color.muted, fontSize: 13 },
+  arrow: { color: investigation.color.accent, fontSize: 24 },
   dimmed: { opacity: 0.6 },
-  screen: { flex: 1, backgroundColor: Colors.background },
-  content: { padding: 16, gap: 18 },
-  title: { color: Colors.gold, fontSize: 24, fontWeight: '800' },
-  footer: { paddingHorizontal: 16, paddingVertical: 8, gap: 8, backgroundColor: Colors.background },
+  screen: { flex: 1, backgroundColor: investigation.color.board },
+  content: { padding: 16, gap: 18, maxWidth: investigation.size.content, width: '100%', alignSelf: 'center' },
+  title: { color: investigation.color.light, fontSize: 24, fontWeight: '800' },
+  footer: { paddingHorizontal: 16, paddingVertical: 8, gap: 8, backgroundColor: investigation.color.board },
   actions: { flexDirection: 'row', gap: 8 },
   action: { flex: 1 },
-  error: { color: Colors.error, fontSize: 14 },
 });

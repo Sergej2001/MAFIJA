@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { Colors } from '../../constants/colors';
+import { StyleSheet, View } from 'react-native';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { customRoomTranslations } from '../../i18n/customRoomTranslations';
 import { gameTranslations } from '../../i18n/gameTranslations';
@@ -9,7 +8,9 @@ import { rematchService } from '../../services/rematchService';
 import { ApiError } from '../../services/roomApiError';
 import { roomSettingsDraft, submitRoomSettings, validateRoomSettings } from '../../services/roomSettings';
 import type { Room } from '../../types/room';
-import { AppButton } from './AppButton';
+import { InvestigationButton } from '../investigation/controls';
+import { InvestigationNotice } from '../investigation/dossiers';
+import { CaseFolder } from '../investigation/surfaces';
 import { RoomSettingsForm } from './RoomSettingsForm';
 
 export function LobbySettingsEditor({ room, sessionToken, offline, onCancel, onSaved }: {
@@ -57,6 +58,7 @@ export function LobbySettingsEditor({ room, sessionToken, offline, onCancel, onS
 
   return (
     <View style={styles.editor}>
+      <CaseFolder>
       <RoomSettingsForm
         settings={settings}
         currentPlayers={room.players.length}
@@ -66,18 +68,16 @@ export function LobbySettingsEditor({ room, sessionToken, offline, onCancel, onS
           setSettings(value);
         }}
       />
+      </CaseFolder>
       {error != null && (
-        <Text accessibilityLiveRegion="polite" style={styles.error}>
-          {errorMessage}
-        </Text>
+        <InvestigationNotice message={errorMessage} tone="error" />
       )}
-      <AppButton title={saving ? t.network.loading : custom.save} onPress={save} disabled={saving || offline || Boolean(issue)} />
-      <AppButton title={t.lobby.cancel} variant="text" onPress={onCancel} disabled={saving} />
+      <InvestigationButton label={custom.save} loading={saving} onPress={save} disabled={saving || offline || Boolean(issue)} />
+      <InvestigationButton label={t.lobby.cancel} variant="outline" onPress={onCancel} disabled={saving} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   editor: { gap: 14 },
-  error: { color: Colors.error, fontSize: 14 },
 });

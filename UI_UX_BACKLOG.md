@@ -4,6 +4,8 @@ Kompletan redizajn u v0.5.0-alpha obuhvata mobilnu aplikaciju i Cinema Party TV.
 
 Etapa A je završena. Korisnik je vizuelno odobrio svih osam TV ekrana u Criminal Investigation dizajnu i završne dorade. Fizička provera dizajna v0.5 na Philips-u ostaje otvorena. Etapa B je završena uz vizuelno odobrenje mobilnog Criminal Investigation Design Systema i demonstracionih panela. Etapa C je završena nakon fizičke potvrde 8/8 stavki. Korisnik je odobrio svih pet koncepata etape D. Produkcijski ekrani su spremni za vizuelnu i fizičku proveru. [Lobi, audio paneli i LAN provera](docs/V0_5_MOBILE_LOBBY.md). [Početni ekran i provere](docs/V0_5_MOBILE_HOME.md). [Design System i razvojni pregled](docs/V0_5_MOBILE_INVESTIGATION.md). [Specifikacija, rezultati i lokalni pregled](docs/V0_5_CINEMA_INVESTIGATION.md).
 
+Etapa E je implementirana i čeka objedinjeni fizički i vizuelni pregled. [Podešavanje i tok mobilne partije](docs/V0_5_MOBILE_GAME.md).
+
 Pre javnog izdanja, etapa I obuhvata kompletan **Kako se igra / How to Play**,
 pravila CLASSIC, EXTENDED i CUSTOM režima, pregled svih 19 uloga sa
 sposobnostima i uslovima pobede i funkcionalne kartice **Dosijei uloga**

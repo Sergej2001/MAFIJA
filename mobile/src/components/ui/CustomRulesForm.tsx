@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Colors } from '../../constants/colors';
+import { investigation } from '../investigation/theme';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { customRoomTranslations } from '../../i18n/customRoomTranslations';
 import { gameTranslations } from '../../i18n/gameTranslations';
@@ -10,7 +10,7 @@ import {
 } from '../../services/roomSettings';
 import type { SpecialistTeam } from '../../services/roomSettings';
 import type { CustomRules } from '../../types/room';
-import { AppButton } from './AppButton';
+import { InvestigationButton } from '../investigation/controls';
 import { SettingCounter, SettingOptions } from './SettingControls';
 
 export function CustomRulesForm({ rules, capacity, disabled = false, onChange }: {
@@ -106,7 +106,7 @@ export function CustomRulesForm({ rules, capacity, disabled = false, onChange }:
         );
       })}
       {onChange && (
-        <AppButton title={t.defaults} variant="text" disabled={disabled} onPress={() => onChange(resetRoleConfiguration(rules))} />
+        <InvestigationButton label={t.defaults} variant="paper" disabled={disabled} onPress={() => onChange(resetRoleConfiguration(rules))} />
       )}
     </View>
   );
@@ -114,12 +114,12 @@ export function CustomRulesForm({ rules, capacity, disabled = false, onChange }:
 
 const styles = StyleSheet.create({
   form: { gap: 10 },
-  label: { color: Colors.text, fontSize: 15, fontWeight: '600' },
-  hint: { color: Colors.textSecondary, fontSize: 14 },
+  label: { color: investigation.color.ink, fontSize: 15, fontWeight: '600' },
+  hint: { color: investigation.color.secondary, fontSize: 14 },
   legend: { gap: 5 },
-  group: { backgroundColor: Colors.surface, borderColor: Colors.border, borderWidth: 1, borderRadius: 12 },
+  group: { backgroundColor: investigation.color.paper, borderColor: investigation.color.edge, borderWidth: 1, borderRadius: 12 },
   groupHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 12, minHeight: 48 },
-  chevron: { color: Colors.gold, fontSize: 18 },
+  chevron: { color: investigation.color.accent, fontSize: 18 },
   groupContent: { paddingHorizontal: 12, paddingBottom: 12, gap: 12 },
   row: { gap: 6 },
   dimmed: { opacity: 0.65 },

@@ -1,10 +1,11 @@
-import { StyleSheet, Switch, Text, View } from 'react-native';
-import { Colors } from '../../constants/colors';
+import { StyleSheet, Text, View } from 'react-native';
+import { investigation } from '../investigation/theme';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { customPhaseTranslations } from '../../i18n/customPhaseTranslations';
 import { actionTimes, customDiscussionTimes, defaultPhaseOptions, phaseFlags } from '../../services/roomSettings';
 import type { CustomPhaseOptions } from '../../types/room';
-import { AppButton } from './AppButton';
+import { InvestigationButton } from '../investigation/controls';
+import { PanelSwitch } from '../investigation/settings';
 import { SettingOptions } from './SettingControls';
 
 type Props = {
@@ -47,17 +48,18 @@ export function CustomPhaseForm({ options, discussionTime, disabled = false, onC
             {onChange && <Text style={styles.hint}>{labels.descriptions[flag]}</Text>}
           </View>
           {onChange ? (
-            <Switch
-              accessibilityLabel={labels.flags[flag]}
+            <PanelSwitch
+              language={language}
+              label={labels.flags[flag]}
               value={options[flag]}
               disabled={disabled}
-              onValueChange={value => onChange({ ...options, [flag]: value }, discussionTime)}
+              onChange={value => onChange({ ...options, [flag]: value }, discussionTime)}
             />
           ) : <Text style={styles.hint}>{options[flag] ? labels.on : labels.off}</Text>}
         </View>
       ))}
       {onChange && (
-        <AppButton title={labels.defaults} variant="text" disabled={disabled}
+        <InvestigationButton label={labels.defaults} variant="paper" disabled={disabled}
           onPress={() => onChange(defaultPhaseOptions, 120)} />
       )}
     </View>
@@ -67,9 +69,9 @@ export function CustomPhaseForm({ options, discussionTime, disabled = false, onC
 const styles = StyleSheet.create({
   form: { gap: 10 },
   field: { gap: 6 },
-  title: { color: Colors.gold, fontWeight: '700', fontSize: 16 },
-  text: { color: Colors.text, fontSize: 15 },
-  hint: { color: Colors.textSecondary, fontSize: 13 },
+  title: { color: investigation.color.accent, fontWeight: '700', fontSize: 16 },
+  text: { color: investigation.color.ink, fontSize: 15 },
+  hint: { color: investigation.color.secondary, fontSize: 13 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   switchText: { flex: 1, gap: 3 },
 });

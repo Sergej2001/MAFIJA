@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Colors } from '../../constants/colors';
+import { investigation } from '../investigation/theme';
 import { customRoomTranslations } from '../../i18n/customRoomTranslations';
 import { useLanguage } from '../../i18n/LanguageContext';
 
@@ -58,22 +58,22 @@ export function SettingOptions<T extends string | number>({ values, selected, la
 const styles = StyleSheet.create({
   counter: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    backgroundColor: Colors.surface, borderRadius: 14, padding: 10,
+    backgroundColor: investigation.color.paper, borderRadius: 14, padding: 10,
   },
   counterButton: {
-    backgroundColor: Colors.surfaceLight, width: 48, height: 48, borderRadius: 10,
+    backgroundColor: investigation.color.light, width: 48, height: 48, borderRadius: 10,
     justifyContent: 'center', alignItems: 'center',
   },
-  counterSymbol: { color: Colors.gold, fontSize: 28 },
-  counterValue: { color: Colors.text, fontSize: 26, fontWeight: 'bold' },
-  options: { flexDirection: 'row', gap: 10 },
+  counterSymbol: { color: investigation.color.accent, fontSize: 28 },
+  counterValue: { color: investigation.color.ink, fontSize: 26, fontWeight: 'bold' },
+  options: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   option: {
-    flex: 1, paddingVertical: 14, paddingHorizontal: 4, backgroundColor: Colors.surface,
-    borderRadius: 12, borderWidth: 1, borderColor: Colors.border, alignItems: 'center',
+    flexGrow: 1, minWidth: 64, paddingVertical: 14, paddingHorizontal: 4, backgroundColor: investigation.color.paper,
+    borderRadius: 12, borderWidth: 1, borderColor: investigation.color.edge, alignItems: 'center',
     justifyContent: 'center', minHeight: 48,
   },
-  selectedOption: { borderColor: Colors.gold, backgroundColor: Colors.surfaceLight },
-  optionText: { color: Colors.textSecondary, fontWeight: '600', textAlign: 'center' },
-  selectedText: { color: Colors.gold },
+  selectedOption: { borderColor: investigation.color.accent, backgroundColor: investigation.color.accent },
+  optionText: { color: investigation.color.muted, fontWeight: '600', textAlign: 'center' },
+  selectedText: { color: investigation.color.light },
   disabled: { opacity: 0.45 },
 });

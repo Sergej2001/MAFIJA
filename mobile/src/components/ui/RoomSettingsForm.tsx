@@ -1,5 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { Colors } from '../../constants/colors';
+import { StyleSheet, Text } from 'react-native';
+import { investigation } from '../investigation/theme';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { customRoomTranslations, modeLabelKeys } from '../../i18n/customRoomTranslations';
 import {
@@ -7,6 +7,7 @@ import {
 } from '../../services/roomSettings';
 import type { RoomSettings } from '../../types/room';
 import { CustomSettingsSections } from './CustomSettingsSections';
+import { CaseDocument } from '../investigation/surfaces';
 import { SettingCounter, SettingOptions } from './SettingControls';
 
 export function RoomSettingsForm({ settings, currentPlayers = 0, disabled, onChange }: {
@@ -21,8 +22,7 @@ export function RoomSettingsForm({ settings, currentPlayers = 0, disabled, onCha
   const minPlayers = Math.max(4, currentPlayers);
   return (
     <>
-      <View style={styles.section}>
-        <Text style={styles.label}>{t.createRoom.maxPlayers}</Text>
+      <CaseDocument title={t.createRoom.maxPlayers}>
         <SettingCounter
           label={t.createRoom.maxPlayers}
           value={settings.maxPlayers}
@@ -31,9 +31,8 @@ export function RoomSettingsForm({ settings, currentPlayers = 0, disabled, onCha
           disabled={disabled}
           onChange={capacity => onChange(changeRoomCapacity(settings, Math.max(minPlayers, capacity)))}
         />
-      </View>
-      {settings.gameMode !== 'CUSTOM' && <View style={styles.section}>
-        <Text style={styles.label}>{t.createRoom.discussionTime}</Text>
+      </CaseDocument>
+      {settings.gameMode !== 'CUSTOM' && <CaseDocument title={t.createRoom.discussionTime}>
         <SettingOptions
           values={discussionTimes}
           selected={settings.discussionTime}
@@ -41,9 +40,8 @@ export function RoomSettingsForm({ settings, currentPlayers = 0, disabled, onCha
           onSelect={discussionTime => onChange(editRoomSettings({ ...settings, discussionTime }))}
           disabled={disabled}
         />
-      </View>}
-      <View style={styles.section}>
-        <Text style={styles.label}>{t.createRoom.gameMode}</Text>
+      </CaseDocument>}
+      <CaseDocument title={t.createRoom.gameMode}>
         <SettingOptions
           values={gameModes}
           selected={settings.gameMode}
@@ -51,7 +49,7 @@ export function RoomSettingsForm({ settings, currentPlayers = 0, disabled, onCha
           onSelect={gameMode => onChange(editRoomSettings({ ...settings, gameMode }))}
           disabled={disabled}
         />
-      </View>
+      </CaseDocument>
       {settings.gameMode === 'CUSTOM' && (
         <CustomSettingsSections settings={settings} disabled={disabled} onChange={onChange} />
       )}
@@ -61,7 +59,5 @@ export function RoomSettingsForm({ settings, currentPlayers = 0, disabled, onCha
 }
 
 const styles = StyleSheet.create({
-  section: { gap: 10 },
-  label: { color: Colors.textSecondary, fontSize: 15, fontWeight: '600' },
-  error: { color: Colors.error, fontSize: 14 },
+  error: { color: investigation.color.destructive, fontSize: 14 },
 });

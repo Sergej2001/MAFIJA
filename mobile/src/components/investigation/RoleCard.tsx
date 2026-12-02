@@ -15,12 +15,13 @@ export const roleCardFrame = {
   width: '100%', maxWidth: 252, aspectRatio: 1025 / 1534, alignSelf: 'center',
 } as const;
 
-type RoleCardProps = { face: 'back' } |
-  { face: 'front'; role: Role; team: Team; language: 'sr' | 'en' };
+type RoleCardProps = ({ face: 'back' } |
+  { face: 'front'; role: Role; team: Team; language: 'sr' | 'en' }) & { maxWidth?: number };
 
 export function RoleCard(props: RoleCardProps) {
+  const frame = props.maxWidth === undefined ? roleCardFrame : [roleCardFrame, { maxWidth: props.maxWidth }];
   if (props.face === 'back') return (
-    <View aria-hidden style={[roleCardFrame, styles.back]}>
+    <View aria-hidden style={[frame, styles.back]}>
       <Image source={require('../../../assets/visual/originals/mafija-role-card-back.png')}
         resizeMode="contain" style={styles.image} />
     </View>
@@ -32,7 +33,7 @@ export function RoleCard(props: RoleCardProps) {
   const number = String(dossierNumbers.indexOf(role) + 1).padStart(2, '0');
   const portrait = roleIllustration(role, 'portrait');
   return (
-    <View style={[roleCardFrame, styles.front, { borderColor: ink }]}>
+    <View style={[frame, styles.front, { borderColor: ink }]}>
       <Grain paper />
       <View style={styles.index}>
         <View aria-hidden style={styles.pin} />

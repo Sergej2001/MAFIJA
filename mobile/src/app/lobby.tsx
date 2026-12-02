@@ -1,9 +1,7 @@
-import { CinemaHostPanel } from '../components/cinema/CinemaHostPanel';
 import { RoomControls } from '../components/investigation/RoomControls';
 import { InvestigationButton, InvestigationDialog, InvestigationErrorDialog } from '../components/investigation/controls';
 import { InvestigationNotice, PlayerDossierGrid } from '../components/investigation/dossiers';
 import { CaseDocument, CaseFolder, displayFont, DocumentText, InvestigationScreen } from '../components/investigation/surfaces';
-import { InvestigationIcon } from '../components/investigation/InvestigationIcon';
 import { lobbyDossiers, roomCodeForSharing } from '../components/investigation/lobbyPresentation';
 import { investigation } from '../components/investigation/theme';
 import { investigationLobby } from '../i18n/investigationLobby';
@@ -203,7 +201,7 @@ function WaitingLobby({ session }: { session: RoomSession }) {
       {startReason && <Text aria-live="polite" style={styles.footerReason}>{startReason}</Text>}
       <InvestigationButton label={copy.start} onPress={() => void startGame()} disabled={!canStart} loading={starting} />
     </View> : undefined}>
-      <RoomControls title={copy.lobby} onBack={showLeave} onLeave={showLeave} leaveDisabled={stopLeave} />
+      <RoomControls onBack={showLeave} onLeave={showLeave} leaveDisabled={stopLeave} />
       {connectionError && <InvestigationNotice tone="warning" message={t.reconnection.offline} />}
       <CaseFolder>
         <View aria-hidden style={styles.pin} />
@@ -235,15 +233,7 @@ function WaitingLobby({ session }: { session: RoomSession }) {
         <DocumentText>{room.players.length} / {room.settings.maxPlayers}</DocumentText>
         <PlayerDossierGrid players={players.map(player => ({ ...player, language }))} />
       </CaseDocument>
-      {isHost && <View style={styles.cinema}>
-        <View style={styles.actions}>
-          <InvestigationIcon name="tv" color={investigation.color.light} />
-          <Text style={styles.cinemaTitle}>Cinema Party TV</Text>
-        </View>
-        <CinemaHostPanel investigationStyle />
-      </View>}
       {!isHost && <CaseDocument><DocumentText>{copy.waiting}</DocumentText></CaseDocument>}
-      <InvestigationButton label={t.lobby.leave} variant="destructiveOutline" onPress={showLeave} disabled={stopLeave} loading={leaving} />
       {errorMessage && <InvestigationErrorDialog title={t.network.error} message={errorMessage}
         dismissLabel={t.reconnection.dismiss} onDismiss={() => setErrorMessage(undefined)} />}
       <InvestigationDialog visible={confirmLeave} title={t.lobby.leaveTitle} cancelLabel={t.lobby.cancel}
@@ -260,9 +250,6 @@ const styles = StyleSheet.create({
   pin: { width: 8, height: 8, borderRadius: 4, backgroundColor: investigation.color.red, alignSelf: 'center' },
   code: { color: investigation.color.accent, fontFamily: displayFont, fontSize: 36, fontWeight: '800',
     fontVariant: ['tabular-nums'], textAlign: 'center', letterSpacing: 2 },
-  cinema: { padding: investigation.space.md, gap: investigation.space.sm,
-    backgroundColor: investigation.color.board, borderWidth: 1, borderColor: investigation.color.edge },
-  cinemaTitle: { color: investigation.color.light, fontFamily: displayFont, fontSize: investigation.text.subtitle, fontWeight: '700' },
   footer: { gap: investigation.space.xs, paddingBottom: investigation.space.xs },
   footerReason: { color: investigation.color.light, fontSize: investigation.text.small },
 });

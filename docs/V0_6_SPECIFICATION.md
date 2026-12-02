@@ -109,6 +109,39 @@ stvarnim CUSTOM partijama sa 6 i 20 igrača, 240 TV rasporeda i 30
 varijanti javnih događaja i završnica. Fizički i konačni vizuelni pregled
 sledi prema [objedinjenom planu](../MANUAL_TEST_PLAN.md#v06--objedinjena-fizička-provera-etapa-ce).
 
+Korisnik je u objedinjenom pregledu odobrio 9 od 11 stavki. Raspored
+početnog otkrivanja je zbijen, sa prilagodljivom kartom, opisom ispod nje
+i potvrdom u fiksnom podnožju unutar safe area prostora.
+
+Tokom aktivnih dnevnih i noćnih faza mala neutralna karta stoji u
+zaglavlju. Private Role Peek koristi trenutnu autorizovanu ulogu i
+prikazuje je samo dok je prst zadržan. Kompaktni dosije koristi kadriranu
+minijaturu uz naziv uloge, sa celim opisom sposobnosti i uslovom pobede
+odmah ispod, bez skrolovanja. Otvaranje traje 240 ms, a pri
+otpuštanju ili prekidu odmah se uklanja ceo privatni prikaz. Promena
+faze, uloge ili partije, gubitak veze, pozadina i gubitak fokusa ekrana
+poništavaju držanje. Reduced Motion uklanja pokret, a VoiceOver i
+TalkBack mogu na zahtev pročitati naziv, sposobnost i uslov pobede.
+Nema aplikacijskog zvuka, vibracije ni serverske komande. Privatni
+nalazi su dostupni preko zasebne kontrole.
+
+Posle ove dorade prošlo je 165 mobilnih i 16 TV testova. Prošli su
+TypeScript, ESLint i Expo export za iOS, Android i web. Chrome je
+proverio produkcijski tok na 320 × 568 i 430 × 932, SR/EN, držanje,
+puštanje i otkazivanje dodira, očuvanje neposlatog izbora noću i pri
+glasanju, javni TV prikaz bez promena i neutralnu poleđinu posle revanša.
+
+Lobi i partija koriste isto mobilno zaglavlje sa centriranim MAFIJA
+logom. U lobiju je strelica za povratak levo, a meni desno. U partiji
+je meni levo, a privatna karta desno. Dugme **⋯** otvara vertikalni
+meni preko ekrana, sa zvukom, podešavanjima i TV kontrolom za domaćina.
+Zvuk, podešavanja i privatni nalazi zatvaraju se znakom **×**.
+Strelica iz lobija otvara postojeću potvrdu izlaska.
+
+Korisnik je potvrdio da je testirao dorađeni mobilni prikaz i da radi.
+Odobren je lokalni checkpoint. Zasebna fizička potvrda privatnosti
+sa uparenim TV-om ostaje otvorena.
+
 ### Nastavak nakon pauze
 
 Prvo evidentirati rezultate fizičkog pregleda C–E. Po odobrenju nastaviti

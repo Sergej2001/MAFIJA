@@ -701,9 +701,10 @@ u vizuelnom pregledu bili su simulacije.
 
 ## v0.6 — objedinjena fizička provera etapa C–E
 
-Status je otvoren. Lokalni checkpointovi i Chrome snimci prate
-automatizovanu proveru. Konačan vizuelni pregled i provere na fizičkim
-uređajima evidentiraju se posle korisničke potvrde.
+Prvobitni objedinjeni fizički i vizuelni pregled imao je 9 od 11
+odobrenih stavki. Nakon dorada korisnik je potvrdio da je testirao
+mobilni prikaz i da radi, pa je odobrio lokalni checkpoint. Zasebna
+fizička provera privatnosti sa uparenim TV-om ostaje otvorena.
 
 ### Pokretanje sa iPhone-om, MacBook-om i Philips TV-om
 
@@ -743,7 +744,8 @@ uključi Screen Mirroring ka Philips-u i otvori običan Chrome prozor.
 open -a "Google Chrome" http://127.0.0.1:18082/tv/
 ```
 
-U lobiju aktiviraj Cinema Party TV, u Chrome-u unesi kod sobe i
+U lobiju iz menija **⋯** otvori Cinema Party TV i aktiviraj režim.
+U Chrome-u unesi kod sobe i
 jednokratni TV kod, pa potvrdi povezivanje na telefonu. Za proveru
 privatnog zvuka uz odvojeni javni izlaz prati uparivanje i dodelu zvuka
 iz [LAN uputstva](docs/CINEMA_PARTY_LAN_GUIDE.md).
@@ -762,3 +764,32 @@ iz [LAN uputstva](docs/CINEMA_PARTY_LAN_GUIDE.md).
 Fizički iOS, Android, kvalitativna provera na Philips-u i konačno
 vizuelno prihvatanje upisuju se zasebno. Provere nativne ikonice i
 splash-a iz etape B ostaju zasebne.
+
+### Ponovljiva provera rasporeda i Private Role Peek-a
+
+Koristi iste komande za pokretanje iz ove sekcije. Za preostalu
+fizičku proveru privatnosti prati stavku 4.
+
+1. U sobi sa šest igrača otkrij ulogu. Proveri da je opis odmah ispod
+   karte i da dugme **Spreman sam / I am ready** ostaje vidljivo dok
+   skroluješ dugačak opis, na oba jezika.
+2. Izaberi metu tokom noći. Kratko dodirni malu kartu gore desno,
+   zatim je zadrži dok se prikažu ilustracija, opis i uslov pobede.
+   Proveri da portret popunjava široki okvir i da se ceo opis može
+   pročitati bez skrolovanja dok držiš kartu.
+   Pusti prst i proveri da se sadržaj odmah uklonio, a tajmer i meta
+   ostali na mestu. Ponovi sa neposlatim glasom i prekidom dodira.
+3. Dok držiš kartu, pređi u drugu fazu ili pošalji aplikaciju u
+   pozadinu. Ponovi pri gubitku i povratku Wi-Fi veze. Karta je ponovo
+   zatvorena. Proveri da posle transformacije prikazuje trenutnu ulogu,
+   a nova partija ponovo počinje zajedničkom poleđinom.
+4. Sa uparenim TV-om proveri da držanje ne menja TV sliku ili zvuk i
+   ne proizvodi zvuk ili vibraciju na telefonu. Uz Reduce Motion
+   proveri trenutni prikaz po prepoznavanju držanja. Uz VoiceOver ili
+   TalkBack fokusiraj **Moja uloga / My role** i dvostrukim dodirom
+   pokreni čitanje uloge. Za diskretno slušanje koristi slušalice.
+
+U lobiju dugme **⋯** stoji gore desno, a tokom partije gore levo,
+naspram privatne karte. Prikazuje zvuk, podešavanja i TV ikonicu
+domaćina. Proveri da se sadržaj ne pomera
+pri otvaranju i zatvaranju menija.

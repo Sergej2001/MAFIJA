@@ -44,7 +44,7 @@ const investigationUI = {
   HelpRouteLinks: 'HelpRouteLinks',
   InvestigationHeader: 'InvestigationHeader', InvestigationLanguageChoices: 'InvestigationLanguageChoices',
   CaseDocument: 'CaseDocument', CaseFolder: 'CaseFolder', DocumentText: 'DocumentText',
-  investigation: { color: {}, space: {}, text: {}, border: {}, phase: {} }, displayFont: 'monospace',
+  investigation: { color: {}, space: {}, text: {}, border: {}, phase: {}, size: { gameHeader: 72 } }, displayFont: 'monospace',
 };
 
 test('all 19 cards retain the same neutral back and localized team-colored fronts', async () => {
@@ -76,7 +76,19 @@ test('all 19 cards retain the same neutral back and localized team-colored front
   }
 });
 
-test('private flip reveals once, preserves confirmation, settles on interruption and resumes without replay', async () => {
+function mockBrowserGlobals(t, globals) {
+  for (const [name, value] of Object.entries(globals)) {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { configurable: true, value });
+    t.after(() => {
+      if (previous) Object.defineProperty(globalThis, name, previous);
+      else delete globalThis[name];
+    });
+  }
+}
+
+test('private flip preserves the role-card ratio at responsive sizes and settles without replay on iOS', async t => {
+  mockBrowserGlobals(t, { window: {}, document: { hidden: true } });
   const { investigation } = await import('../src/components/investigation/theme.ts');
   const { gameTranslations } = await import('../src/i18n/gameTranslations.ts');
   const hooks = [];
@@ -86,6 +98,7 @@ test('private flip reveals once, preserves confirmation, settles on interruption
   let cancelled = 0;
   let reducedListener;
   let appStateListener;
+  let height = 844;
   const useRef = value => (hooks[next] ??= {current:value}, hooks[next++]);
   const changes = [];
   const useEffect = (effect, dependencies) => {
@@ -98,7 +111,7 @@ test('private flip reveals once, preserves confirmation, settles on interruption
     });
   };
   const { RoleRevealFlip } = await load('../src/components/investigation/RoleRevealFlip.tsx', {
-    ...ui, investigation, gameTranslations, Platform:{OS:'ios'},
+    ...ui, investigation, gameTranslations, Platform:{OS:'ios'}, useWindowDimensions: () => ({height}),
     AccessibilityInfo:{isReduceMotionEnabled: async () => false,
       addEventListener: (_, listener) => {reducedListener=listener;return {remove(){}};}},
     AppState:{currentState:'active', addEventListener: (_, listener) => {appStateListener=listener;return {remove(){}};}},
@@ -113,7 +126,6 @@ test('private flip reveals once, preserves confirmation, settles on interruption
   const props = {
     role:'DETECTIVE',team:'TOWN',language:'en',opened:false,motionAvailable:true,
     onOpen: () => {calls++; props.opened=true;},
-    confirmation:{type:'Confirm',props:{},children:[]},
     documentBody:() => ({type:'PrivateDocument',props:{},children:[]}),
   };
   const render = () => {
@@ -125,13 +137,15 @@ test('private flip reveals once, preserves confirmation, settles on interruption
   const button = (tree, label) => tree.find(node => node.type === 'InvestigationButton' && node.props.label === label);
   const has = (tree,type) => tree.some(node => node.type === type);
   const closed = render();
-  assert.deepEqual(closed.filter(node=>node.type==='RoleCard').map(node=>node.props), [{face:'back'}]);
-  assert.ok(!has(closed,'PrivateDocument') && !has(closed,'Confirm'));
+  assert.deepEqual(closed.filter(node=>node.type==='RoleCard').map(node=>node.props), [{face:'back',maxWidth:284}]);
+  assert.ok(!has(closed,'PrivateDocument'));
+  height=568;
+  assert.deepEqual(render().filter(node=>node.type==='RoleCard').map(node=>node.props), [{face:'back',maxWidth:172}]);
   await Promise.resolve();
   button(render(),'Reveal role').props.onPress();
   assert.equal(animated.options.duration,1100);
   const opening = render();
-  assert.ok(has(opening,'Confirm') && !has(opening,'PrivateDocument'));
+  assert.ok(!has(opening,'PrivateDocument'));
   button(opening,'Reveal now').props.onPress();
   assert.ok(has(render(),'PrivateDocument'));
   assert.equal(calls,1);
@@ -167,6 +181,170 @@ test('private flip reveals once, preserves confirmation, settles on interruption
   assert.equal(animated,undefined);
   assert.ok(has(render(),'PrivateDocument'));
   assert.equal(calls,5);
+});
+
+test('role peek requires a hold and discards gestures on Android with a native window shim', async t => {
+  mockBrowserGlobals(t, { window: {}, document: { hidden: true } });
+  const { gameTranslations } = await import('../src/i18n/gameTranslations.ts');
+  const { investigation } = await import('../src/components/investigation/theme.ts');
+  const hooks = [];
+  const subscriptions = new Map();
+  const spoken = [];
+  let cursor = 0;
+  let blurRoute;
+  const appState = { currentState:'active', addEventListener: (event, handler) => {
+    subscriptions.set(event,handler);
+    return { remove: () => subscriptions.delete(event) };
+  } };
+  function useRef(current) {
+    const slot = cursor++;
+    return hooks[slot] ??= { current };
+  }
+  function useMemo(factory, deps) {
+    const slot = useRef(null);
+    if (!slot.current || deps.some((dep,index) => dep !== slot.current.deps[index])) {
+      slot.current = { deps, value:factory() };
+    }
+    return slot.current.value;
+  }
+  const effect = callback => {
+    const slot = useRef(null);
+    if (!slot.current) slot.current = callback();
+  };
+  const { usePrivateRolePeek, PrivateRolePeekTrigger } = await load('../src/components/investigation/PrivateRolePeek.tsx', {
+    ...ui, investigation, gameTranslations, displayFont:'monospace', Pressable:'Pressable', RoleCard:'RoleCard', Platform:{OS:'android'},
+    AppState:appState, AccessibilityInfo:{ announceForAccessibility: label => spoken.push(label) },
+    FlipInYRight:{ duration: () => ({ reduceMotion: () => 'turn' }) }, ReduceMotion:{ System:'system' },
+    useFocusEffect: callback => effect(() => { blurRoute = callback(); }),
+    useEffect:effect, useRef, useMemo, useCallback: callback => callback,
+    useState: value => { const slot=useRef(value); return [slot.current,next => { slot.current=next; }]; },
+  });
+  const render = (scope = 'room/game/night/DETECTIVE') => {
+    cursor=0;
+    return usePrivateRolePeek(scope);
+  };
+  const trigger = peek => PrivateRolePeekTrigger({ language:'sr', spokenRole:'Detektiv. Sposobnost. Uslov pobede.', peek });
+  let gesture = trigger(render()).props;
+  assert.equal(gesture.accessibilityLabel,'Moja uloga');
+  assert.equal(gesture.delayLongPress,200);
+  assert.equal(gesture.onPress,undefined);
+  for (let tap=0;tap<3;tap++) {
+    gesture.onPressIn();
+    gesture.onPressOut();
+  }
+  gesture.onLongPress();
+  assert.equal(render().visible,false);
+  gesture.onPressIn();
+  gesture.onLongPress();
+  assert.equal(render().visible,true);
+  gesture.onTouchCancel();
+  assert.equal(render().visible,false);
+  gesture.onPressIn();
+  gesture.onLongPress();
+  gesture.onPressOut();
+  assert.equal(render().visible,false);
+  for (const next of [null, 'room/game/voting/DETECTIVE','room/game/night/MAFIOSO','room/rematch/night/JESTER']) {
+    const peek = render();
+    gesture = trigger(peek).props;
+    gesture.onPressIn();
+    gesture.onLongPress();
+    assert.equal(render().visible,true);
+    assert.equal(render(next).visible,false);
+    gesture.onLongPress();
+    assert.equal(render().visible,false);
+  }
+  gesture = trigger(render()).props;
+  gesture.onAccessibilityAction({nativeEvent:{actionName:'activate'}});
+  assert.deepEqual(spoken,['Detektiv. Sposobnost. Uslov pobede.']);
+  assert.equal(render().visible,false);
+  for (const interrupt of [() => subscriptions.get('change')('background'), subscriptions.get('blur'), blurRoute]) {
+    gesture.onPressIn();
+    gesture.onLongPress();
+    assert.equal(render().visible,true);
+    interrupt();
+    gesture.onLongPress();
+    assert.equal(render().visible,false);
+  }
+  for (const slot of hooks) {
+    if (typeof slot.current === 'function') slot.current();
+  }
+  assert.equal(subscriptions.size,0);
+});
+
+test('role peek uses only AppState on iOS and removes only the browser listeners it installed on web', async t => {
+  const react = {
+    ...ui, displayFont:'monospace', useMemo: factory => factory(), useState: value => [value, () => {}],
+    useRef: current => ({current}), useCallback: callback => callback, useFocusEffect: () => {},
+    FlipInYRight: {duration: () => ({reduceMotion: () => 'turn'})}, ReduceMotion: {System:'system'},
+    investigation: (await import('../src/components/investigation/theme.ts')).investigation,
+  };
+  mockBrowserGlobals(t, { window:{}, document:undefined });
+  let dispose;
+  const subscriptions = new Map();
+  const AppState = {addEventListener: (event, callback) => {
+    subscriptions.set(event, callback);
+    return { remove: () => subscriptions.delete(event) };
+  }};
+  const ios = await load('../src/components/investigation/PrivateRolePeek.tsx', {
+    ...react, Platform:{OS:'ios'}, AppState, useEffect: effect => { dispose = effect(); },
+  });
+  ios.usePrivateRolePeek('scope');
+  assert.deepEqual([...subscriptions.keys()], ['change']);
+  dispose();
+  assert.equal(subscriptions.size,0);
+
+  const web = await load('../src/components/investigation/PrivateRolePeek.tsx', {
+    ...react, Platform:{OS:'web'},
+    AppState:{addEventListener: () => assert.fail('unexpected native subscription')},
+    useEffect: effect => { dispose = effect(); },
+  });
+  web.usePrivateRolePeek('scope');
+  dispose();
+  assert.equal(subscriptions.size,0);
+
+  const browserTarget = {
+    addEventListener: (name, callback) => subscriptions.set(name,callback),
+    removeEventListener: (name, callback) => {
+      assert.equal(subscriptions.get(name),callback);
+      subscriptions.delete(name);
+    },
+  };
+  Object.defineProperty(globalThis,'window',{value:browserTarget});
+  Object.defineProperty(globalThis,'document',{value:browserTarget});
+  web.usePrivateRolePeek('scope');
+  assert.deepEqual([...subscriptions.keys()], ['blur','pagehide','offline','visibilitychange']);
+  dispose();
+  assert.equal(subscriptions.size,0);
+});
+
+test('compact role peek includes the full localized ability and victory text without a scroll container', async () => {
+  const { investigation } = await import('../src/components/investigation/theme.ts');
+  const { helpCopy } = await import('../src/i18n/helpTranslations.ts');
+  const { gameTranslations } = await import('../src/i18n/gameTranslations.ts');
+  const { roleDossiers } = await import('../src/i18n/roleDossiers.ts');
+  const { PrivateRolePeekPreview } = await load('../src/components/investigation/PrivateRolePeek.tsx', {
+    ...ui, investigation, gameTranslations, helpCopy, Image:'Image', Grain:'Grain', displayFont:'monospace',
+    roleIllustration:(role, kind) => `${role}-${kind}.webp`,
+    Animated:{View:'AnimatedView'}, useWindowDimensions: () => ({width:320,height:568}),
+    useSafeAreaInsets: () => ({top:24,bottom:0,left:0,right:0}),
+    FlipInYRight:{duration: () => ({reduceMotion: () => 'turn'})}, ReduceMotion:{System:'system'},
+  });
+  for (const language of ['sr','en']) {
+    for (const [role,dossier] of Object.entries(roleDossiers)) {
+      const team = dossier.team;
+      const victory = dossier[language].victory ?? (team === 'MAFIA' ? helpCopy[language].mafiaWin : helpCopy[language].townWin);
+      const view = nodes(PrivateRolePeekPreview({role,team,language,victory,details:['Private detail']}));
+      const image = view.find(node => node.type === 'Image');
+      const lines = view.filter(node => node.type === 'Text').map(node => node.children.join(''));
+      assert.equal(view[0].props.pointerEvents,'none');
+      assert.equal(image.props.source,`${role}-thumb.webp`);
+      assert.equal(image.props.resizeMode,'cover');
+      assert.ok(lines.includes(gameTranslations[language].roles[role].description));
+      assert.ok(lines.includes(victory));
+      assert.ok(lines.includes('Private detail'));
+      assert.equal(view.some(node => node.type === 'ScrollView' || node.props.numberOfLines !== undefined),false);
+    }
+  }
 });
 
 test('home keeps real navigation, reports the configured version and gates room actions during restore', async () => {
@@ -331,48 +509,65 @@ test('reset while in a room only restores local audio and a disabled slider labe
 
 test('folding local controls leaves the phase view and its selection key intact as server phases advance', async () => {
   const { investigationLobby } = await import('../src/i18n/investigationLobby.ts');
+  const { helpCopy } = await import('../src/i18n/helpTranslations.ts');
+  const { roleDossiers } = await import('../src/i18n/roleDossiers.ts');
+  const { gameTranslations } = await import('../src/i18n/gameTranslations.ts');
 
   const phaseViews = { ROLE_REVEAL:'DayTimer', NIGHT:'NightActionView', DAY_RESULTS:'DayResultsView',
     DISCUSSION:'DiscussionView', VOTING:'VotingView', VOTE_RESULTS:'VoteResultsView', GAME_OVER:'GameOverView' };
   const room = { id:'room', code:'123456', gameId:'game', status:'IN_PROGRESS', players:[] };
   const game = { gameId:'game', round:1, phase:'ROLE_REVEAL', totalPlayerCount:4, readyPlayerCount:1 };
-  const privateRole = { role:'CIVILIAN', team:'TOWN', ready:true, mafiaTeammateIds:[] };
-  const useRoom = () => ({ session:{room,playerId:'human',sessionToken:'test'}, game, privateRole });
+  const privateRole = { gameId:'game', role:'CIVILIAN', team:'TOWN', ready:true, mafiaTeammateIds:[] };
+  let connectionError = false;
+  let held = false;
+  const useRoom = () => ({ session:{room,playerId:'human',sessionToken:'test'}, game, privateRole, connectionError });
   const state = [null, 'room', undefined, 'ALL'];
   let cursor = 0;
   const { RoomControls } = await load('../src/components/investigation/RoomControls.tsx', {
     ...ui, ...investigationUI, React:{...ui.React, Fragment:'Fragment'},
+    Image:'Image', require: asset => asset, isCinemaHost: () => false,
     InvestigationDialog:'InvestigationDialog', InvestigationHeaderActions:'InvestigationHeaderActions',
     AudioPreferenceControls:'AudioPreferenceControls', InvestigationRoomAudio:'InvestigationRoomAudio',
     useState: () => { const index = cursor++; return [state[index], value => { state[index] = value; }]; },
     useRoom, useOptionalAudio: () => null, investigationLobby,
     useLanguage: () => ({ language:'en', t:translations.en }),
   });
-  const renderControls = () => { cursor = 0; return nodes(RoomControls({title:'Game'})); };
+  const renderControls = () => { cursor = 0; return nodes(RoomControls({})); };
   const { default: GameScreen } = await load('../src/app/game.tsx', {
     ...ui, ...investigationUI, React:{...ui.React, Fragment:'Fragment'}, useRoom, useOptionalAudio: () => null,
     useLanguage: () => ({language:'en',t:translations.en}),
     useState:value => [typeof value === 'function' ? value() : value, () => {}],
     useRef:current => ({current}), useEffect: () => {},
-    departureTranslations:{en:{}}, gameTranslations:{en:{roles:{CIVILIAN:{name:'Civilian'}}}},
+    departureTranslations:{en:{}}, gameTranslations, helpCopy, roleDossiers,
+    usePrivateRolePeek: scope => ({ visible: Boolean(scope && held) }),
+    PrivateRolePeekPreview:'PrivateRolePeekPreview', PrivateRolePeekTrigger:'PrivateRolePeekTrigger',
+    EvidenceStamp:'EvidenceStamp', InvestigationNotice:'InvestigationNotice',
     nightTranslations:{en:{revivalSuccess:'Private result arrived'}}, dayTranslations:{en:{}},
     currentLifecycleNotice: () => game.phase === 'DAY_RESULTS' ? {revivedSomeone:true} : null,
     Stack:{Screen:'Screen'}, RoomControls:'RoomControls', CinemaHostPanel:'CinemaHostPanel',
     ...Object.fromEntries(Object.values(phaseViews).map(name => [name,name])),
   });
 
+  function openPanel(render, panel) {
+    render().find(node => node.type === 'InvestigationHeader').props.action.props.onPress();
+    render().find(node => node.type === 'InvestigationHeaderActions').props[panel].onPress();
+  }
+
   function toggle() {
     const rendered = renderControls();
     if (state[0]) rendered.find(node => node.type === 'InvestigationDialog').props.onDismiss();
     else {
-      rendered.find(node => node.type === 'InvestigationHeader').props.action.props.audio.onPress();
+      openPanel(renderControls,'audio');
       renderControls().find(node => node.props?.label === 'Personal audio').props.onPress();
     }
   }
   for (const [phase, component] of Object.entries(phaseViews)) {
     game.phase = phase;
     const before = nodes(GameScreen());
-    assert.ok(before.some(node => node.type === 'RoomControls'));
+    const header = before.find(node => node.type === 'RoomControls');
+    const active = phase !== 'ROLE_REVEAL' && phase !== 'GAME_OVER';
+    assert.equal(header.props.inGame,true);
+    assert.equal(Boolean(header.props.roleCard), active);
     const phaseView = before.find(node => node.type === component);
     assert.ok(phaseView);
     toggle();
@@ -382,10 +577,24 @@ test('folding local controls leaves the phase view and its selection key intact 
     assert.ok(renderControls().some(node => node.type === 'AudioPreferenceControls'));
     toggle();
     assert.deepEqual(nodes(GameScreen()).find(node => node.type === component).props, phaseView.props);
+    held = true;
+    const reviewing = GameScreen();
+    assert.equal(Boolean(reviewing.props.overlay), active);
+    assert.deepEqual(nodes(reviewing).find(node => node.type === component).props, phaseView.props);
+    held = false;
   }
-  const { helpCopy } = await import('../src/i18n/helpTranslations.ts');
+  game.phase = 'NIGHT';
+  held = true;
+  assert.equal(GameScreen().props.overlay.props.role,'CIVILIAN');
+  Object.assign(privateRole,{role:'MAFIOSO',team:'MAFIA'});
+  assert.equal(GameScreen().props.overlay.props.role,'MAFIOSO');
+  connectionError = true;
+  assert.equal(GameScreen().props.overlay,undefined);
+  connectionError = false;
+  held = false;
   const { RoomControls: HelpControls } = await load('../src/components/investigation/RoomControls.tsx', {
     ...ui, ...investigationUI, React:{...ui.React, Fragment:'Fragment'},
+    Image:'Image', require: asset => asset, isCinemaHost: () => false,
     InvestigationDialog:'InvestigationDialog', InvestigationHeaderActions:'InvestigationHeaderActions',
     HelpLinks:'HelpLinks', Guide:'Guide', RoleArchive:'RoleArchive', RoleDetails:'RoleDetails',
     AudioPreferenceControls:'AudioPreferenceControls', helpCopy, investigationLobby, useRoom,
@@ -393,11 +602,11 @@ test('folding local controls leaves the phase view and its selection key intact 
     useState: () => { const index = cursor++; return [state[index], value => { state[index] = value; }]; },
     useLanguage: () => ({language:'en', t:translations.en}),
   });
-  const helpUI = () => { cursor = 0; return nodes(HelpControls({title:'Game'})); };
+  const helpUI = () => { cursor = 0; return nodes(HelpControls({})); };
   const back = () => helpUI().find(node => node.type === 'InvestigationDialog').props.onDismiss();
   game.phase = 'NIGHT';
   const privatePhase = nodes(GameScreen()).find(node => node.type === 'NightActionView');
-  helpUI().find(node => node.type === 'InvestigationHeader').props.action.props.settings.onPress();
+  openPanel(helpUI,'settings');
   helpUI().find(node => node.type === 'HelpLinks').props.onOpen('archive');
   const archive = helpUI().find(node => node.type === 'RoleArchive');
   archive.props.onFilter('TOWN');
@@ -450,6 +659,81 @@ test('only the host can cancel the displayed proposal and supplies its ID and re
   status.proposal = null;
   playerId = 'host';
   assert.ok(!titles().includes('Cancel proposal'));
+});
+
+test('sound and settings use a header close icon in the game and lobby', async () => {
+  const { investigationLobby } = await import('../src/i18n/investigationLobby.ts');
+  const { investigation } = await import('../src/components/investigation/theme.ts');
+  const { RoomControls } = await load('../src/components/investigation/RoomControls.tsx', {
+    ...ui, ...investigationUI, investigation, investigationLobby, React:{...ui.React, Fragment:'Fragment'},
+    Image:'Image', require: asset => asset,
+    InvestigationDialog:'InvestigationDialog', InvestigationHeaderActions:'InvestigationHeaderActions',
+    CinemaHostPanel:'CinemaHostPanel', InvestigationRoomAudio:'InvestigationRoomAudio', HelpLinks:'HelpLinks',
+    AudioPreferenceControls:'AudioPreferenceControls',
+    useRoom: () => ({ session:null }), useOptionalAudio: () => null,
+    useLanguage: () => ({ language:'en', t:translations.en }),
+    isCinemaHost: () => host,
+    useState: initial => {
+      const slot = cursor++;
+      if (!(slot in values)) values[slot] = initial;
+      return [values[slot], value => { values[slot] = value; }];
+    },
+  });
+  const values = [];
+  let cursor = 0;
+  let host = true;
+  let inGame = false;
+  const onBack = () => {};
+  const roleCard = { type:'PrivateRolePeekTrigger', props:{}, children:[] };
+  const render = () => {
+    cursor = 0;
+    return nodes(RoomControls(inGame ? {inGame,roleCard} : {onBack}));
+  };
+  const overlay = (presentation = 'popover') => {
+    const dialogs = render().filter(node => node.type === 'InvestigationDialog');
+    assert.equal(dialogs.length,1);
+    assert.equal(dialogs[0].props.presentation,presentation);
+    return dialogs[0];
+  };
+  const shortcuts = () => {
+    const closed = render();
+    assert.equal(closed.some(node => node.type === 'InvestigationDialog'),false);
+    const header = closed.find(node => node.type === 'InvestigationHeader');
+    assert.equal(header.props.title.props.accessibilityLabel,'MAFIJA');
+    assert.match(header.props.title.props.source,/mafija-mark\.png$/);
+    if (inGame) assert.equal(header.props.action,roleCard);
+    else assert.equal(header.props.back.onPress,onBack);
+    const trigger = (inGame ? header.props.leading : header.props.action).props;
+    assert.equal(trigger.label,'Game controls');
+    assert.equal(trigger.icon.props.size,16);
+    trigger.onPress();
+    const menu = overlay('menu');
+    assert.equal(menu.props.title,'Game controls');
+    assert.equal(menu.props.alignStart,inGame);
+    const actions = nodes(menu).find(node => node.type === 'InvestigationHeaderActions').props;
+    assert.equal(actions.vertical,true);
+    return actions;
+  };
+  shortcuts().cinema.onPress();
+  assert.equal(overlay().props.title,'Cinema Party TV');
+  assert.equal(overlay().props.closeIcon,false);
+  assert.equal(nodes(overlay()).find(node => node.type === 'CinemaHostPanel').props.embedded,true);
+  overlay().props.onDismiss();
+  shortcuts().audio.onPress();
+  assert.equal(overlay().props.title,'Sound');
+  assert.equal(overlay().props.closeIcon,true);
+  overlay().props.onDismiss();
+  shortcuts().settings.onPress();
+  assert.equal(overlay().props.title,'Settings');
+  assert.equal(overlay().props.closeIcon,true);
+  overlay().props.onDismiss();
+
+  inGame = true;
+  shortcuts().audio.onPress();
+  assert.equal(overlay().props.alignStart,true);
+  overlay().props.onDismiss();
+  host = false;
+  assert.equal(shortcuts().cinema,undefined);
 });
 
 test('only the current non-departed host gets the Cinema controls', async () => {

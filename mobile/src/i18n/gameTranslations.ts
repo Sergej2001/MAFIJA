@@ -11,8 +11,10 @@ export const gameTranslations = {
     ready: 'Spreman sam',
     confirming: 'Potvrđivanje...',
     readyPlayers: 'Spremni igrači',
-    showRole: 'Prikaži moju ulogu',
-    hideRole: 'Sakrij moju ulogu',
+    rolePeek: 'Moja uloga',
+    rolePeekHint: 'Zadrži dodir za prikaz. Čitač ekrana može pročitati ulogu naglas.',
+    rolePeekRead: 'Pročitaj moju ulogu naglas',
+    privateReports: 'Privatni nalazi',
 
     waiting: 'Čekamo ostale igrače...',
     waitingDescription:
@@ -173,8 +175,10 @@ export const gameTranslations = {
     ready: 'I am ready',
     confirming: 'Confirming...',
     readyPlayers: 'Ready players',
-    showRole: 'Show my role',
-    hideRole: 'Hide my role',
+    rolePeek: 'My role',
+    rolePeekHint: 'Press and hold to reveal. A screen reader can read the role aloud.',
+    rolePeekRead: 'Read my role aloud',
+    privateReports: 'Private reports',
 
     waiting: 'Waiting for other players...',
     waitingDescription:

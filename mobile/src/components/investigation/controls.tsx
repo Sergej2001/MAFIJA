@@ -139,9 +139,10 @@ export function InvestigationSwitch(props: ToggleProps) {
   return <InvestigationToggle kind="switch" {...props} />;
 }
 
-export function InvestigationDialog({ visible, title, children, onDismiss, onClosed, cancelLabel, confirm, presentation = 'dialog', titleIcon, contentKey, dismissAtTop = false }: {
+export function InvestigationDialog({ visible, title, children, onDismiss, onClosed, cancelLabel, confirm, presentation = 'dialog', titleIcon, contentKey, dismissAtTop = false, closeIcon = false, alignStart = false }: {
   visible: boolean; title: string; children: ReactNode; onDismiss: () => void; onClosed?: () => void; cancelLabel: string;
-  presentation?: 'dialog' | 'sheet'; titleIcon?: ReactNode; contentKey?: string; dismissAtTop?: boolean;
+  presentation?: 'dialog' | 'sheet' | 'popover' | 'menu'; titleIcon?: ReactNode; contentKey?: string; dismissAtTop?: boolean;
+  closeIcon?: boolean; alignStart?: boolean;
   confirm?: { label: string; onPress: () => void; destructive?: boolean };
 }) {
   const heading = useRef<ComponentRef<typeof Text>>(null);
@@ -154,21 +155,33 @@ export function InvestigationDialog({ visible, title, children, onDismiss, onClo
   return (
     <Modal transparent visible={visible} animationType="none" onRequestClose={onDismiss} onShow={focusHeading}
       onDismiss={onClosed}>
-      <SafeAreaView style={styles.backdrop}>
-        <ScrollView key={contentKey} contentContainerStyle={[styles.dialogScroll, presentation === 'sheet' && styles.sheetScroll]} keyboardShouldPersistTaps="handled">
-          <View accessibilityViewIsModal style={[styles.dialog, presentation === 'sheet' && styles.sheet]}>
-            {titleIcon ? <View style={styles.sheetHeading}>
+      {presentation === 'menu' ? <SafeAreaView style={[styles.menuBackdrop, alignStart && styles.alignStart]}>
+        <Pressable accessible={false} tabIndex={-1} style={StyleSheet.absoluteFill} onPress={onDismiss} />
+        <View accessibilityViewIsModal onAccessibilityEscape={onDismiss} style={styles.menu}>
+          {children}
+        </View>
+      </SafeAreaView> : <SafeAreaView style={styles.backdrop}>
+        <ScrollView key={contentKey} contentContainerStyle={[
+          styles.dialogScroll, presentation === 'sheet' && styles.sheetScroll, presentation === 'popover' && styles.popoverScroll,
+          presentation === 'popover' && alignStart && styles.alignStart,
+        ]} keyboardShouldPersistTaps="handled">
+          <View accessibilityViewIsModal style={[
+            styles.dialog, presentation === 'sheet' && styles.sheet, presentation === 'popover' && styles.popover,
+          ]}>
+            {titleIcon || closeIcon ? <View style={styles.sheetHeading}>
               {titleIcon}
               <Text ref={heading} accessibilityRole="header" style={[styles.dialogTitle, styles.sheetTitle]}>{title}</Text>
+              {closeIcon && <InvestigationButton variant="paper" label={cancelLabel} iconOnly onPress={onDismiss}
+                icon={<InvestigationIcon name="close" color={color.ink} />} />}
             </View> : <Text ref={heading} accessibilityRole="header" style={styles.dialogTitle}>{title}</Text>}
-            {dismissAtTop && dismiss}
+            {!closeIcon && dismissAtTop && dismiss}
             {children}
-            {!dismissAtTop && dismiss}
+            {!closeIcon && !dismissAtTop && dismiss}
             {confirm && <InvestigationButton label={confirm.label} onPress={confirm.onPress}
               variant={confirm.destructive ? 'destructive' : 'primary'} />}
           </View>
         </ScrollView>
-      </SafeAreaView>
+      </SafeAreaView>}
     </Modal>
   );
 }
@@ -246,5 +259,13 @@ const styles = StyleSheet.create({
   },
   sheetScroll: { justifyContent: 'flex-end', padding: 0, paddingTop: space.lg },
   sheet: { maxWidth: 560, borderTopWidth: 5 },
+  popoverScroll: { justifyContent: 'flex-start', alignItems: 'flex-end', paddingTop: size.gameHeader + space.lg },
+  popover: { maxWidth: 420 },
+  menuBackdrop: { flex: 1, alignItems: 'flex-end', paddingTop: size.gameHeader + space.lg, paddingHorizontal: space.lg },
+  alignStart: { alignItems: 'flex-start' },
+  menu: {
+    padding: space.xs, borderWidth: border.line, borderColor: color.folder,
+    borderRadius: border.corner, backgroundColor: color.board, ...theme.shadow,
+  },
   dialogTitle: { color: color.ink, fontSize: text.title, fontWeight: '700' },
 });

@@ -1,4 +1,4 @@
-import { DossierPortrait, InvestigationNotice, PlayerDossierGrid } from '../investigation/dossiers';
+import { InvestigationNotice, PlayerDossierGrid } from '../investigation/dossiers';
 import { CaseDocument, DocumentText, EvidenceStamp } from '../investigation/surfaces';
 import FollowOnTv from './FollowOnTv';
 import { phaseSeconds } from '../../services/phasePresentation';
@@ -456,9 +456,8 @@ export default function NightActionView({
   round,
 }: Props) {
 
-  const { session, privateRole } = useRoom();
+  const { session } = useRoom();
   const { language, t } = useLanguage();
-  const ownRole = session?.room.gameId === gameId ? privateRole?.role : undefined;
 
   const n =
     parallelNightTranslations[language];
@@ -622,7 +621,6 @@ export default function NightActionView({
             <>
 
               <CaseDocument>
-                {ownRole && <DossierPortrait role={ownRole} compact />}
                 <DocumentText>{n.description}</DocumentText>
               </CaseDocument>
 

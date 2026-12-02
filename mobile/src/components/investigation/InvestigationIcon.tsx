@@ -7,6 +7,8 @@ const symbols = {
   departure: { ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' },
   warning: { ios: 'exclamationmark.triangle', android: 'warning', web: 'warning' },
   tv: { ios: 'tv', android: 'tv', web: 'tv' },
+  more: { ios: 'ellipsis', android: 'more_horiz', web: 'more_horiz' },
+  close: { ios: 'xmark', android: 'close', web: 'close' },
   settings: { ios: 'gearshape', android: 'settings', web: 'settings' },
   volume: { ios: 'speaker.wave.2', android: 'volume_up', web: 'volume_up' },
 } as const satisfies Record<string, SymbolViewProps['name']>;

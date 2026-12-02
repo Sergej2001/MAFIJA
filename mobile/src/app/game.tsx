@@ -1,10 +1,9 @@
 import { investigation } from '../components/investigation/theme';
 import { InvestigationNotice } from '../components/investigation/dossiers';
-import { RoleCard } from '../components/investigation/RoleCard';
+import { PrivateRolePeekPreview, PrivateRolePeekTrigger, usePrivateRolePeek } from '../components/investigation/PrivateRolePeek';
 import { RoleRevealFlip } from '../components/investigation/RoleRevealFlip';
 import { CaseDocument, DocumentText, EvidenceStamp, InvestigationScreen } from '../components/investigation/surfaces';
 import FollowOnTv from '../components/game/FollowOnTv';
-import { CinemaHostPanel } from '../components/cinema/CinemaHostPanel';
 import { useOptionalAudio } from '../audio/AudioProvider';
 import { RoomControls } from '../components/investigation/RoomControls';
 import { useEffect, useRef, useState } from 'react';
@@ -18,7 +17,7 @@ import {
 
 import { Redirect, Stack } from 'expo-router';
 
-import { InvestigationButton, InvestigationErrorDialog } from '../components/investigation/controls';
+import { InvestigationButton, InvestigationDialog, InvestigationErrorDialog } from '../components/investigation/controls';
 
 import DayTimer from '../components/game/DayTimer';
 import { dayTranslations } from '../i18n/dayTranslations';
@@ -61,11 +60,18 @@ export default function GameScreen() {
   const [roleError, setRoleError] = useState<{ gameId: string; message: string }>();
   const [confirmingGameId, setConfirmingGameId] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now);
-  const [visibleRoleGameId, setVisibleRoleGameId] = useState<string | null>(null);
+  const [reportsGameId, setReportsGameId] = useState<string | null>(null);
   const [openedRoleScope, setOpenedRoleScope] = useState<string | null>(null);
 
   const sessionToken = session?.sessionToken;
   const roomGameId = session?.room.gameId;
+  const peekScope = session && game && privateRole?.gameId === game.gameId
+    && session.room.status === 'IN_PROGRESS' && roomGameId === game.gameId
+    && game.phase !== 'ROLE_REVEAL' && game.phase !== 'GAME_OVER'
+    && !connectionError && !confirmDeparture && !savingDeparture
+    ? JSON.stringify([session.room.id, session.playerId, game.gameId, game.round, game.phase, privateRole.role, privateRole.team])
+    : null;
+  const peek = usePrivateRolePeek(peekScope);
   if (host && roomGameId && initialHost?.gameId !== roomGameId) {
     setInitialHost({ gameId: roomGameId, playerId: host.id });
   }
@@ -249,16 +255,26 @@ export default function GameScreen() {
     gameId: game.gameId,
   };
 
-  const privateCard = { face: 'front', role: privateRole.role, team: privateRole.team, language } as const;
+  const privateCard = { role: privateRole.role, team: privateRole.team, language };
   const revealScope = `${session.room.id}/${session.playerId}/${game.gameId}`;
+  const help = helpCopy[language];
+  const victory = roleDossiers[privateRole.role][language].victory ?? (privateRole.team === 'MAFIA' ? help.mafiaWin : help.townWin);
+  const roleConfirmation = game.phase === 'ROLE_REVEAL' && !isReady && openedRoleScope === revealScope
+    ? <InvestigationButton label={confirming ? g.confirming : g.ready} onPress={confirmRole}
+        disabled={confirming || roleRevealSeconds <= 0} /> : undefined;
+  const peekDetails = [
+    executionerTarget || mimicTarget ? `${g.executionerTarget}: ${(executionerTarget ?? mimicTarget)?.nickname}` : null,
+    partner ? `${g.partner}: ${partner.nickname}` : null,
+    teammates.length ? `${g.teammates}: ${teammates.map(player => player.nickname).join(', ')}` : null,
+    privateRole.revivalAvailable === undefined ? null : privateRole.revivalAvailable ? g.revivalAvailable : g.revivalSpent,
+    privateRole.role !== 'SERIAL_KILLER' || privateRole.shieldAvailable === undefined
+      ? null : privateRole.shieldAvailable ? g.shieldAvailable : g.shieldSpent,
+  ].filter(detail => detail !== null);
 
   function renderPrivateRoleDocument() {
-    const { role, team } = privateCard;
-    const help = helpCopy[language];
-    const victory = roleDossiers[role][language].victory ?? (team === 'MAFIA' ? help.mafiaWin : help.townWin);
     return (
       <>
-        <CaseDocument title={help.ability}
+        <CaseDocument title={help.ability} compact
           stamp={<EvidenceStamp label={language === 'sr' ? 'POVERLJIVO' : 'CONFIDENTIAL'} />}>
           <DocumentText>{roleInfo.description}</DocumentText>
           <Text accessibilityRole="header" style={styles.privateLabel}>{help.victory}</Text>
@@ -411,11 +427,6 @@ export default function GameScreen() {
                   if (roleRevealSeconds > 0) audio?.feedback('reveal');
                 }}
                 documentBody={renderPrivateRoleDocument}
-                confirmation={<InvestigationButton
-                  label={confirming ? g.confirming : g.ready}
-                  onPress={confirmRole}
-                  disabled={confirming || roleRevealSeconds <= 0}
-                />}
               />
             ) : controllerMode ? <FollowOnTv /> : (
               <View style={styles.waitingCard}>
@@ -481,17 +492,21 @@ export default function GameScreen() {
     <InvestigationScreen mode={{
       ROLE_REVEAL: 'reveal', NIGHT: 'night', DAY_RESULTS: 'morning', DISCUSSION: 'discussion',
       VOTING: 'voting', VOTE_RESULTS: 'results', GAME_OVER: 'end',
-    }[game.phase] as keyof typeof investigation.phase}>
+    }[game.phase] as keyof typeof investigation.phase}
+      footer={roleConfirmation}
+      overlay={peekScope && peek.visible ? (
+        <PrivateRolePeekPreview {...privateCard} victory={victory} details={peekDetails} />
+      ) : undefined}>
       <Stack.Screen
         options={{
           gestureEnabled: false,
         }}
       />
 
-        <RoomControls title={language === 'sr' ? 'Partija' : 'Game'}
-          onLeave={() => setConfirmDeparture(true)} leaveLabel={departure.leave} leaveDisabled={!session.room.gameId || savingDeparture} />
+        <RoomControls inGame onLeave={() => setConfirmDeparture(true)} leaveLabel={departure.leave} leaveDisabled={!session.room.gameId || savingDeparture}
+          roleCard={peekScope ? <PrivateRolePeekTrigger key={peekScope} language={language} peek={peek}
+            spokenRole={`${roleInfo.name}. ${help.ability}. ${roleInfo.description} ${help.victory}. ${victory}`} /> : undefined} />
         {confirmDeparture && departureControl}
-        <CinemaHostPanel investigationStyle />
 
         {!controllerMode && host && initialHost?.gameId === game.gameId && host.id !== initialHost.playerId && (
           <Text accessibilityLiveRegion="polite" style={styles.description}>{departure.newHost(host.nickname)}</Text>
@@ -506,19 +521,12 @@ export default function GameScreen() {
           <InvestigationNotice message={t.reconnection.offline} tone="warning" />
         )}
 
-        {game.phase !== 'ROLE_REVEAL' && (
+        {!connectionError && game.phase !== 'ROLE_REVEAL' && Boolean(privateRole.reportRoles?.length) && (
           <>
-            <InvestigationButton
-              label={visibleRoleGameId === game.gameId ? g.hideRole : g.showRole}
-              variant="outline"
-              onPress={() => setVisibleRoleGameId(
-                current => current === game.gameId ? null : game.gameId
-              )}
-            />
-            {visibleRoleGameId === game.gameId && (
-              <>
-                <RoleCard {...privateCard} />
-                {renderPrivateRoleDocument()}
+            <InvestigationButton label={g.privateReports} variant="outline" onPress={() => setReportsGameId(game.gameId)} />
+            {reportsGameId === game.gameId && (
+              <InvestigationDialog visible presentation="sheet" title={g.privateReports} closeIcon
+                cancelLabel={t.reconnection.dismiss} onDismiss={() => setReportsGameId(null)}>
                 {(privateRole.reportRoles ?? []).map(role => (
                   <PrivateNightReportsView
                     key={`${game.gameId}-${role}`}
@@ -528,7 +536,7 @@ export default function GameScreen() {
                     gameId={game.gameId}
                   />
                 ))}
-              </>
+              </InvestigationDialog>
             )}
           </>
         )}
@@ -638,8 +646,8 @@ const styles = StyleSheet.create({
   progressCard: {
     backgroundColor: investigation.color.paper,
     borderRadius: 16,
-    padding: 20,
-    gap: 14,
+    padding: 12,
+    gap: 8,
   },
 
   progressHeader: {

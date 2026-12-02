@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { AccessibilityInfo, AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, AppState, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, interpolate, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -17,10 +17,11 @@ function useReducedMotion() {
   const [reduced, setReduced] = useState(true);
   useEffect(() => {
     if (Platform.OS === 'web') {
-      if (typeof window === 'undefined' || !window.matchMedia) return;
+      if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
       const media = window.matchMedia('(prefers-reduced-motion: reduce)');
       const update = () => setReduced(media.matches);
       update();
+      if (typeof media.addEventListener !== 'function' || typeof media.removeEventListener !== 'function') return;
       media.addEventListener('change', update);
       return () => media.removeEventListener('change', update);
     }
@@ -39,10 +40,12 @@ function useReducedMotion() {
   return reduced;
 }
 
-export function RoleRevealFlip({ role, team, language, opened, motionAvailable, onOpen, documentBody, confirmation }: {
+export function RoleRevealFlip({ role, team, language, opened, motionAvailable, onOpen, documentBody }: {
   role: Role; team: Team; language: 'sr' | 'en'; opened: boolean; motionAvailable: boolean;
-  onOpen: () => void; documentBody: () => ReactNode; confirmation: ReactNode;
+  onOpen: () => void; documentBody: () => ReactNode;
 }) {
+  const { height } = useWindowDimensions();
+  const maxWidth = Math.max(172, Math.min(284, (height - 340) * 0.65));
   const copy = gameTranslations[language];
   const reduced = useReducedMotion();
   const [settled, setSettled] = useState(opened);
@@ -59,14 +62,16 @@ export function RoleRevealFlip({ role, team, language, opened, motionAvailable, 
   }, [progress]);
 
   useEffect(() => {
-    const subscription = AppState.addEventListener('change', state => {
+    const subscription = Platform.OS === 'web' ? undefined : AppState.addEventListener('change', state => {
       if (state !== 'active') finish();
     });
-    const visibilityChanged = () => { if (document.hidden) finish(); };
-    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', visibilityChanged);
+    const browserDocument = Platform.OS === 'web' && typeof document !== 'undefined'
+      && typeof document.addEventListener === 'function' && typeof document.removeEventListener === 'function' ? document : undefined;
+    const visibilityChanged = () => { if (browserDocument?.hidden) finish(); };
+    browserDocument?.addEventListener('visibilitychange', visibilityChanged);
     return () => {
-      subscription.remove();
-      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', visibilityChanged);
+      subscription?.remove();
+      browserDocument?.removeEventListener('visibilitychange', visibilityChanged);
       animating.current = false;
       cancelAnimation(progress);
     };
@@ -95,8 +100,9 @@ export function RoleRevealFlip({ role, team, language, opened, motionAvailable, 
     }
     requested.current = true;
     onOpen();
-    const foreground = (AppState.currentState == null || AppState.currentState === 'active')
-      && (typeof document === 'undefined' || !document.hidden);
+    const foreground = Platform.OS === 'web'
+      ? typeof document === 'undefined' || !document.hidden
+      : AppState.currentState == null || AppState.currentState === 'active';
     if (!motionAvailable || reduced || !foreground) {
       progress.set(1);
       setSettled(true);
@@ -112,13 +118,13 @@ export function RoleRevealFlip({ role, team, language, opened, motionAvailable, 
 
   return (
     <View style={styles.content}>
-      <View style={roleCardFrame}>
+      <View style={[roleCardFrame, { maxWidth }]}>
         {!settled && <Animated.View aria-hidden style={[styles.face, backStyle]}>
-          <RoleCard face="back" />
+          <RoleCard face="back" maxWidth={maxWidth} />
         </Animated.View>}
         {opened && <Animated.View aria-hidden={!settled} importantForAccessibility={settled ? 'auto' : 'no-hide-descendants'}
           style={[styles.face, frontStyle]}>
-          <RoleCard face="front" role={role} team={team} language={language} />
+          <RoleCard face="front" role={role} team={team} language={language} maxWidth={maxWidth} />
           {!settled && <Animated.View aria-hidden pointerEvents="none"
             style={[styles.light, { borderColor: teamColors[team], backgroundColor: teamColors[team] }, lightStyle]} />}
         </Animated.View>}
@@ -126,13 +132,12 @@ export function RoleRevealFlip({ role, team, language, opened, motionAvailable, 
       </View>
       {!settled && <InvestigationButton label={opened ? copy.revealImmediately : copy.revealRole} onPress={reveal} />}
       {settled && documentBody()}
-      {opened && confirmation}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { gap: investigation.space.md },
+  content: { gap: investigation.space.sm },
   face: { ...StyleSheet.absoluteFill, backfaceVisibility: 'hidden' },
   light: { ...StyleSheet.absoluteFill, borderWidth: 4, borderRadius: investigation.border.corner },
 });

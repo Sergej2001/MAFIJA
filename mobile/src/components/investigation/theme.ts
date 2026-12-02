@@ -15,7 +15,7 @@ export const investigation = {
   team: { town: '#365A37', mafia: '#7C251F', neutral: '#663F78' },
   text: { status: 12, small: 14, body: 16, subtitle: 18, title: 26, timer: 52 },
   space: { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24 },
-  size: { touch: 48, content: 760, portrait: 68, portraitSmall: 44 },
+  size: { touch: 48, gameHeader: 72, content: 760, portrait: 68, portraitSmall: 44 },
   border: { line: 1, strong: 2, corner: 2 },
   shadow: { shadowColor: '#161410', shadowOpacity: 0.3, shadowRadius: 4, shadowOffset: { width: 1, height: 3 }, elevation: 3 },
 } as const;

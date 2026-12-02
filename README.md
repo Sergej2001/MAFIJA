@@ -319,7 +319,7 @@ ponovljivi koraci su u [planu manuelnih provera](MANUAL_TEST_PLAN.md).
 | --- | --- |
 | v0.4.0-alpha | Audio, muzika, atmosfera, zvučni efekti i narator. [Tehnička specifikacija](V0_4_SPECIFICATION.md) |
 | v0.4.1-alpha | Funkcionalni Cinema Party TV za LAN sa postojećim identitetom aplikacije i potvrđenim Cinema Controller Mode-om. Etapa I je završna provera lokalnog kandidata. [Specifikacija](docs/CINEMA_PARTY_TV_SPECIFICATION.md) · [Pokretanje grupne partije](docs/CINEMA_PARTY_LAN_GUIDE.md) · [Release notes](docs/RELEASE_NOTES_V0_4_1_ALPHA.md) |
-| v0.5.0-alpha | Kompletan UI/UX redizajn mobilnog i TV klijenta, tutorijal i šira integracija QR kodova. Etape A i B su vizuelno odobrene, a etapa C je fizički potvrđena sa 8/8. Etapa D čeka odobrenje vizuelnog koncepta. [Mobilni Design System](docs/V0_5_MOBILE_INVESTIGATION.md) · [Specifikacija etape A](docs/V0_5_CINEMA_INVESTIGATION.md) · [UI/UX backlog](UI_UX_BACKLOG.md) |
+| v0.5.0-alpha | Kompletan UI/UX redizajn mobilnog i TV klijenta, tutorijal i šira integracija QR kodova. Etape A i B su vizuelno odobrene, a etapa C je fizički potvrđena sa 8/8. Etape D–H imaju lokalne checkpoint-e. Korisnik je odobrio svih 11 stavki etape I i prethodnih dorada. [Kako se igra i dosijei uloga](docs/V0_5_MOBILE_HELP.md). [Mobilni Design System](docs/V0_5_MOBILE_INVESTIGATION.md) · [Specifikacija etape A](docs/V0_5_CINEMA_INVESTIGATION.md) · [UI/UX backlog](UI_UX_BACKLOG.md) |
 | v0.6.0-alpha | Ilustracije, animacije, filmske scene i tranzicije na mobilnom i TV klijentu. |
 | v0.7.0-alpha i kasnije | Javna infrastruktura i dalji razvoj prema postojećem planu |
 | v1.2 | Direktna Google Cast integracija. |

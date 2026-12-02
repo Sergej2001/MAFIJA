@@ -2,6 +2,8 @@ import { SymbolView } from 'expo-symbols';
 import type { SymbolViewProps } from 'expo-symbols';
 
 const symbols = {
+  archive: { ios: 'folder', android: 'folder_open', web: 'folder_open' },
+  book: { ios: 'book', android: 'menu_book', web: 'menu_book' },
   departure: { ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' },
   warning: { ios: 'exclamationmark.triangle', android: 'warning', web: 'warning' },
   tv: { ios: 'tv', android: 'tv', web: 'tv' },

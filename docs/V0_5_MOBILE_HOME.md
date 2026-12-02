@@ -65,8 +65,8 @@ webu. Ova proba ne potvrđuje ulazak u fizičku LAN partiju.
 - Detaljan pregled svih 19 uloga, njihovih sposobnosti i uslova pobede.
 - Pravila svih režima — CLASSIC, EXTENDED i CUSTOM.
 - Dve funkcionalne kartice na početnom ekranu — **Dosijei uloga** i
-  **Pravila igre**.
+  **Kako se igra**.
 - Kompletna podrška za srpski i engleski u vodiču, pravilima, dosijeima
   i karticama.
 
-Sve stavke moraju biti završene pre javnog izdanja.
+Implementacija i otvorene provere navedene su u [dokumentaciji etape I](V0_5_MOBILE_HELP.md).

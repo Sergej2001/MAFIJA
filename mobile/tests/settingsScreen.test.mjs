@@ -41,6 +41,7 @@ function nodes(node) {
 const investigationUI = {
   InvestigationButton: 'InvestigationButton', InvestigationIcon: 'InvestigationIcon',
   InvestigationScreen: 'InvestigationScreen', InvestigationNotice: 'InvestigationNotice',
+  HelpRouteLinks: 'HelpRouteLinks',
   InvestigationHeader: 'InvestigationHeader', InvestigationLanguageChoices: 'InvestigationLanguageChoices',
   CaseDocument: 'CaseDocument', CaseFolder: 'CaseFolder', DocumentText: 'DocumentText',
   investigation: { color: {}, space: {}, text: {}, border: {}, phase: {} }, displayFont: 'monospace',
@@ -60,6 +61,7 @@ test('home keeps real navigation, reports the configured version and gates room 
   buttons.forEach(node => node.props.onPress());
   assert.deepEqual(navigated, ['/settings', '/create-room', '/join-room']);
   assert.ok(home.some(node => node.children.includes('3.2.1')));
+  assert.ok(home.some(node => node.type === 'HelpRouteLinks'));
   restoring = true;
   assert.equal(nodes(Home()).find(n => n.props?.label === 'Kreiraj sobu').props.disabled, true);
 });
@@ -80,6 +82,7 @@ test('the settings screen shares the language picker and keeps only personal con
   assert.equal(english.find(n => n.type === 'InvestigationLanguageChoices').props.locale, 'en');
   assert.equal(english.find(n => n.type === 'AudioPreferenceControls').props.appearance, 'investigation');
   assert.equal(english.some(n => n.props?.label === translations.en.settings.audioPilot), false);
+  assert.ok(english.some(node => node.type === 'HelpRouteLinks'));
 });
 
 test('stored language is validated and the last selection wins across overlapping writes', async () => {
@@ -210,14 +213,13 @@ test('folding local controls leaves the phase view and its selection key intact 
   const game = { gameId:'game', round:1, phase:'ROLE_REVEAL', totalPlayerCount:4, readyPlayerCount:1 };
   const privateRole = { role:'CIVILIAN', team:'TOWN', ready:true, mafiaTeammateIds:[] };
   const useRoom = () => ({ session:{room,playerId:'human',sessionToken:'test'}, game, privateRole });
-  let open = false;
-  let tab = 'room';
+  const state = [null, 'room', undefined, 'ALL'];
   let cursor = 0;
   const { RoomControls } = await load('../src/components/investigation/RoomControls.tsx', {
     ...ui, ...investigationUI, React:{...ui.React, Fragment:'Fragment'},
     InvestigationDialog:'InvestigationDialog', InvestigationHeaderActions:'InvestigationHeaderActions',
     AudioPreferenceControls:'AudioPreferenceControls', InvestigationRoomAudio:'InvestigationRoomAudio',
-    useState: () => cursor++ === 0 ? [open, value => { open = value; }] : [tab, value => { tab = value; }],
+    useState: () => { const index = cursor++; return [state[index], value => { state[index] = value; }]; },
     useRoom, useOptionalAudio: () => null, investigationLobby,
     useLanguage: () => ({ language:'en', t:translations.en }),
   });
@@ -236,7 +238,7 @@ test('folding local controls leaves the phase view and its selection key intact 
 
   function toggle() {
     const rendered = renderControls();
-    if (open) rendered.find(node => node.type === 'InvestigationDialog').props.onDismiss();
+    if (state[0]) rendered.find(node => node.type === 'InvestigationDialog').props.onDismiss();
     else {
       rendered.find(node => node.type === 'InvestigationHeader').props.action.props.audio.onPress();
       renderControls().find(node => node.props?.label === 'Personal audio').props.onPress();
@@ -256,6 +258,36 @@ test('folding local controls leaves the phase view and its selection key intact 
     toggle();
     assert.deepEqual(nodes(GameScreen()).find(node => node.type === component).props, phaseView.props);
   }
+  const { helpCopy } = await import('../src/i18n/helpTranslations.ts');
+  const { RoomControls: HelpControls } = await load('../src/components/investigation/RoomControls.tsx', {
+    ...ui, ...investigationUI, React:{...ui.React, Fragment:'Fragment'},
+    InvestigationDialog:'InvestigationDialog', InvestigationHeaderActions:'InvestigationHeaderActions',
+    HelpLinks:'HelpLinks', Guide:'Guide', RoleArchive:'RoleArchive', RoleDetails:'RoleDetails',
+    AudioPreferenceControls:'AudioPreferenceControls', helpCopy, investigationLobby, useRoom,
+    useOptionalAudio: () => ({ roomAudio:{ status:null, send:() => assert.fail('help changed audio') } }),
+    useState: () => { const index = cursor++; return [state[index], value => { state[index] = value; }]; },
+    useLanguage: () => ({language:'en', t:translations.en}),
+  });
+  const helpUI = () => { cursor = 0; return nodes(HelpControls({title:'Game'})); };
+  const back = () => helpUI().find(node => node.type === 'InvestigationDialog').props.onDismiss();
+  game.phase = 'NIGHT';
+  const privatePhase = nodes(GameScreen()).find(node => node.type === 'NightActionView');
+  helpUI().find(node => node.type === 'InvestigationHeader').props.action.props.settings.onPress();
+  helpUI().find(node => node.type === 'HelpLinks').props.onOpen('archive');
+  const archive = helpUI().find(node => node.type === 'RoleArchive');
+  archive.props.onFilter('TOWN');
+  archive.props.onRole('DETECTIVE');
+  assert.equal(helpUI().find(node => node.type === 'RoleDetails').props.role, 'DETECTIVE');
+  back();
+  assert.equal(helpUI().find(node => node.type === 'RoleArchive').props.filter, 'TOWN');
+  back();
+  helpUI().find(node => node.type === 'HelpLinks').props.onOpen('guide');
+  assert.ok(helpUI().some(node => node.type === 'Guide'));
+  assert.deepEqual(nodes(GameScreen()).find(node => node.type === 'NightActionView').props, privatePhase.props);
+  game.phase = 'VOTING';
+  assert.ok(nodes(GameScreen()).some(node => node.type === 'VotingView'));
+  back();
+  back();
   game.phase = 'NIGHT';
   toggle();
   game.phase = 'DAY_RESULTS';

@@ -1,27 +1,5 @@
-import { Text, StyleSheet } from 'react-native';
-
-import { AppScreen } from '../components/ui/AppScreen';
-import { Colors } from '../constants/colors';
-import { useLanguage } from '../i18n/LanguageContext';
+import { HelpScreen } from '../components/help/HelpNavigation';
 
 export default function RulesScreen() {
-  const { t } = useLanguage();
-
-  return (
-    <AppScreen
-      title={t.rules.title}
-      subtitle={t.rules.description}
-    >
-      <Text style={styles.text}>
-        {t.common.comingSoon}
-      </Text>
-    </AppScreen>
-  );
+  return <HelpScreen section="guide" />;
 }
-
-const styles = StyleSheet.create({
-  text: {
-    color: Colors.textSecondary,
-    fontSize: 16,
-  },
-});

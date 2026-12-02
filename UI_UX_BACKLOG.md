@@ -6,11 +6,10 @@ Etapa A je završena. Korisnik je vizuelno odobrio svih osam TV ekrana u Crimina
 
 Etape E, F, G i H su implementirane i čekaju objedinjeni fizički i vizuelni pregled. [Podešavanje i tok mobilne partije](docs/V0_5_MOBILE_GAME.md).
 
-Pre javnog izdanja, etapa I obuhvata kompletan **Kako se igra / How to Play**,
-pravila CLASSIC, EXTENDED i CUSTOM režima, pregled svih 19 uloga sa
-sposobnostima i uslovima pobede i funkcionalne kartice **Dosijei uloga**
-i **Pravila igre** na početnom ekranu. Sav sadržaj i kartice moraju biti
-dostupni na srpskom i engleskom.
+Etapa I uvodi produkcijski **Kako se igra / How to Play**, pravila CLASSIC,
+EXTENDED i CUSTOM režima i dvojezične dosijee svih 19 uloga. Kartice su
+dostupne sa početnog ekrana i iz podešavanja. Etapa je završena uz
+korisničko vizuelno odobrenje 11/11 stavki. Fizičke provere ostaju otvorene. [Sadržaj i provere](docs/V0_5_MOBILE_HELP.md).
 
 Primedbe sa pojedinačnog praktičnog testiranja v0.2.0-alpha na iPhone-u.
 

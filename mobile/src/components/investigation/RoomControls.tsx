@@ -6,6 +6,11 @@ import { useLanguage } from '../../i18n/LanguageContext';
 import { investigationLobby } from '../../i18n/investigationLobby';
 import { useRoom } from '../../stores/RoomContext';
 import { AudioPreferenceControls } from '../ui/AudioPreferenceControls';
+import { Guide, RoleArchive, RoleDetails } from '../help/HelpContent';
+import type { HelpSection } from '../help/HelpContent';
+import { HelpLinks } from '../help/HelpNavigation';
+import { helpCopy } from '../../i18n/helpTranslations';
+import type { Role, Team } from '../../types/game';
 import { InvestigationButton, InvestigationDialog } from './controls';
 import { InvestigationIcon } from './InvestigationIcon';
 import { InvestigationLanguageChoices } from './settings';
@@ -19,8 +24,20 @@ export function RoomControls({ title, onBack, onLeave, leaveLabel, leaveDisabled
   const { session } = useRoom();
   const audio = useOptionalAudio();
   const copy = investigationLobby[language];
-  const [panel, setPanel] = useState<'audio' | 'settings' | null>(null);
+  const [panel, setPanel] = useState<'audio' | 'settings' | HelpSection | null>(null);
   const [audioTab, setAudioTab] = useState<'room' | 'personal'>('room');
+  const [helpRole, setHelpRole] = useState<Role>();
+  const [helpFilter, setHelpFilter] = useState<Team | 'ALL'>('ALL');
+  const help = panel === 'guide' || panel === 'archive' ? panel : null;
+  function openHelp(section: HelpSection) {
+    setHelpRole(undefined);
+    setHelpFilter('ALL');
+    setPanel(section);
+  }
+  function closeSettingsView() {
+    if (helpRole) setHelpRole(undefined);
+    else setPanel(help ? 'settings' : null);
+  }
   const incomingProposal = audio?.roomAudio.status?.proposal?.playerId === session?.playerId && Boolean(session);
   return <>
     <InvestigationHeader title={title} back={onBack ? { label: t.common.back, onPress: onBack } : undefined}
@@ -41,15 +58,23 @@ export function RoomControls({ title, onBack, onLeave, leaveLabel, leaveDisabled
         {audioTab === 'room' ? <InvestigationRoomAudio /> :
           <CaseDocument title={copy.personal}><AudioPreferenceControls appearance="investigation" /></CaseDocument>}
       </InvestigationDialog>}
-      {panel === 'settings' && <InvestigationDialog visible presentation="sheet" title={t.settings.title}
-        titleIcon={<InvestigationIcon name="settings" color={investigation.color.accent} />}
-        cancelLabel={copy.close} onDismiss={() => setPanel(null)}>
-        <CaseDocument title={t.settings.language}>
-          <InvestigationLanguageChoices language={language} locale={language} change={setLanguage} />
-        </CaseDocument>
-        <CaseDocument title={t.settings.audio}><AudioPreferenceControls appearance="investigation" /></CaseDocument>
-        {onLeave && <InvestigationButton label={leaveLabel ?? t.lobby.leave} variant="destructiveOutline" disabled={leaveDisabled}
-          onPress={() => { setPanel(null); onLeave(); }} />}
+      {(panel === 'settings' || help) && <InvestigationDialog visible presentation="sheet"
+        title={help ? helpCopy[language][help] : t.settings.title}
+        titleIcon={<InvestigationIcon name={help === 'archive' ? 'archive' : help === 'guide' ? 'book' : 'settings'}
+          color={investigation.color.accent} />}
+        dismissAtTop={help !== null} contentKey={helpRole ?? panel ?? undefined}
+        cancelLabel={help ? t.common.back : copy.close} onDismiss={closeSettingsView}>
+        {help === 'guide' ? <Guide /> : help === 'archive'
+          ? helpRole ? <RoleDetails role={helpRole} /> : <RoleArchive filter={helpFilter} onFilter={setHelpFilter} onRole={setHelpRole} />
+          : <>
+            <HelpLinks onOpen={openHelp} />
+            <CaseDocument title={t.settings.language}>
+              <InvestigationLanguageChoices language={language} locale={language} change={setLanguage} />
+            </CaseDocument>
+            <CaseDocument title={t.settings.audio}><AudioPreferenceControls appearance="investigation" /></CaseDocument>
+            {onLeave && <InvestigationButton label={leaveLabel ?? t.lobby.leave} variant="destructiveOutline" disabled={leaveDisabled}
+              onPress={() => { setPanel(null); onLeave(); }} />}
+          </>}
       </InvestigationDialog>}
   </>;
 }

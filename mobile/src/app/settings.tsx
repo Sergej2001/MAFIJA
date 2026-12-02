@@ -1,3 +1,4 @@
+import { HelpRouteLinks } from '../components/help/HelpNavigation';
 import { useRouter } from 'expo-router';
 import type { Href } from 'expo-router';
 
@@ -27,6 +28,7 @@ export default function SettingsScreen() {
       <CaseDocument title={t.settings.audio}>
         <AudioPreferenceControls appearance="investigation" />
       </CaseDocument>
+      <HelpRouteLinks />
       {AUDIO_PILOT_ENABLED && (
         <InvestigationButton label={t.settings.audioPilot} variant="outline" onPress={() => router.push('/audio-pilot' as Href)} />
       )}

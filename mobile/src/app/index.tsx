@@ -1,3 +1,4 @@
+import { HelpRouteLinks } from '../components/help/HelpNavigation';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
@@ -54,6 +55,7 @@ export default function HomeScreen() {
         </View>
       </CaseFolder>
 
+      <HelpRouteLinks />
       {version && <Text style={styles.version}>{t.home.version} {version}</Text>}
     </InvestigationScreen>
   );

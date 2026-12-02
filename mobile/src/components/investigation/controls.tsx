@@ -12,8 +12,8 @@ import { investigation as theme } from './theme';
 const { color, space, text, size, border } = theme;
 type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'destructive' | 'paper' | 'destructiveOutline';
 
-export function InvestigationButton({ label, onPress, icon, iconOnly = false, selected, variant = 'primary', disabled = false, loading = false }: {
-  label: string; onPress: () => void; icon?: ReactNode; iconOnly?: boolean; selected?: boolean; variant?: ButtonVariant; disabled?: boolean; loading?: boolean;
+export function InvestigationButton({ label, onPress, icon, iconOnly = false, selected, expanded, variant = 'primary', disabled = false, loading = false }: {
+  label: string; onPress: () => void; icon?: ReactNode; iconOnly?: boolean; selected?: boolean; expanded?: boolean; variant?: ButtonVariant; disabled?: boolean; loading?: boolean;
 }) {
   const [focused, setFocus] = useState(false);
   const inactive = disabled || loading;
@@ -26,6 +26,7 @@ export function InvestigationButton({ label, onPress, icon, iconOnly = false, se
       aria-disabled={inactive}
       aria-busy={loading}
       aria-pressed={selected}
+      aria-expanded={expanded}
       accessibilityState={selected === undefined ? undefined : { selected }}
       disabled={inactive}
       onPress={onPress}
@@ -138,9 +139,9 @@ export function InvestigationSwitch(props: ToggleProps) {
   return <InvestigationToggle kind="switch" {...props} />;
 }
 
-export function InvestigationDialog({ visible, title, children, onDismiss, onClosed, cancelLabel, confirm, presentation = 'dialog', titleIcon }: {
+export function InvestigationDialog({ visible, title, children, onDismiss, onClosed, cancelLabel, confirm, presentation = 'dialog', titleIcon, contentKey, dismissAtTop = false }: {
   visible: boolean; title: string; children: ReactNode; onDismiss: () => void; onClosed?: () => void; cancelLabel: string;
-  presentation?: 'dialog' | 'sheet'; titleIcon?: ReactNode;
+  presentation?: 'dialog' | 'sheet'; titleIcon?: ReactNode; contentKey?: string; dismissAtTop?: boolean;
   confirm?: { label: string; onPress: () => void; destructive?: boolean };
 }) {
   const heading = useRef<ComponentRef<typeof Text>>(null);
@@ -149,18 +150,20 @@ export function InvestigationDialog({ visible, title, children, onDismiss, onClo
     const target = findNodeHandle(heading.current);
     if (typeof target === 'number') AccessibilityInfo.setAccessibilityFocus(target);
   }
+  const dismiss = <InvestigationButton variant={titleIcon ? 'paper' : 'secondary'} label={cancelLabel} onPress={onDismiss} />;
   return (
     <Modal transparent visible={visible} animationType="none" onRequestClose={onDismiss} onShow={focusHeading}
       onDismiss={onClosed}>
       <SafeAreaView style={styles.backdrop}>
-        <ScrollView contentContainerStyle={[styles.dialogScroll, presentation === 'sheet' && styles.sheetScroll]} keyboardShouldPersistTaps="handled">
+        <ScrollView key={contentKey} contentContainerStyle={[styles.dialogScroll, presentation === 'sheet' && styles.sheetScroll]} keyboardShouldPersistTaps="handled">
           <View accessibilityViewIsModal style={[styles.dialog, presentation === 'sheet' && styles.sheet]}>
             {titleIcon ? <View style={styles.sheetHeading}>
               {titleIcon}
               <Text ref={heading} accessibilityRole="header" style={[styles.dialogTitle, styles.sheetTitle]}>{title}</Text>
             </View> : <Text ref={heading} accessibilityRole="header" style={styles.dialogTitle}>{title}</Text>}
+            {dismissAtTop && dismiss}
             {children}
-            <InvestigationButton variant={titleIcon ? "paper" : "secondary"} label={cancelLabel} onPress={onDismiss} />
+            {!dismissAtTop && dismiss}
             {confirm && <InvestigationButton label={confirm.label} onPress={confirm.onPress}
               variant={confirm.destructive ? 'destructive' : 'primary'} />}
           </View>

@@ -18,6 +18,7 @@ export type PlayerDossierProps = {
   selfLabel?: string;
   publicStatusLabel?: string;
   detail?: string;
+  archiveTag?: { teamLabel: string; color: string };
   revealedRole?: { name: string; color: string };
   interactionDisabled?: boolean;
   selection?: DossierSelection;
@@ -38,11 +39,11 @@ function Silhouette({ compact, crossedOut }: { compact: boolean; crossedOut?: bo
   );
 }
 
-export function PlayerDossier({ name, status, language, host = false, selfLabel, publicStatusLabel, detail, revealedRole, interactionDisabled = false, selection, onPress, variant = 'regular' }: PlayerDossierProps) {
+export function PlayerDossier({ name, status, language, host = false, selfLabel, publicStatusLabel, detail, archiveTag, revealedRole, interactionDisabled = false, selection, onPress, variant = 'regular' }: PlayerDossierProps) {
   const [focused, setFocus] = useState(false);
   const state = dossierState(status, host, selection, language);
   const horizontal = variant === 'horizontal' && !revealedRole;
-  const publicLabel = publicStatusLabel ?? state.publicLabel;
+  const publicLabel = archiveTag?.teamLabel ?? publicStatusLabel ?? state.publicLabel;
   const disabled = interactionDisabled || state.disabled;
   const copy = [name, revealedRole?.name, publicLabel, selfLabel, detail, state.selectionLabel].filter(Boolean).join(', ');
   const card = [
@@ -59,10 +60,10 @@ export function PlayerDossier({ name, status, language, host = false, selfLabel,
         <InvestigationIcon name="departure" color={color.secondary} size={14} />
       </View>}
       <View style={styles.identity}>
-        <Text style={[styles.name, !horizontal && styles.center]}>{name}</Text>
+        <Text style={[styles.name, !horizontal && styles.center, archiveTag && { color: archiveTag.color }]}>{name}</Text>
         {revealedRole
           ? <Text style={[styles.roleName, styles.center, { color: revealedRole.color }]}>{revealedRole.name}</Text>
-          : <Text style={[styles.status, !horizontal && styles.center, state.crossedOut && styles.eliminated]}>{publicLabel}</Text>}
+          : !archiveTag && <Text style={[styles.status, !horizontal && styles.center, state.crossedOut && styles.eliminated]}>{publicLabel}</Text>}
         {detail && <Text style={[styles.status, !horizontal && styles.center]}>{detail}</Text>}
         {selfLabel && <Text style={[styles.selection, !horizontal && styles.center]}>{selfLabel}</Text>}
         {selection && selection !== 'available' && (

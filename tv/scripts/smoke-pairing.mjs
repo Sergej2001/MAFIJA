@@ -219,6 +219,7 @@ async function verifyPublishedLabels(snapshot) {
         for (const [width, height] of [[1280, 720], [1920, 1080], [3840, 2160]]) {
           await setViewport(width, height);
           assert.equal(await evaluate("document.querySelectorAll('#roster .member-role').length"), count);
+          assert.equal(await evaluate("document.querySelectorAll('#roster .role-thumbnail[src*=\"serial-killer-thumb.webp\"]').length"), count);
           assert.equal(await evaluate("document.querySelectorAll('#roster .member-team, #roster .member-status').length"), 0);
           assert.equal(await evaluate("document.querySelectorAll('#roster [data-life=departed] .departure-mark').length"), Math.floor(count / 3));
           assert.ok(await evaluate(`[...document.querySelectorAll('#roster .dossier')].every(card => {
@@ -250,8 +251,13 @@ async function verifyPublishedLabels(snapshot) {
       await render({ ...scoped, phase: 'GAME_OVER', winner: 'DRAW' }, language, revision++);
       assert.deepEqual(await evaluate("[...document.querySelectorAll('#roster .member-role')].map(role => getComputedStyle(role).color)"),
         ['rgb(124, 37, 31)', 'rgb(54, 90, 55)', 'rgb(102, 63, 120)']);
-      await render({ ...scoped, phase: 'NIGHT' }, language, revision++);
+      const morning = { eliminated: [{ nickname: 'Published', role: 'DETECTIVE' }, { nickname: 'Hidden' }], revived: [] };
+      await render({ ...scoped, phase: 'DAY_RESULTS', morning }, language, revision++);
+      assert.equal(await evaluate("document.querySelectorAll('#detail .role-thumbnail[src*=\"detective-thumb.webp\"]').length"), 1);
+      assert.equal(await evaluate("document.querySelectorAll('#detail .role-thumbnail').length"), 1);
+      await render({ ...scoped, phase: 'NIGHT', morning }, language, revision++);
       assert.equal(await evaluate("document.querySelectorAll('#roster .member-role').length"), 0);
+      assert.equal(await evaluate("document.querySelectorAll('.role-thumbnail').length"), 0);
       for (const row of outcomes) {
         const [outcome] = row;
         const result = await render({ ...state, phase: 'VOTE_RESULTS', ballot: { outcome, eliminated: null } }, language, revision++);
@@ -770,6 +776,10 @@ try {
   const allowed = new Set(['/tv/', '/tv/board.js', '/tv/investigation.js', '/tv/projection.js', '/tv/qrcode.mjs', '/api/cinema/snapshot', '/tv/screen.css', '/tv/screen.js', '/favicon.ico', '/api/cinema/pair', '/api/cinema/session']);
   allowed.add('/tv/visual/mafija-mark.png');
   allowed.add('/tv/visual/mafija-favicon.png');
+  allowed.add('/tv/role-thumbnails.js');
+  const { readFile } = await import('node:fs/promises');
+  const visualRoles = JSON.parse(await readFile(new URL('../../mobile/assets/visual/index.json', import.meta.url)));
+  for (const { slug } of Object.values(visualRoles)) allowed.add(`/tv/visual/roles/${slug}-thumb.webp`);
   for (const path of ['/tv/audio/room-output.js', '/tv/audio/browser-adapter.js', '/tv/audio/public-player.js',
     ...['lease','manager','effects','narration','preferences','scenes','catalog'].map(name => `/tv/shared-audio/${name}.js`)]) allowed.add(path);
   if (audioRun) allowed.add('/api/cinema/audio');

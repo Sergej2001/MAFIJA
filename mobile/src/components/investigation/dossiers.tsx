@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { dossierColumns, dossierState, timerDisplay } from './presentation';
 import type { DossierSelection, DossierStatus, InvestigationLanguage } from './presentation';
 import { InvestigationIcon } from './InvestigationIcon';
 import { CaseDocument, displayFont } from './surfaces';
+import { roleIllustration } from './roleIllustration';
 import { investigation as theme } from './theme';
+import type { Role } from '../../types/game';
 
 const { color, border, space, size, text, shadow } = theme;
 
@@ -20,17 +22,24 @@ export type PlayerDossierProps = {
   detail?: string;
   archiveTag?: { teamLabel: string; color: string };
   revealedRole?: { name: string; color: string };
+  portraitRole?: Role;
   interactionDisabled?: boolean;
   selection?: DossierSelection;
   onPress?: () => void;
   variant?: 'regular' | 'small' | 'horizontal';
 };
 
-function Silhouette({ compact, crossedOut }: { compact: boolean; crossedOut?: boolean }) {
+export function DossierPortrait({ role, compact = false, crossedOut, detailed = false }: {
+  role?: Role; compact?: boolean; crossedOut?: boolean; detailed?: boolean;
+}) {
+  const source = role && roleIllustration(role, detailed ? 'portrait' : 'thumb');
+  const [failedSource, setFailedSource] = useState<typeof source>();
   return (
-    <View aria-hidden style={[styles.portrait, compact && styles.smallPortrait]}>
+    <View aria-hidden style={[styles.portrait, compact && styles.smallPortrait, detailed && Boolean(source) && styles.detailedPortrait]}>
       <View style={styles.head} />
       <View style={styles.shoulders} />
+      {source && source !== failedSource && <Image key={role} aria-hidden source={source} resizeMode="cover"
+        onError={() => setFailedSource(source)} style={styles.roleImage} />}
       {crossedOut && <View style={styles.cross} pointerEvents="none">
         <View style={[styles.strike, styles.strikeForward]} />
         <View style={[styles.strike, styles.strikeBack]} />
@@ -39,7 +48,7 @@ function Silhouette({ compact, crossedOut }: { compact: boolean; crossedOut?: bo
   );
 }
 
-export function PlayerDossier({ name, status, language, host = false, selfLabel, publicStatusLabel, detail, archiveTag, revealedRole, interactionDisabled = false, selection, onPress, variant = 'regular' }: PlayerDossierProps) {
+export function PlayerDossier({ name, status, language, host = false, selfLabel, publicStatusLabel, detail, archiveTag, revealedRole, portraitRole, interactionDisabled = false, selection, onPress, variant = 'regular' }: PlayerDossierProps) {
   const [focused, setFocus] = useState(false);
   const state = dossierState(status, host, selection, language);
   const horizontal = variant === 'horizontal' && !revealedRole;
@@ -55,7 +64,7 @@ export function PlayerDossier({ name, status, language, host = false, selfLabel,
   const contents = (
     <>
       {!horizontal && <View aria-hidden style={styles.pin} />}
-      <Silhouette compact={variant !== 'regular'} crossedOut={state.crossedOut} />
+      <DossierPortrait role={portraitRole} compact={variant !== 'regular'} crossedOut={state.crossedOut} />
       {revealedRole && status === 'departed' && <View aria-hidden style={styles.departureMark}>
         <InvestigationIcon name="departure" color={color.secondary} size={14} />
       </View>}
@@ -124,13 +133,12 @@ export function InvestigationNotice({ message, tone = 'info' }: {
   return <Text accessibilityRole={tone === 'error' ? 'alert' : 'text'} style={[styles.notice, { color: ink, borderColor: ink }]}>{message}</Text>;
 }
 
-/** Intended for the current player's authorized private role data. */
-export function RoleDossier({ title, description, team, stamp, children }: {
-  title: string; description: string; team: keyof typeof theme.team; stamp?: ReactNode; children?: ReactNode;
+export function RoleDossier({ title, description, team, role, stamp, children }: {
+  title: string; description: string; team: keyof typeof theme.team; role?: Role; stamp?: ReactNode; children?: ReactNode;
 }) {
   return (
     <CaseDocument title={title} stamp={stamp}>
-      <View style={[styles.rolePortrait, { borderColor: theme.team[team] }]}><Silhouette compact={false} /></View>
+      <View style={[styles.rolePortrait, { borderColor: theme.team[team] }]}><DossierPortrait role={role} detailed /></View>
       <Text style={styles.description}>{description}</Text>
       {children}
     </CaseDocument>
@@ -162,6 +170,8 @@ const styles = StyleSheet.create({
     backgroundColor: color.portrait, borderColor: color.light, borderWidth: space.xxs, alignSelf: 'center',
   },
   smallPortrait: { width: size.portraitSmall, height: size.portraitSmall },
+  detailedPortrait: { width: 108, height: 144 },
+  roleImage: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
   head: { position: 'absolute', top: '22%', left: '33%', width: '34%', height: '34%', borderRadius: 40, backgroundColor: color.silhouette },
   shoulders: { position: 'absolute', top: '54%', left: '11%', width: '78%', height: '70%', borderRadius: 48, backgroundColor: color.silhouette },
   cross: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },

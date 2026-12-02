@@ -105,6 +105,7 @@ let previousLanguage: Language | undefined;
 export function hideBoard() {
   section.hidden = true;
   if (section.dataset.revealed === 'true') roster.replaceChildren();
+  detail.replaceChildren();
   delete section.dataset.revealed;
   snapshot = undefined;
   deadline = null;
@@ -180,24 +181,25 @@ function layout({ state }: Snapshot, language: Language) {
     count.textContent = state.phase === 'WAITING'
       ? `${state.roster.length} / ${state.capacity}` : `${copy.active} · ${active} / ${state.roster.length}`;
   }
+  const morning = state.phase === 'DAY_RESULTS' ? state.morning : null;
+  const ballot = state.phase === 'VOTE_RESULTS' ? state.ballot : null;
   const outcomes: string[] = [];
-  if (state.morning) {
-    const { eliminated, revived } = state.morning;
+  if (morning) {
+    const { eliminated, revived } = morning;
     outcomes.push(eliminated.length ? `${t.eliminated}: ${eliminated.map(entry => named(entry, language)).join(', ')}` : t.nobody);
     if (revived.length) outcomes.push(`${t.revived}: ${revived.join(', ')}`);
   }
-  if (state.ballot) {
-    outcomes.push(t.votes[state.ballot.outcome]);
-    if (state.ballot.eliminated) outcomes.push(named(state.ballot.eliminated, language));
+  if (ballot) {
+    outcomes.push(t.votes[ballot.outcome]);
+    if (ballot.eliminated) outcomes.push(named(ballot.eliminated, language));
   }
-  const casualties = state.morning?.eliminated.map(player => player.nickname)
-    ?? (state.ballot?.eliminated ? [state.ballot.eliminated.nickname] : []);
+  const casualties = morning?.eliminated ?? (ballot?.eliminated ? [ballot.eliminated] : []);
   detail.replaceChildren();
   if (outcomes.length) detail.append(PublicEventReport(outcomes, casualties, t, state.roster.length > 12));
   if (state.winner) detail.append(WinnerReport(t.rematch));
-  if (state.ballot && (state.ballot.totals?.length || state.ballot.skipVotes)) {
-    const totals = [...(state.ballot.totals ?? [])];
-    if (state.ballot.skipVotes) totals.push({ nickname: t.skipped, votes: state.ballot.skipVotes });
+  if (ballot && (ballot.totals?.length || ballot.skipVotes)) {
+    const totals = [...(ballot.totals ?? [])];
+    if (ballot.skipVotes) totals.push({ nickname: t.skipped, votes: ballot.skipVotes });
     detail.append(VotingReport(totals));
   }
 }

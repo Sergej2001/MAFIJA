@@ -157,11 +157,12 @@ export default function VoteResultsView({
             {result.eliminatedPlayer ? (
               <>
                 <PlayerDossier name={eliminatedPlayerLabel(result.eliminatedPlayer, role => gameTranslations[language].roles[role].name)}
-                  language={language} status="eliminated" publicStatusLabel={d.playerEliminated} />
+                  language={language} status="eliminated" publicStatusLabel={d.playerEliminated}
+                  portraitRole={result.eliminatedPlayer.role} />
 
-                <Text style={styles.description}>
+                {!result.eliminatedPlayer.role && <Text style={styles.description}>
                   {d.roleRemainsSecret}
-                </Text>
+                </Text>}
               </>
             ) : (
               <>

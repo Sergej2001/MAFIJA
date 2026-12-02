@@ -134,6 +134,7 @@ progress::-webkit-progress-value { background: var(--case-accent); }
 }
 .compact-dossier { grid-template-columns: 1.55rem minmax(0, 1fr); align-items: center; align-content: center; }
 .compact-dossier .portrait { width: 1.55rem; height: 2.05rem; }
+.role-thumbnail { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 [data-layout="compact"] #roster .portrait { width: 3.5rem; height: 3.5rem; }
 .dossier:not(.compact-dossier) .identity { text-align: center; }
 .member-name, .member-status { display: block; overflow-wrap: anywhere; }

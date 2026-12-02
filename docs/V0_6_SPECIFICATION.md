@@ -82,26 +82,20 @@ server vratio za taj prikaz.
   web export. Nativne ikone i splash odobravaju se u sopstvenom nativnom
   buildu, uz hladan start na oba sistema. Expo Go i web ne potvrđuju nativni
   izgled. [Expo konfiguracija](https://docs.expo.dev/versions/v58.0.0/config/app/) · [Expo ikone i splash](https://docs.expo.dev/develop/user-interface/splash-screen-and-app-icon/)
-- Mobile predlog koristi lokalni statički katalog sa literalnim
-  `require()` unosima koje Metro može da uključi u iOS, Android i web
-  export. Prvi prototip potvrđuje pakovanje i dekodiranje oba WebP derivata
-  na ciljanim uređajima. Ako neka ciljna platforma ne dekodira WebP u
-  postojećem `Image`, proveriti postojeći izvorni PNG/JPEG put uz ponovnu
-  proveru budžeta. [Expo statički resursi](https://docs.expo.dev/develop/user-interface/assets/)
-- TV već preuzima zajedničke audio resurse iz mobilnog izvora preko
-  [build.mjs](../tv/scripts/build.mjs). Isti obrazac predlaže se za
-  grafiku. TV build iz statičkog manifesta kopira samo odobrene
-  resurse u `tv/dist/visual/`, a Maven profil `cinema-tv` pakuje ih pod
-  `/tv/visual/`. TV build etape B kopira dva eksplicitno navedena PNG
-  fajla, uključuje ih u digest i verzioniše reference u HTML-u.
-  Manifest za ilustracije planiran je za C. Izvorni PNG i pregledne
-  varijante nisu deo produkcijskih buildova.
-- Jedan kanonski direktorijum `mobile/assets/visual/` i manifest
-  `mobile/assets/visual/index.json` za oba klijenta. Manifest beleži ID,
-  putanje, dimenzije, hash i zapis o poreklu i pravima korišćenja.
-  Provera builda odbija nedostajuće ili dodatne role ID-jeve, duplikate,
-  odstupanja dimenzija i prekoračenja budžeta. Izlazni bajtovi zajedničkog
-  WebP ili SVG resursa moraju biti isti za mobile i TV.
+- Mobile registruje oba WebP izvoza kroz literalni Metro
+  `require.context()` ograničen na isporučne fajlove uloga. Isti
+  katalog koristi se u iOS, Android i web exportu. Dekodiranje na
+  fizičkim iOS i Android uređajima ostaje za proveru.
+  [Expo statički resursi](https://docs.expo.dev/develop/user-interface/assets/)
+- [TV build](../tv/scripts/build.mjs) kopira dva postojeća PNG fajla
+  brendinga i 19 odobrenih minijatura u `tv/dist/visual/`. Proverava
+  digest i pojedinačni budžet minijature pre kopiranja. Maven profil
+  `cinema-tv` pakuje resurse pod `/tv/visual/`, sa verzionisanim
+  URL-ovima. Arhivski PNG originali ostaju odvojeni od isporuke.
+- [Zajednički katalog](../mobile/assets/visual/index.json) beleži
+  serverske ID-jeve, izvorna imena i digest sva tri fajla po ulozi.
+  Automatizovana provera potvrđuje skup uloga, dimenzije i budžete.
+  [Evidencija isporuke etape C](V0_6_ROLE_ILLUSTRATIONS.md)
 
 ## Inventar i predloženi budžeti
 
@@ -117,7 +111,7 @@ tekst, nadimak ili identitet igrača.
 | `brand/mafija-android-{foreground,background,monochrome}.png` | 3 PNG sloja od 1024 × 1024, 1:1. Foreground i monochrome sa alfom, background neproziran | 100 / 100 / 40 | Znak unutar sigurne zone adaptivne maske. Proveriti kružne, kvadratne i tematske launcher prikaze. |
 | `brand/mafija-splash-{ios,android}.png` | PNG 512 × 512, 1:1, alfa. Pozadinu zadaje Expo konfiguracija | 80 po platformi | Centriran samostalni logo sa natpisom MAFIJA. Android ima dodatne sistemske margine. |
 | `brand/mafija-favicon.png` | PNG 48 × 48, 1:1, alfa | 12 | Zajednički izvozni izvor za TV favicon i Expo web. Proveriti čitljivost u tabu pri 16 i 32 px. |
-| `roles/<slug>-portrait.webp` × 19 | WebP 768 × 1024, 3:4, neproziran | 160 | sRGB, lice u zajedničkoj sigurnoj zoni centralnog kvadratnog izreza. Mobilni privatni dosije i detalj arhive. Izvesti iz radnog mastera od najmanje 1536 × 2048. |
+| `roles/<slug>-portrait.webp` × 19 | WebP 768 × 1024, 3:4, neproziran | 160 | sRGB, lice u zoni kvadratnog izreza. Mobilni privatni dosije i detalj arhive. Izvedeno iz dostavljenih PNG originala odobrenih u etapi C. |
 | `roles/<slug>-thumb.webp` × 19 | WebP 256 × 256, 1:1, neproziran | 32 | Izrez iz istog ilustrativnog mastera, proveriti čitljivost na 44 dp i u 4K TV mreži. Mobilna arhiva, dozvoljeni javni prikazi i završne mreže oba klijenta. |
 | `originals/mafija-role-card-back.png` | Arhivski PNG 1025 × 1534, neproziran, izvorni uspravni odnos oko 2:3 | Izvor 2.373.761 B | Odobrena poleđina za etapu D. Budžet i izvedeni prikaz utvrditi u toj etapi. Izvor se čuva neizmenjen. |
 | Okviri i statusi | Postojeći RN/CSS slojevi. Tamponi i statusi prate postojeći prilagodljivi raspored | 0 | Ponovo koristiti neutralnu siluetu, X, znak odlaska i pečate. Osvetljenje i prelazi iz programskih slojeva uz iste boje i tipografiju. |

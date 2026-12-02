@@ -2,7 +2,7 @@ import { cpSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'no
 
 const output = '.preview/dist';
 mkdirSync(output, { recursive: true });
-for (const name of ['board.js', 'investigation.js', 'projection.js', 'qrcode.mjs', 'screen.css']) {
+for (const name of ['board.js', 'investigation.js', 'projection.js', 'qrcode.mjs', 'role-thumbnails.js', 'screen.css']) {
   copyFileSync(`dist/${name}`, `${output}/${name}`);
 }
 copyFileSync('scripts/preview.mjs', `${output}/preview.mjs`);

@@ -64,16 +64,36 @@ function prepareAudio() {
 }
 
 function versionResources(directory) {
-  const files = readdirSync(directory, { recursive: true }).filter(file => /\.(?:js|mjs|css|html|png)$/.test(file)).sort();
+  const files = readdirSync(directory, { recursive: true }).filter(file => /\.(?:js|mjs|css|html|png|webp)$/.test(file)).sort();
   const hash = createHash('sha256');
   for (const file of files) hash.update(file).update('\0').update(readFileSync(`${directory}/${file}`));
   const version = hash.digest('hex').slice(0, 16);
-  for (const file of files.filter(file => !file.endsWith('.png'))) {
+  for (const file of files.filter(file => /\.(?:js|mjs|css|html)$/.test(file))) {
     const path = `${directory}/${file}`;
     const source = readFileSync(path, 'utf8');
-    writeFileSync(path, source.replace(/(["'])(\.{1,2}\/[^"'\s]+\.(?:m?js|css|png))\1/g,
+    writeFileSync(path, source.replace(/(["'])(\.{1,2}\/[^"'\s]+\.(?:m?js|css|png|webp))\1/g,
       (_, quote, url) => `${quote}${url}?v=${version}${quote}`));
   }
+}
+
+function prepareRoleThumbnails() {
+  const visual = '../mobile/assets/visual';
+  const roles = JSON.parse(readFileSync(`${visual}/index.json`, 'utf8'));
+  const thumbnails = {};
+  const destination = `${staging}/dist/visual/roles`;
+  mkdirSync(destination, { recursive: true });
+  for (const [role, { slug, sha256 }] of Object.entries(roles)) {
+    const name = `${slug}-thumb.webp`;
+    const source = `${visual}/roles/${name}`;
+    assert.match(slug, /^[a-z-]+$/);
+    const bytes = readFileSync(source);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), sha256.thumb, `Invalid thumbnail for ${role}`);
+    assert.ok(bytes.length <= 32 * 1024, `Thumbnail over budget for ${role}`);
+    copyFileSync(source, `${destination}/${name}`);
+    thumbnails[role] = `./visual/roles/${name}`;
+  }
+  writeFileSync(`${staging}/src/role-thumbnails.ts`,
+    `export const roleThumbnails: Readonly<Partial<Record<string, string>>> = ${JSON.stringify(thumbnails)};\n`);
 }
 
 try {
@@ -82,12 +102,12 @@ try {
   if (!pilot) rmSync(`${staging}/src/audio-pilot.ts`);
   copySharedAudio();
   prepareAudio();
+  prepareRoleThumbnails();
   execFileSync(process.execPath, [resolve('node_modules/typescript/bin/tsc'), '-p', `${staging}/tsconfig.json`], { stdio: 'inherit' });
   for (const asset of ['index.html', 'screen.css', ...(pilot ? ['audio-pilot.html'] : [])]) {
     copyFileSync(`src/${asset}`, `${staging}/dist/${asset}`);
   }
   copyFileSync('node_modules/qrcode-generator/dist/qrcode.mjs', `${staging}/dist/qrcode.mjs`);
-  mkdirSync(`${staging}/dist/visual`);
   for (const name of ['mafija-mark.png', 'mafija-favicon.png']) {
     copyFileSync(`../mobile/assets/visual/brand/${name}`, `${staging}/dist/visual/${name}`);
   }

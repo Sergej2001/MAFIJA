@@ -252,7 +252,7 @@ export default function GameScreen() {
   function renderPrivateRole() {
     return (
       <>
-        <RoleDossier title={roleInfo.name} description={roleInfo.description}
+        <RoleDossier title={roleInfo.name} description={roleInfo.description} role={privateRole!.role}
           team={privateRole!.team === 'MAFIA' ? 'mafia' : privateRole!.team === 'TOWN' ? 'town' : 'neutral'}
           stamp={<EvidenceStamp label={language === 'sr' ? 'POVERLJIVO' : 'CONFIDENTIAL'} />}>
           <DocumentText>{g.teams[privateRole!.team]}</DocumentText>

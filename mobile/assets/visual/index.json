@@ -1,0 +1,173 @@
+{
+  "MAFIOSO": {
+    "slug": "mafioso",
+    "original": "Mafijas.png",
+    "sha256": {
+      "original": "74f134a098febbe434ebf93a180b85750d136774c850f20ba7317e9371354fd4",
+      "portrait": "a6fa7b3117b1465c92aece78c6f378da092556d3b34682222cc5b6a41798aa89",
+      "thumb": "e93c248d66b5eea4296a0d36720a3bae23f604f2ed27521d6f832211d4a4648b"
+    }
+  },
+  "SILENCER": {
+    "slug": "silencer",
+    "original": "Kurva.png",
+    "sha256": {
+      "original": "d82eb1803a9401a2052e88c9b23b9b3c664a341a3e843ef70aacd53ca8a2c037",
+      "portrait": "1ed12530e4bb40f1f72eccbeb6dc7d1000e08f4ecf25d19e18023d6b64a1879d",
+      "thumb": "0e165a653751ca0fbd04f58137d6cb3e4e43eb93dba71ef2dfa5c78cd4c7e3c7"
+    }
+  },
+  "CLEANER": {
+    "slug": "cleaner",
+    "original": "Cistac.png",
+    "sha256": {
+      "original": "d793e6c5623e57377674fe634710a70e1569db0f47d11b95a3feffe5697f48ca",
+      "portrait": "6021a9e23a1080d9f2da6b77c5cea8de411d044f7529af145a95935a11842b78",
+      "thumb": "01744976a44f189c85cdb1d0048b5a232bf265d2a9d5197b4f4ddc329165bd2a"
+    }
+  },
+  "FRAMER": {
+    "slug": "framer",
+    "original": "Falsifikator.png",
+    "sha256": {
+      "original": "12b24786326dbf8fc976bfc93e846c53385c443723435d0b08a0350c898f93da",
+      "portrait": "3b1307d82bc705907758fceebd50b67adf42d37ebbf7f3c37cf5312decd100a5",
+      "thumb": "4678c8cc26301afeed99fc2133daa22305931ac4f214f6ce71577f8688139c80"
+    }
+  },
+  "INFORMANT": {
+    "slug": "informant",
+    "original": "Dousnik.png",
+    "sha256": {
+      "original": "7f037613d1479968d0425fee7eee4bdd1ed9a241bcf029517a45bc721ef9a816",
+      "portrait": "1a52dae65c650f324ff16041d0c265340ac5a6731ccf2731172dd6c86deabf06",
+      "thumb": "468535a05fc9a52d097d17a8cf563d4d79c83c983aa66b3d49a5bed043528eb0"
+    }
+  },
+  "HYPNOTIST": {
+    "slug": "hypnotist",
+    "original": "Hipnotizer.png",
+    "sha256": {
+      "original": "c2aff64f10b12fe054239d4152755289bafe2c6af24b075f80a3caed221e2bcf",
+      "portrait": "3428f1f96f05fb2cdce49ce506c1c32a1d731dbe60a066249fa7216104887cde",
+      "thumb": "14ed2fccca6ed1f2c0739283386816c0911a7a8627d71063b98db215a601a041"
+    }
+  },
+  "CIVILIAN": {
+    "slug": "civilian",
+    "original": "Civil.png",
+    "sha256": {
+      "original": "b0f7c203f7d1244503115a9218d99acb0fe74d548656f732f7259d7122f15742",
+      "portrait": "0203a269ebf1cfa79a9abac32c55c3c77dd8efac92668edb8e92daa4fb079c60",
+      "thumb": "e2d25f661f47304e9c0ed06083e2d68459ffa62762db73d8b47d08d2e53ce1e5"
+    }
+  },
+  "DOCTOR": {
+    "slug": "doctor",
+    "original": "Doktor.png",
+    "sha256": {
+      "original": "dc6977117ca24c807ae7e420ce09268f118e5ef2f64b3ecbf9f081363e8947b6",
+      "portrait": "09cfa35126707d4b24df57b2ef2b4a3fc697b410441800bfa5296030ae7751be",
+      "thumb": "54eec8ae64a7f2ef1c7956a92b5b72a671e579bd46913f2e4663a32123bc9f3c"
+    }
+  },
+  "DETECTIVE": {
+    "slug": "detective",
+    "original": "Detektiv.png",
+    "sha256": {
+      "original": "8c617b709b102fece67b63ea0a6c28b991628727252aae8afcc6ca336c02d44b",
+      "portrait": "707c8a693376868d41de55af5aca5cbb5c1d42fe78cb70ba6e0b3b1eaf57d5c6",
+      "thumb": "0332e17edfdbde1ad1a21da5fac40f10a9b0038cacbf15513087528f62bf9488"
+    }
+  },
+  "JOURNALIST": {
+    "slug": "journalist",
+    "original": "Novinar.png",
+    "sha256": {
+      "original": "b9cd08b02279ce217f054085372b2e105d8455414252d06e1ffd5b40defc26a0",
+      "portrait": "795ae35b8cc9d3399e0f02c4fd938b12bc4dc3b43b07893062bfab1f24a28498",
+      "thumb": "660dd45edb27ff10ac653d6561342a7292efaa144b7ce27ed0e7a13f5bc5cdb5"
+    }
+  },
+  "JAILOR": {
+    "slug": "jailor",
+    "original": "Tamnicar.png",
+    "sha256": {
+      "original": "60fd301c6ba0a1a676e5ce8631b80b2e47a2434d91dba492376ddf4a5dedd1fb",
+      "portrait": "66dac9fd280334d5b68c38bb93e3aa271bd62f3272532516e9c4d88c6350b033",
+      "thumb": "99829d87679ec3ff081340dca943fdf48e2e9c05254faa9c81b72fb79c33d630"
+    }
+  },
+  "SHERIFF": {
+    "slug": "sheriff",
+    "original": "Serif.png",
+    "sha256": {
+      "original": "bce76a75e28014bccd796715c9a6a8fc934edb63c7a514af955ab127d6beb279",
+      "portrait": "c6f5d2fd9ba317f9fa28deb880dfb65da8af9a073dd5aff24a6728960b63b3b2",
+      "thumb": "459bdbf0991b80d63dd3272a298e74dcab9ce858cb188458eaf2603f05d425e4"
+    }
+  },
+  "PRIEST": {
+    "slug": "priest",
+    "original": "Svestenik.png",
+    "sha256": {
+      "original": "fe85a93a29c04264b673ab910eda23946aa9c6c7b3414edd753649addc2d056c",
+      "portrait": "792fbaa0109a11108d8a6379910d2934750502d6824cbf1ec69255ea5b29840d",
+      "thumb": "fe40ca22bf408d83b49c612326f78426cf5c36b42c864db719211371c2818d23"
+    }
+  },
+  "BODYGUARD": {
+    "slug": "bodyguard",
+    "original": "Telohranitelj.png",
+    "sha256": {
+      "original": "1749b80aa0981cc72ea26d008ffd00a34bd4a5c493f84614bcb42e0d734ccdb0",
+      "portrait": "27bbe71a735bad16af1cb2ab86d2fa6382906e34df7330a79d3a4305de5c4bf7",
+      "thumb": "487b7345d8f84753034a0497fe7fb10d488e93048c3f38bd0b9e5ce924058f89"
+    }
+  },
+  "MAYOR": {
+    "slug": "mayor",
+    "original": "Gradonacelnik.png",
+    "sha256": {
+      "original": "f7b3171abd369ccde167d99bcfd965761185b57460b4fad6d536ff8a68e79048",
+      "portrait": "fff73049cb5b9f9c64f5420f5333d33e47aaf0b6cd285162ac4f207332bc277b",
+      "thumb": "1f1e6d7d27089f1cd31747512e561e2211b38f212859ed9495885119d9b663b6"
+    }
+  },
+  "JESTER": {
+    "slug": "jester",
+    "original": "Luda.png",
+    "sha256": {
+      "original": "3c8b75c44a197836a5dd38326127d524ebe4ce462edc89365a09a065fd643db2",
+      "portrait": "979177da9545de4482a2db6df89732ca76de5a97c7531246c55c66676907e8f1",
+      "thumb": "7b59e81ccfbe42058063a5459c2275234faf8c11ed9837c1dd771f8a9190eac7"
+    }
+  },
+  "SERIAL_KILLER": {
+    "slug": "serial-killer",
+    "original": "Serijski_ubica.png",
+    "sha256": {
+      "original": "a7a553f31a4f8555e4ba51e365d402f9a8677df2a598f6b1934074b8902d6820",
+      "portrait": "d7ef0131ab409ddf2b9caf64a52b72089e7fc3e3492218456de96badb21f8099",
+      "thumb": "69e0dc22dc70df02b1efbb7c8034b5cca8e2f210973ca6385c17c78c67e945f2"
+    }
+  },
+  "EXECUTIONER": {
+    "slug": "executioner",
+    "original": "Dzelat.png",
+    "sha256": {
+      "original": "13c12e54dc93f0c9da91243e5d434eb03b89b2b6395f97a4f3de78a9c122eea7",
+      "portrait": "fc384815ee73b308516819649e0c4cb9338b2701d979e11445e6473a6e055270",
+      "thumb": "2e16de243582b59ce7bd2b1c0ef4934aa94071df44f679cfd1fc2a56d4013468"
+    }
+  },
+  "MIMIC": {
+    "slug": "mimic",
+    "original": "Mimic.png",
+    "sha256": {
+      "original": "99fb9fcd5ba7e925200b161dc40fefd7c9f124bc212bf4a295150d824a755919",
+      "portrait": "5139b6558ee031b9bb786fdbeceae2f1caa9508320209646e1aa161c760a59d0",
+      "thumb": "d0f2a72549fb3d5f1516bc55745fe8b0cbed921b9eccd8eed10143139ecb8f05"
+    }
+  }
+}

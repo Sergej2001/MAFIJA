@@ -52,7 +52,7 @@ export function RoleArchive({ filter, onFilter, onRole }: {
       <PlayerDossierGrid players={roles.map(role => {
         const team = roleDossiers[role].team;
         return {
-          id: role, name: gameTranslations[language].roles[role].name, language, status: 'active',
+          id: role, name: gameTranslations[language].roles[role].name, language, status: 'active', portraitRole: role,
           archiveTag: { color: investigation.team[teamTone[team]], teamLabel: copy[team] },
           onPress: () => onRole(role),
         };
@@ -70,7 +70,7 @@ export function RoleDetails({ role }: { role: Role }) {
   const victory = entry.victory ?? (dossier.team === 'MAFIA' ? copy.mafiaWin : copy.townWin);
 
   return <CaseFolder>
-    <RoleDossier title={description.name} description={description.description} team={teamTone[dossier.team]}
+    <RoleDossier role={role} title={description.name} description={description.description} team={teamTone[dossier.team]}
       stamp={<EvidenceStamp label={copy[dossier.team]} />}>
       {([
         ['ability', entry.ability], ['timing', entry.timing], ['limits', entry.limits],

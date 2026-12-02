@@ -1,30 +1,45 @@
-# v0.6 etapa C — priprema ilustracija uloga
+# v0.6 etapa C — ilustracije uloga
 
-Polazni pravac je Cinematic Noir 1920–1940 u okviru odobrenog Criminal
-Investigation identiteta. Ovaj plan predlaže motive za pregled. Vizuelni
-koncepti za likove čekaju potvrdu pre izrade kompleta.
+Korisnik je pojedinačno odobrio svih 19 PNG ilustracija u Cinematic Noir
+pravcu. [Zajednički katalog](../mobile/assets/visual/index.json) mapira
+originalne nazive iz ZIP-a na backend ID-jeve i beleži SHA-256 originala,
+portreta i minijatura. Originali se čuvaju bajt za bajt u
+`mobile/assets/visual/originals/roles/`. Korisnički izvor je
+`MAFIJA_v0.6_19_odobrenih_portreta.zip`, SHA-256
+`9bc6dab711303f773c6cb32afccfc557cfb6c44b35ea6a078c315bc4e40a84d4`.
 [Tehnička specifikacija](V0_6_SPECIFICATION.md)
 
-## Prvi pregled
+## Obrađeni resursi
 
-Prvo pripremiti tri referentna portreta, po jedan iz svakog tima:
+| Resurs | Broj | Dimenzije | Ukupna veličina |
+| --- | ---: | --- | ---: |
+| Arhivski PNG | 19 | 1086 × 1448, Serijski ubica 1199 × 1312 | 41.240.935 B |
+| WebP portret | 19 | 768 × 1024 | 2.690.582 B |
+| WebP minijatura | 19 | 256 × 256 | 370.762 B |
+| Isporučni WebP komplet | 38 | Obe varijante | 3.061.344 B, oko 2,92 MiB |
 
-| Referentna uloga | Šta uzorak proverava |
-| --- | --- |
-| Mafijaš (`MAFIOSO`) | Čitljivost lica pod tamnim bočnim osvetljenjem. |
-| Detektiv (`DETECTIVE`) | Prepoznatljivost lika s diskretnim službenim obeležjem. |
-| Luda (`JESTER`) | Raspon stilizacije neutralne uloge uz isti svet, svetlo i format. |
+Očuvane su proporcije. Portret Serijskog ubice koristi horizontalno
+odsecanje do odnosa 3:4. Minijature koriste kvadratne izreze usmerene na
+lice i rekvizite. WebP kvalitet je 88–92 za portrete i 92 za minijature.
+Svaki portret staje u 160 KiB, a svaka minijatura u 32 KiB. TV build
+kopira samo minijature iz istog izvora i verzioniše njihove URL-ove.
 
-Za svaki uzorak prikazati master izrez, portret 3:4 i kvadratnu
-minijaturu na istom pregledu. Prikazati minijature pri 44 dp
-i u simulaciji TV mreže za 20 igrača. Odobrenje ovog pregleda određuje
-medijum, stepen stilizacije, kontrast, kadar i način razlikovanja
-likova. Zatim pripremiti preostale uloge i odvojeno odobriti komplet.
+## Integracija i privatnost
 
-## Predlozi motiva za katalog
+Mobilni klijent koristi portret u privatnom otkrivanju, ličnom dosijeu
+i detaljnom opisu iz arhive. Minijature su u arhivi, uz sopstvene
+noćne akcije, u završnim dosijeima i u javnim rezultatima sa objavljenom
+ulogom. Ostale mete, glasači, igrači u rosteru i oživljavanja zadržavaju
+neutralni prikaz. Na TV-u izbor minijature dolazi samo iz javno
+objavljene eliminacije u tekućoj fazi ili iz završnog dosijea.
+Završnica koristi autoritativni `finalRole` pri `GAME_OVER` i važećem
+`gameId`. Revanš uklanja prethodne portrete. Prikazi čuvaju postojeće
+okvire, boje tima, crveni X i znak odlaska.
 
-Svi likovi treba da budu izmišljeni. Predloženi rekviziti služe
-prepoznavanju ilustracije. Tekst uloge, tim i pravila prikazuju se u UI-ju.
+## Početni predlozi motiva
+
+Ovo je referentni plan pre prijema odobrenih originala. Tačno
+mapiranje isporučenih portreta nalazi se u zajedničkom katalogu.
 
 | Tim | ID | Predloženi vizuelni motiv |
 | --- | --- | --- |
@@ -48,21 +63,33 @@ prepoznavanju ilustracije. Tekst uloge, tim i pravila prikazuju se u UI-ju.
 | Neutralni | `EXECUTIONER` | Stroga formalna odeća i hladno svetlo. |
 | Neutralni | `MIMIC` | Odraz u ogledalu i promena svetla kroz isti kadar. |
 
-## Isporuka i provera
+## Rezultati tehničkih provera
 
-- Master od najmanje 1536 × 2048 po ulozi čuva se odvojeno od
-  isporučnih fajlova. Postaviti lice i prepoznatljiv motiv unutar
-  zajedničke zone kvadratnog izreza. Isporuka su sRGB WebP portreti
-  **768 × 1024** do **160 KiB** i minijature **256 × 256** do **32 KiB**.
-- Predviđeni direktorijum je `mobile/assets/visual/roles/`. Nazive
-  `<slug>-portrait.webp` i `<slug>-thumb.webp` preuzeti iz [inventara
-  specifikacije](V0_6_SPECIFICATION.md#inventar-i-predloženi-budžeti).
-  Zabeležiti izvor i prava korišćenja, dimenzije i SHA-256 za svaki zapis.
-- Tehnička provera etape C traži tačno 19 jedinstvenih serverskih ID-jeva
-  i 38 derivata. Proveriti stvarno dekodiranje, budžete, podudaranje
-  zajedničkih fajlova u mobile i TV buildovima i neutralni fallback.
-- U etapi D prikaz portreta vezati za autorizovanu ličnu ulogu, statički
-  katalog ili serverom odobreni javni ishod. Javni roster tokom igre
-  zadržava neutralnu siluetu. Završne ilustracije prate autoritativni
-  `finalRole` pri `GAME_OVER` i važećem `gameId`. Odobrena poleđina
-  karte ostaje zaseban resurs.
+- Prošlo je 654 backend, 162 mobilna i 16 TV testova. TypeScript,
+  ESLint, TV build, Expo export za iOS, Android i web i
+  `git diff --check` prošli su. Provereni su digest originala,
+  dekodiranje WebP izvozâ i granice pojedinačnih i ukupnih veličina.
+- Chrome je učitao svih 19 minijatura i svih 19 detaljnih portreta
+  u mobilnoj arhivi na srpskom i engleskom. Stvarne CUSTOM partije
+  potvrdile su sopstveni portret pri otkrivanju i noćnoj akciji,
+  javno objavljene eliminacije na telefonu i TV-u, neutralne prikaze
+  kada je opcija otkrivanja isključena, završnice sa 6 i 20 učesnika
+  i povratak u lobi bez prethodnih portreta.
+- TV test nad JAR-om proverio je svih osam faza i šest pobedničkih
+  ishoda. Završni roster je proveren sa 4, 6, 12, 16 i 20 igrača
+  na 720p, 1080p i 4K, na oba jezika. Portret transformisane uloge
+  bira se prema `finalRole`.
+
+## Status checkpointa
+
+Implementacija obuhvata 19/19 uloga i 38 WebP fajlova. Završna fizička
+provera i konačno korisničko vizuelno odobrenje biće objedinjeni nakon
+etape E. Evidencija od 832 automatizovana testa odnosi se na etapu C.
+
+## Fizičke provere
+
+Na iOS-u i Androidu proveriti dekodiranje, čitljivost minijature
+od 44 dp, skrolovanje završnice sa 20 učesnika i neutralni prikaz u
+aktivnim fazama. Na fizičkom TV-u proveriti razlikovanje portreta
+sa tipične udaljenosti. Poleđina karte ostaje zaseban odobreni resurs
+za etapu D.

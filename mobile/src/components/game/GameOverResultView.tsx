@@ -190,6 +190,7 @@ export default function GameOverResultView({
           <PlayerDossierGrid players={result.playerRoles.map(player => ({
             id: player.id, name: player.nickname, language, status: dossierStatus[player.finalStatus],
             publicStatusLabel: copy[player.finalStatus],
+            portraitRole: player.finalRole,
             revealedRole: { name: roles[player.finalRole].name, color: teamColors[player.finalTeam] },
           }))} />
         </CaseDocument>

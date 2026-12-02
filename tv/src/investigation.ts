@@ -1,4 +1,5 @@
-import type { FinalDossier, Snapshot } from './projection.js';
+import type { Elimination, FinalDossier, Snapshot } from './projection.js';
+import { roleThumbnails } from './role-thumbnails.js';
 
 type Member = Snapshot['state']['roster'][number];
 type Status = 'alive' | 'out' | 'departed';
@@ -21,12 +22,21 @@ export function EvidenceStamp(text: string) {
 
 type RevealedRole = { role: string; team: FinalDossier['finalTeam'] };
 
-export function PlayerDossier(member: Member, labels: DossierLabels, compact = false, revealed?: RevealedRole) {
+export function PlayerDossier(member: Member, labels: DossierLabels, compact = false, revealed?: RevealedRole,
+                              publishedRole?: string) {
   const status = member.departed ? 'departed' : member.alive ? 'alive' : 'out';
   const card = element('li', compact ? 'dossier compact-dossier' : 'dossier');
   card.dataset.life = status;
   const portrait = element('span', 'portrait');
   portrait.setAttribute('aria-hidden', 'true');
+  const source = publishedRole && Object.hasOwn(roleThumbnails, publishedRole) ? roleThumbnails[publishedRole] : undefined;
+  if (source) {
+    const image = element('img', 'role-thumbnail');
+    image.alt = '';
+    image.addEventListener('error', () => image.remove(), { once: true });
+    image.src = source;
+    portrait.append(image);
+  }
   const identity = element('span', 'identity');
   identity.append(element('span', 'member-name', member.nickname));
   const statusLabel = labels[status];
@@ -61,16 +71,16 @@ export function RevealedEvidenceGrid(roster: HTMLElement, dossiers: FinalDossier
   roster.replaceChildren(...dossiers.map(dossier => PlayerDossier({
     nickname: dossier.nickname, host: false,
     alive: dossier.finalStatus === 'SURVIVED', departed: dossier.finalStatus === 'DEPARTED',
-  }, labels, false, describeRole(dossier))));
+  }, labels, false, describeRole(dossier), dossier.finalRole)));
 }
 
-export function PublicEventReport(lines: string[], casualties: string[], labels: DossierLabels, horizontal: boolean) {
+export function PublicEventReport(lines: string[], casualties: Elimination[], labels: DossierLabels, horizontal: boolean) {
   const report = element('div', 'event-report');
   for (const line of lines) report.append(element('p', 'report-line', line));
   if (casualties.length) {
     const list = element('ul', 'featured-dossiers');
-    list.append(...casualties.map(nickname => PlayerDossier(
-      { nickname, alive: false, departed: false, host: false }, labels, horizontal,
+    list.append(...casualties.map(({ nickname, role }) => PlayerDossier(
+      { nickname, alive: false, departed: false, host: false }, labels, horizontal, undefined, role,
     )));
     report.append(list);
   }

@@ -258,14 +258,16 @@ export default function DayResultsView({
 
                 <PlayerDossierGrid players={result.eliminatedPlayers.map(player => ({
                   id: player.id, name: eliminatedPlayerLabel(player, role => gameTranslations[language].roles[role].name),
-                  language, status: 'eliminated',
+                  language, status: 'eliminated', portraitRole: player.role,
                 }))} />
 
-                <Text style={styles.description}>
-                  {result.eliminatedPlayers.length === 1
-                    ? d.roleRemainsSecret
-                    : d.rolesRemainSecret}
-                </Text>
+                {result.eliminatedPlayers.some(player => !player.role) && (
+                  <Text style={styles.description}>
+                    {result.eliminatedPlayers.filter(player => !player.role).length === 1
+                      ? d.roleRemainsSecret
+                      : d.rolesRemainSecret}
+                  </Text>
+                )}
               </>
             )}
           </View>

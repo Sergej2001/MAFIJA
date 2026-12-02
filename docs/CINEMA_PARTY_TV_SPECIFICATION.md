@@ -121,7 +121,7 @@ audio. Audio status ima zasebnu reviziju za ograde i spremnost.
 | Jutro | Objavljene eliminacije i oživljavanja. Imena i uloge samo u meri u kojoj su izričito javno objavljeni u tekućem režimu. Odlazak se ne pretvara u eliminaciju. |
 | Diskusija i glasanje | Javno vreme faze, bez živih pojedinačnih glasova i privatnih akcija. |
 | Ishod glasanja | Objavljen ishod i javno objavljena eliminacija samo kad postoji. Odvojeni su nerešeno glasanje i ishod bez eliminacije. |
-| Završnica | Šest javnih ishoda i odgovarajuća scena. Završni spisak uloga izostaje sa TV prikaza. Postojeća pravila otkrivanja ostaju važeća. |
+| Završnica | Šest javnih ishoda i odgovarajuća scena. Od v0.5, kompletni završni dosijei se objavljuju pri autoritativnom završetku. Pravila otkrivanja pri eliminaciji ostaju važeća. |
 
 Za sve ponovljene i zakašnjele odgovore proveriti generaciju, gameId,
 redni broj i identitet zahteva. Predlog je jedan snapshot zahtev u letu
@@ -452,9 +452,12 @@ sekvencu. Posle osnovnog roka TV prikazuje 0 s do javnog prelaza. Jutro sadrži 
 oživljavanja. Dnevni rezultat sadrži vrstu ishoda i dozvoljenu
 eliminaciju. Postojeće pravilo otkrivanja uloge važi samo za stvarnu
 eliminaciju, u odgovarajućem rezultatu ako je opcija uključena.
-TV ne dobija pojedinačne glasove, tajne rezultate, izvor oživljavanja
-ili spisak uloga, uključujući završnicu. Svaki od šest javnih pobednika
-ima zasebnu SR i EN oznaku.
+TV dobija završne dosijee isključivo uz autoritativni `GAME_OVER` i
+odgovarajući `gameId`. Aditivno polje `state.finalDossiers` izostaje iz
+aktivnih faza i lobija. Dosije sadrži samo nadimak, završnu ulogu,
+završni tim i završni status. TV nema pojedinačne glasove, tajne
+rezultate, izvor oživljavanja, mete, istoriju sposobnosti ili tokene u
+projekciji. Svaki od šest ishoda ima zasebnu SR i EN oznaku.
 
 ### Polling i QR
 

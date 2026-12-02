@@ -313,9 +313,12 @@ public class DayGameService {
                     result.winner(),
                     result.round(),
                     winners,
-                    room.getPlayers().stream().map(player -> new GameResultResponse.PlayerRoles(
-                            player.getId(), player.getNickname(), game.getInitialRole(player.getId()),
-                            game.getPlayerRole(player.getId()))).toList()
+                    room.getPlayers().stream().map(player -> {
+                        var finalRole = game.getPlayerRole(player.getId());
+                        return new GameResultResponse.PlayerRoles(player.getId(), player.getNickname(),
+                                game.getInitialRole(player.getId()), finalRole, finalRole.getTeam(),
+                                FinalPlayerStatus.from(player, game));
+                    }).toList()
             );
         }
     }

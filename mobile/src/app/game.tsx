@@ -12,12 +12,11 @@ import {
   Text,
   StyleSheet,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 
 import { Redirect, Stack } from 'expo-router';
 
-import { InvestigationButton } from '../components/investigation/controls';
+import { InvestigationButton, InvestigationErrorDialog } from '../components/investigation/controls';
 
 import DayTimer from '../components/game/DayTimer';
 import { dayTranslations } from '../i18n/dayTranslations';
@@ -55,6 +54,7 @@ export default function GameScreen() {
   const [initialHost, setInitialHost] = useState<{ gameId: string; playerId: string }>();
 
 
+  const [roleError, setRoleError] = useState<{ gameId: string; message: string }>();
   const [confirmingGameId, setConfirmingGameId] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now);
   const [visibleRoleGameId, setVisibleRoleGameId] = useState<string | null>(null);
@@ -174,13 +174,7 @@ export default function GameScreen() {
     } catch (error) {
       if (currentGameId.current !== gameId) return;
 
-      Alert.alert(
-        t.network.error,
-        getApiErrorMessage(
-          error,
-          t.network
-        )
-      );
+      setRoleError({ gameId, message: getApiErrorMessage(error, t.network) });
     } finally {
       setConfirmingGameId(current => current === gameId ? null : current);
     }
@@ -556,6 +550,9 @@ export default function GameScreen() {
         )}
 
         {renderPhase()}
+        {game.phase === 'ROLE_REVEAL' && roleError?.gameId === game.gameId &&
+          <InvestigationErrorDialog title={t.network.error} message={roleError.message}
+            dismissLabel={t.reconnection.dismiss} onDismiss={() => setRoleError(undefined)} />}
 
     </InvestigationScreen>
   );

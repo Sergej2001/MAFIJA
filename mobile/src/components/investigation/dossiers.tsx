@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 
 import { dossierColumns, dossierState, timerDisplay } from './presentation';
 import type { DossierSelection, DossierStatus, InvestigationLanguage } from './presentation';
+import { InvestigationIcon } from './InvestigationIcon';
 import { CaseDocument, displayFont } from './surfaces';
 import { investigation as theme } from './theme';
 
@@ -17,6 +18,7 @@ export type PlayerDossierProps = {
   selfLabel?: string;
   publicStatusLabel?: string;
   detail?: string;
+  revealedRole?: { name: string; color: string };
   interactionDisabled?: boolean;
   selection?: DossierSelection;
   onPress?: () => void;
@@ -36,25 +38,31 @@ function Silhouette({ compact, crossedOut }: { compact: boolean; crossedOut?: bo
   );
 }
 
-export function PlayerDossier({ name, status, language, host = false, selfLabel, publicStatusLabel, detail, interactionDisabled = false, selection, onPress, variant = 'regular' }: PlayerDossierProps) {
+export function PlayerDossier({ name, status, language, host = false, selfLabel, publicStatusLabel, detail, revealedRole, interactionDisabled = false, selection, onPress, variant = 'regular' }: PlayerDossierProps) {
   const [focused, setFocus] = useState(false);
   const state = dossierState(status, host, selection, language);
-  const horizontal = variant === 'horizontal';
+  const horizontal = variant === 'horizontal' && !revealedRole;
   const publicLabel = publicStatusLabel ?? state.publicLabel;
   const disabled = interactionDisabled || state.disabled;
-  const copy = [name, publicLabel, selfLabel, detail, state.selectionLabel].filter(Boolean).join(', ');
+  const copy = [name, revealedRole?.name, publicLabel, selfLabel, detail, state.selectionLabel].filter(Boolean).join(', ');
   const card = [
     styles.dossier, horizontal && styles.horizontal,
-    (status === 'eliminated' || status === 'departed' || status === 'disconnected') && styles.muted,
+    revealedRole && styles.revealed,
+    !revealedRole && (status === 'eliminated' || status === 'departed' || status === 'disconnected') && styles.muted,
     (state.selected || selfLabel) && styles.selected, disabled && !state.selected && styles.inactive,
   ];
   const contents = (
     <>
       {!horizontal && <View aria-hidden style={styles.pin} />}
       <Silhouette compact={variant !== 'regular'} crossedOut={state.crossedOut} />
+      {revealedRole && status === 'departed' && <View aria-hidden style={styles.departureMark}>
+        <InvestigationIcon name="departure" color={color.secondary} size={14} />
+      </View>}
       <View style={styles.identity}>
         <Text style={[styles.name, !horizontal && styles.center]}>{name}</Text>
-        <Text style={[styles.status, !horizontal && styles.center, state.crossedOut && styles.eliminated]}>{publicLabel}</Text>
+        {revealedRole
+          ? <Text style={[styles.roleName, styles.center, { color: revealedRole.color }]}>{revealedRole.name}</Text>
+          : <Text style={[styles.status, !horizontal && styles.center, state.crossedOut && styles.eliminated]}>{publicLabel}</Text>}
         {detail && <Text style={[styles.status, !horizontal && styles.center]}>{detail}</Text>}
         {selfLabel && <Text style={[styles.selection, !horizontal && styles.center]}>{selfLabel}</Text>}
         {selection && selection !== 'available' && (
@@ -134,6 +142,11 @@ const styles = StyleSheet.create({
     padding: space.sm, borderWidth: border.strong, borderRadius: border.corner, borderColor: color.folder,
     backgroundColor: color.paper, ...shadow,
   },
+  revealed: { paddingBottom: space.xs },
+  departureMark: {
+    position: 'absolute', top: space.sm, left: space.xs, padding: space.xxs,
+    borderWidth: border.line, borderColor: color.edge, backgroundColor: color.paperLight,
+  },
   horizontal: { flexDirection: 'row', gap: space.md },
   identity: { alignSelf: 'stretch', flexShrink: 1, minWidth: 0 },
   center: { textAlign: 'center' },
@@ -157,6 +170,7 @@ const styles = StyleSheet.create({
   name: { fontSize: text.small, fontWeight: '800', color: color.ink },
   status: { fontSize: text.status, fontWeight: '700', color: color.active },
   eliminated: { color: color.destructive },
+  roleName: { fontWeight: '700', fontSize: text.small },
   selection: { color: color.accent, fontWeight: '800', fontSize: text.status, marginTop: space.xxs },
   grid: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   timer: { color: color.accent, fontSize: text.timer, fontFamily: displayFont, fontVariant: ['tabular-nums'], fontWeight: '700' },

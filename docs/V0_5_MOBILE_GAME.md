@@ -48,6 +48,34 @@ dozvoljeni završni pregled uloga i lični ishod. Domaćin koristi
 postojeći povratak u lobi i start revanša. Vizuelno odobrenje i
 fizički pregled cele etape čekaju zajedničku proveru etapa D–H.
 
+## Dorade pre etape I
+
+Preostale sistemske poruke o neuspešnoj potvrdi i greškama u lobiju
+koriste Investigation dijalog. Uspešno slanje noćne akcije ili glasa
+i potvrda jutarnjeg rezultata ostaju vidljivi u fazi kao tematske poruke.
+
+Telefon i Cinema Party TV koriste jedan završni spisak učesnika.
+Mobilni završni API dodaje `finalTeam` i `finalStatus` u postojeći zapis
+uloga. TV objavljuje samo nadimak, završnu ulogu, tim i status u polju
+`finalDossiers`, isključivo u `GAME_OVER`. Kod revanša novo stanje
+uklanja završne dosijee, a pri osvežavanju TV sesije završnica se čita
+od servera za odgovarajući `gameId`.
+
+Završni dosije prikazuje centrirano ime i naziv uloge u boji završnog
+tima. Crveni X označava eliminaciju, a mali simbol izlaza dobrovoljni
+odlazak. Čitači ekrana i dalje dobijaju tekstualni opis završnog
+statusa. TV zadržava mrežu od tri, četiri ili pet kolona prema broju
+učesnika. Mobilni prikaz se skroluje, a kontrole revanša i glavnog
+menija dostupne su pre spiska.
+
+Prošlo je 654 backend, 158 mobilnih i 15 TV testova, uz TypeScript,
+ESLint, TV build i Expo export za iOS, Android i web. Chrome provere nad
+lokalnim JAR-om potvrdile su završne dosijee sa šest i 20 učesnika na
+oba jezika, odsustvo kompletnog spiska u aktivnim fazama, osvežavanje
+TV sesije i uklanjanje završnih podataka pri povratku u lobi. Dodatna
+Chrome provera rasporeda pokrila je 4, 6, 12, 16 i 20 dosijea na 720p,
+1080p i 4K. Fizički pregled ovih dorada ostaje otvoren.
+
 ## Objedinjena automatizovana regresija
 
 - 156 mobile testova, 635 backend testova, 15 TV testova i 20 Python

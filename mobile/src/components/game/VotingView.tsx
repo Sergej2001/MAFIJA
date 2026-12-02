@@ -13,7 +13,7 @@ import {
 import { investigation } from '../investigation/theme';
 import { InvestigationButton } from '../investigation/controls';
 import { CaseDocument, DocumentText, EvidenceStamp } from '../investigation/surfaces';
-import { PlayerDossierGrid } from '../investigation/dossiers';
+import { InvestigationNotice, PlayerDossierGrid } from '../investigation/dossiers';
 import DayTimer from './DayTimer';
 
 import { useRoom } from '../../stores/RoomContext';
@@ -164,13 +164,7 @@ export default function VotingView({
             </View>
           ) : state.voted ? (
             <View style={styles.card}>
-              <Text style={styles.successIcon}>
-                ✓
-              </Text>
-
-              <Text style={styles.heading}>
-                {d.voteSubmitted}
-              </Text>
+              <InvestigationNotice tone="success" message={d.voteSubmitted} />
 
               {state.skipped ? (
                 <Text style={styles.success}>
@@ -292,12 +286,6 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: 12,
     alignItems: 'center',
-  },
-
-  successIcon: {
-    color: investigation.color.active,
-    fontSize: 70,
-    fontWeight: '900',
   },
 
   success: {

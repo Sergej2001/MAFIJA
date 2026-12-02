@@ -366,20 +366,25 @@ test('case closed renders each server outcome in both languages and retains fina
   };
   let language = 'sr';
   let result;
+  let room = { gameId:'game', status:'FINISHED' };
   let cursor = 0;
   const { default: GameOverResultView } = await load('../src/components/game/GameOverResultView.tsx', {
     ...ui, ...investigationUI, investigation, dayTranslations, gameTranslations,
     React:{...ui.React, Fragment:'Fragment'}, ActivityIndicator:'ActivityIndicator',
     EvidenceStamp:'EvidenceStamp', PlayerDossierGrid:'PlayerDossierGrid',
-    useRoom: () => ({ session:{ playerId:'self', room:{gameId:'game', players:[{id:'self', alive:false}]} } }),
+    useRoom: () => ({ session:{ playerId:'self', room } }),
     useLanguage: () => ({ language }), useEffect: () => {},
     useState: initial => [cursor++ === 0 ? result : initial, () => {}],
   });
   const props = {gameId:'game', roomCode:'123456', sessionToken:'fixture'};
   for (language of ['sr', 'en']) {
     for (const [winner, label] of Object.entries(labels)) {
-      result = { winner, round:2, winners:winner === 'DRAW' ? [] : [{id:'self', nickname:'Player'}],
-        playerRoles:[{id:'self', nickname:'Player', initialRole:'EXECUTIONER', finalRole:'JESTER'}] };
+      result = { gameId:'game', winner, round:2, winners:winner === 'DRAW' ? [] : [{id:'self', nickname:'Player'}],
+        playerRoles:[
+          {id:'self', nickname:'Player', initialRole:'EXECUTIONER', finalRole:'JESTER', finalTeam:'NEUTRAL', finalStatus:'ELIMINATED'},
+          {id:'guest', nickname:'Guest', finalRole:'MAFIOSO', finalTeam:'MAFIA', finalStatus:'DEPARTED'},
+          {id:'other', nickname:'Other', finalRole:'CIVILIAN', finalTeam:'TOWN', finalStatus:'SURVIVED'},
+        ] };
       cursor = 0;
       const full = nodes(GameOverResultView(props));
       const title = dayTranslations[language][label];
@@ -390,8 +395,71 @@ test('case closed renders each server outcome in both languages and retains fina
       assert.ok(!compact.some(node => node.type === 'Text' && node.children.includes(title)));
       const dossiers = compact.find(node => node.type === 'PlayerDossierGrid').props.players;
       assert.equal(dossiers[0].status, 'eliminated');
-      assert.ok(dossiers[0].detail.includes(gameTranslations[language].roles.EXECUTIONER.name));
-      assert.ok(dossiers[0].detail.includes(gameTranslations[language].roles.JESTER.name));
+      assert.equal(full.filter(node => node.type === 'PlayerDossierGrid').length, 1);
+      assert.equal(dossiers[0].revealedRole.name, gameTranslations[language].roles.JESTER.name);
+      assert.deepEqual(dossiers[0].revealedRole, { name: gameTranslations[language].roles.JESTER.name, color: investigation.team.neutral });
+      assert.equal(dossiers[1].revealedRole.color, investigation.team.mafia);
+      assert.equal(dossiers[2].revealedRole.color, investigation.team.town);
+      assert.equal(dossiers[1].status, 'departed');
+      assert.equal(dossiers[2].status, 'active');
     }
   }
+  const allRoles = Object.keys(gameTranslations.en.roles);
+  assert.equal(allRoles.length, 19);
+  for (language of ['sr', 'en']) {
+    for (const size of [4, 6, 12, 16, 20]) {
+      result.playerRoles = Array.from({length:size}, (_, index) => ({
+        id: String(index), nickname: `Player ${index}`,
+        finalRole: allRoles[index % allRoles.length], finalTeam:'TOWN', finalStatus:'SURVIVED',
+      }));
+      cursor = 0;
+      const players = nodes(GameOverResultView(props)).find(node => node.type === 'PlayerDossierGrid').props.players;
+      assert.deepEqual(players.map(player => player.revealedRole.name),
+        result.playerRoles.map(player => gameTranslations[language].roles[player.finalRole].name));
+    }
+  }
+  for (room of [{gameId:'game', status:'IN_PROGRESS'}, {gameId:'next', status:'FINISHED'}]) {
+    cursor = 0;
+    assert.ok(!nodes(GameOverResultView(props)).some(node => node.type === 'PlayerDossierGrid'));
+  }
+  cursor = 0;
+  assert.ok(!nodes(GameOverResultView({...props, gameId:'next'})).some(node => node.type === 'PlayerDossierGrid'));
+});
+
+test('error acknowledgements use one themed dialog and the existing dismiss handler', async () => {
+  const { investigation } = await import('../src/components/investigation/theme.ts');
+  const { InvestigationErrorDialog } = await load('../src/components/investigation/controls.tsx', {
+    ...ui, InvestigationIcon: 'InvestigationIcon', theme: investigation,
+  });
+  let dismissed = false;
+  const dialog = InvestigationErrorDialog({title:'Action failed', message:'Try again', dismissLabel:'OK',
+    onDismiss:() => { dismissed = true; }});
+  assert.equal(dialog.props.cancelLabel, 'OK');
+  assert.equal(dialog.props.confirm, undefined);
+  assert.equal(dialog.props.titleIcon.props.name, 'warning');
+  assert.equal(nodes(dialog).find(node => node.props?.accessibilityRole === 'alert').children[0], 'Try again');
+  dialog.props.onDismiss();
+  assert.ok(dismissed);
+});
+
+test('final dossiers show only the name and colored role, with accessible status and a departure mark', async () => {
+  const { investigation } = await import('../src/components/investigation/theme.ts');
+  const { dossierState } = await import('../src/components/investigation/presentation.ts');
+  const { PlayerDossier } = await load('../src/components/investigation/dossiers.tsx', {
+    ...ui, React:{...ui.React, Fragment:'Fragment'}, theme:investigation, dossierState,
+    displayFont:'monospace', InvestigationIcon:'InvestigationIcon', useState:value => [value, () => {}],
+  });
+  const revealedRole = {name:'Doctor', color:investigation.team.town};
+  for (const [status, copy] of [['active','Survived'], ['eliminated','Eliminated'], ['departed','Left the game']]) {
+    const card = PlayerDossier({name:'Player', language:'en', status, publicStatusLabel:copy, revealedRole});
+    const items = nodes(card);
+    assert.deepEqual(items.filter(node => node.type === 'Text').map(node => node.children[0]), ['Player','Doctor']);
+    assert.equal(card.props.accessibilityLabel, `Player, Doctor, ${copy}`);
+    assert.equal(items.some(node => node.type === 'InvestigationIcon' && node.props.name === 'departure'),
+      status === 'departed');
+    assert.equal(items.find(node => node.type?.name === 'Silhouette').props.crossedOut, status === 'eliminated');
+  }
+  const active = nodes(PlayerDossier({name:'Player', language:'en', status:'active'}));
+  assert.ok(active.some(node => node.type === 'Text' && node.children[0] === 'In game'));
+  assert.ok(!active.some(node => node.type === 'InvestigationIcon'));
 });

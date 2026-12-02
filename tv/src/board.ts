@@ -1,4 +1,4 @@
-import { CaseDocument, InvestigationBoard, InvestigationHeader, PhaseCountdown, PlayerEvidenceGrid, PublicEventReport, VotingReport, WinnerReport } from './investigation.js';
+import { CaseDocument, InvestigationBoard, InvestigationHeader, PhaseCountdown, PlayerEvidenceGrid, PublicEventReport, RevealedEvidenceGrid, VotingReport, WinnerReport } from './investigation.js';
 import qrcode from './qrcode.mjs';
 import { joinLink, secondsRemaining, timerAt } from './projection.js';
 import type { Elimination, Phase, Snapshot, VoteOutcome, Winner } from './projection.js';
@@ -28,6 +28,11 @@ const labels: Record<Language, Labels> = {
     out: 'Eliminated', eliminated: 'Eliminated', revived: 'Revived', waiting: 'Waiting for the next phase',
     nobody: 'No eliminations',
   },
+};
+
+const dossierCopy = {
+  sr: { title: 'Otkriveni dosijei', survived: 'Preživeo', departed: 'Napustio partiju' },
+  en: { title: 'Revealed dossiers', survived: 'Survived', departed: 'Left the game' },
 };
 
 const roleNames: Record<string, [string, string]> = {
@@ -99,12 +104,15 @@ let previousLanguage: Language | undefined;
 
 export function hideBoard() {
   section.hidden = true;
+  if (section.dataset.revealed === 'true') roster.replaceChildren();
+  delete section.dataset.revealed;
   snapshot = undefined;
   deadline = null;
 }
 
 export function showBoard(next: Snapshot, expectedLanguage: Language, receivedAt: number) {
-  if (!snapshot || snapshot.publicRevision !== next.publicRevision || previousLanguage !== expectedLanguage) {
+  if (!snapshot || snapshot.publicRevision !== next.publicRevision || snapshot.state.gameId !== next.state.gameId
+    || snapshot.state.phase !== next.state.phase || previousLanguage !== expectedLanguage) {
     layout(next, expectedLanguage);
   }
   snapshot = next;
@@ -152,11 +160,26 @@ function layout({ state }: Snapshot, language: Language) {
     link.textContent = state.roomCode;
     qr.setAttribute('aria-label', `${t.join}: ${state.roomCode}`);
   }
-  document.querySelector('#roster-title')!.textContent = t.players;
-  PlayerEvidenceGrid(roster, state.roster, t);
-  const active = state.roster.filter(member => member.alive && !member.departed).length;
-  document.querySelector('#count')!.textContent = state.phase === 'WAITING'
-    ? `${state.roster.length} / ${state.capacity}` : `${copy.active} · ${active} / ${state.roster.length}`;
+  const dossiers = state.phase === 'GAME_OVER' && state.gameId && state.winner ? state.finalDossiers : undefined;
+  section.dataset.revealed = String(Boolean(dossiers));
+  const rosterTitle = document.querySelector('#roster-title')!;
+  const count = document.querySelector('#count')!;
+  if (dossiers) {
+    const final = dossierCopy[language];
+    rosterTitle.textContent = final.title;
+    count.textContent = String(dossiers.length);
+    RevealedEvidenceGrid(roster, dossiers, { ...t, alive: final.survived, departed: final.departed },
+      dossier => ({
+        role: roleNames[dossier.finalRole]?.[language === 'sr' ? 0 : 1] ?? dossier.finalRole,
+        team: dossier.finalTeam,
+      }));
+  } else {
+    rosterTitle.textContent = t.players;
+    PlayerEvidenceGrid(roster, state.roster, t);
+    const active = state.roster.filter(member => member.alive && !member.departed).length;
+    count.textContent = state.phase === 'WAITING'
+      ? `${state.roster.length} / ${state.capacity}` : `${copy.active} · ${active} / ${state.roster.length}`;
+  }
   const outcomes: string[] = [];
   if (state.morning) {
     const { eliminated, revived } = state.morning;

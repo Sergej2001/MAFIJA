@@ -13,7 +13,7 @@ import {
 import { investigation as theme } from '../investigation/theme';
 import { InvestigationButton } from '../investigation/controls';
 import { CaseDocument, EvidenceStamp } from '../investigation/surfaces';
-import { PlayerDossierGrid } from '../investigation/dossiers';
+import { InvestigationNotice, PlayerDossierGrid } from '../investigation/dossiers';
 import DayTimer from './DayTimer';
 import PrivateNightReportsView from './PrivateNightReportsView';
 
@@ -353,9 +353,7 @@ export default function DayResultsView({
             </View>
           ) : state.confirmed ? (
             <View style={styles.card}>
-              <Text style={styles.success}>
-                ✓ {d.confirmed}
-              </Text>
+              <InvestigationNotice tone="success" message={d.confirmed} />
 
               <Text style={styles.description}>
                 {d.waitingForPlayers}

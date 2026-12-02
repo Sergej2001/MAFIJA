@@ -948,7 +948,7 @@ class ExpandedReleaseIntegrationTest {
                     ids(result.path("winners")));
             assertEquals(roles.size(), result.path("playerRoles").size());
             for (var row : result.path("playerRoles")) {
-                assertEquals(Set.of("id", "nickname", "initialRole", "finalRole"), row.properties().stream()
+                assertEquals(Set.of("id", "nickname", "initialRole", "finalRole", "finalTeam", "finalStatus"), row.properties().stream()
                         .map(Map.Entry::getKey).collect(java.util.stream.Collectors.toSet()));
             }
         }

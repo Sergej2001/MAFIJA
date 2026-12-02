@@ -1,4 +1,4 @@
-import type { GamePhase, Role } from './game';
+import type { GamePhase, Role, Team } from './game';
 import type { EliminatedPlayer, NightPlayer } from './night';
 
 export type VoteOutcome =
@@ -120,6 +120,8 @@ export interface VoteResult {
   submittedVotes: number;
 }
 
+export type FinalPlayerStatus = 'SURVIVED' | 'ELIMINATED' | 'DEPARTED';
+
 export interface GameResult {
   gameId: string;
 
@@ -129,5 +131,5 @@ export interface GameResult {
 
   winners: NightPlayer[];
 
-  playerRoles: (NightPlayer & { initialRole: Role; finalRole: Role })[];
+  playerRoles: (NightPlayer & { initialRole: Role; finalRole: Role; finalTeam: Team; finalStatus: FinalPlayerStatus })[];
 }

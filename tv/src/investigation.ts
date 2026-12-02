@@ -1,4 +1,4 @@
-import type { Snapshot } from './projection.js';
+import type { FinalDossier, Snapshot } from './projection.js';
 
 type Member = Snapshot['state']['roster'][number];
 type Status = 'alive' | 'out' | 'departed';
@@ -19,15 +19,29 @@ export function EvidenceStamp(text: string) {
   return element('span', 'stamp', text);
 }
 
-export function PlayerDossier(member: Member, labels: DossierLabels, compact = false) {
+type RevealedRole = { role: string; team: FinalDossier['finalTeam'] };
+
+export function PlayerDossier(member: Member, labels: DossierLabels, compact = false, revealed?: RevealedRole) {
   const status = member.departed ? 'departed' : member.alive ? 'alive' : 'out';
   const card = element('li', compact ? 'dossier compact-dossier' : 'dossier');
   card.dataset.life = status;
   const portrait = element('span', 'portrait');
   portrait.setAttribute('aria-hidden', 'true');
   const identity = element('span', 'identity');
-  identity.append(element('span', 'member-name', member.nickname), element('span', 'member-status',
-    [labels[status], member.host ? labels.host : ''].filter(Boolean).join(' · ')));
+  identity.append(element('span', 'member-name', member.nickname));
+  const statusLabel = labels[status];
+  if (revealed) {
+    const role = element('span', 'member-role', revealed.role);
+    role.dataset.team = revealed.team;
+    identity.append(role, element('span', 'dossier-status-accessible', statusLabel));
+    if (status === 'departed') {
+      const mark = element('span', 'departure-mark');
+      mark.setAttribute('aria-hidden', 'true');
+      card.append(mark);
+    }
+  } else {
+    identity.append(element('span', 'member-status', [statusLabel, member.host ? labels.host : ''].filter(Boolean).join(' · ')));
+  }
   card.append(portrait, identity);
   return card;
 }
@@ -40,6 +54,14 @@ export function PlayerEvidenceGrid(roster: HTMLElement, members: Member[], label
   const horizontal = layoutFor(members.length) === 'dense';
   roster.replaceChildren(...members.map(member => horizontal
     ? CompactPlayerDossier(member, labels) : PlayerDossier(member, labels)));
+}
+
+export function RevealedEvidenceGrid(roster: HTMLElement, dossiers: FinalDossier[], labels: DossierLabels,
+                                     describeRole: (dossier: FinalDossier) => RevealedRole) {
+  roster.replaceChildren(...dossiers.map(dossier => PlayerDossier({
+    nickname: dossier.nickname, host: false,
+    alive: dossier.finalStatus === 'SURVIVED', departed: dossier.finalStatus === 'DEPARTED',
+  }, labels, false, describeRole(dossier))));
 }
 
 export function PublicEventReport(lines: string[], casualties: string[], labels: DossierLabels, horizontal: boolean) {

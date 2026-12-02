@@ -2,6 +2,7 @@ package com.mafija.backend.model;
 
 import com.mafija.backend.dto.CinemaSnapshot;
 import com.mafija.backend.dto.EliminatedPlayerResponse;
+import com.mafija.backend.dto.FinalPlayerStatus;
 
 import java.util.Objects;
 import java.util.UUID;
@@ -55,7 +56,11 @@ final class CinemaProjection {
         }
         var winner = phase == Phase.GAME_OVER && game.getGameResult() != null ? game.getGameResult().winner() : null;
         var current = new PublicState(room.getCode(), settings.gameMode(), settings.maxPlayers(), gameId,
-                phase, round, deadline, roster, morning, ballot, winner);
+                phase, round, deadline, roster, morning, ballot, winner, winner == null ? null :
+                players.stream().map(player -> {
+                    var role = game.getPlayerRole(player.getId());
+                    return new FinalDossier(player.getNickname(), role, role.getTeam(), FinalPlayerStatus.from(player, game));
+                }).toList());
         if (!Objects.equals(previous, current)) {
             previous = current;
             publicRevision++;

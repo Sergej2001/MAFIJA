@@ -1,4 +1,4 @@
-import { PlayerDossierGrid } from '../investigation/dossiers';
+import { InvestigationNotice, PlayerDossierGrid } from '../investigation/dossiers';
 import { CaseDocument, DocumentText, EvidenceStamp } from '../investigation/surfaces';
 import FollowOnTv from './FollowOnTv';
 import { phaseSeconds } from '../../services/phasePresentation';
@@ -438,17 +438,10 @@ function NightChoices({
 
       {allChoicesSaved && (
 
-        <View style={styles.savedCard}>
-
-          <Text style={styles.success}>
-            ✓ {n.saved}
-          </Text>
-
-          <Text style={styles.description}>
-            {n.savedDescription}
-          </Text>
-
-        </View>
+        <CaseDocument>
+          <InvestigationNotice tone="success" message={n.saved} />
+          <DocumentText>{n.savedDescription}</DocumentText>
+        </CaseDocument>
       )}
 
     </View>
@@ -725,23 +718,6 @@ const styles = StyleSheet.create({
     borderRadius: investigation.border.corner,
     gap: 16,
     alignItems: 'center',
-  },
-
-  savedCard: {
-    backgroundColor: investigation.color.paper,
-    borderWidth: 1,
-    borderColor: investigation.color.active,
-    borderRadius: 16,
-    padding: 16,
-    alignItems: 'center',
-    gap: 8,
-  },
-
-  success: {
-    color: investigation.color.active,
-    fontSize: 17,
-    fontWeight: '800',
-    textAlign: 'center',
   },
 
   warning: {

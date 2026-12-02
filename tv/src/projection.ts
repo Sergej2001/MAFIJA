@@ -2,6 +2,12 @@ export type Phase = 'WAITING' | 'ROLE_REVEAL' | 'NIGHT' | 'DAY_RESULTS' | 'DISCU
 export type Winner = 'MAFIA' | 'TOWN' | 'JESTER' | 'SERIAL_KILLER' | 'EXECUTIONER' | 'DRAW';
 export type VoteOutcome = 'ELIMINATED' | 'TIE' | 'SKIPPED' | 'NO_VOTES';
 export type Elimination = { nickname: string; role?: string };
+export type FinalDossier = {
+  nickname: string;
+  finalRole: string;
+  finalTeam: 'MAFIA' | 'TOWN' | 'NEUTRAL';
+  finalStatus: 'SURVIVED' | 'ELIMINATED' | 'DEPARTED';
+};
 export type Snapshot = {
   schemaVersion: number;
   cinemaGeneration: string;
@@ -20,6 +26,7 @@ export type Snapshot = {
     morning: { eliminated: Elimination[]; revived: string[] } | null;
     ballot: { outcome: VoteOutcome; eliminated: Elimination | null; totals?: { nickname: string; votes: number }[]; skipVotes?: number } | null;
     winner: Winner | null;
+    finalDossiers?: FinalDossier[];
   };
 };
 

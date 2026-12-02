@@ -1,6 +1,6 @@
 import { CinemaHostPanel } from '../components/cinema/CinemaHostPanel';
 import { RoomControls } from '../components/investigation/RoomControls';
-import { InvestigationButton, InvestigationDialog } from '../components/investigation/controls';
+import { InvestigationButton, InvestigationDialog, InvestigationErrorDialog } from '../components/investigation/controls';
 import { InvestigationNotice, PlayerDossierGrid } from '../components/investigation/dossiers';
 import { CaseDocument, CaseFolder, displayFont, DocumentText, InvestigationScreen } from '../components/investigation/surfaces';
 import { InvestigationIcon } from '../components/investigation/InvestigationIcon';
@@ -15,7 +15,6 @@ import {
   StyleSheet,
   Clipboard,
   Platform,
-  Alert,
   Share,
 } from 'react-native';
 
@@ -56,6 +55,7 @@ function WaitingLobby({ session }: { session: RoomSession }) {
   const { t, language } = useLanguage();
   const copy = investigationLobby[language];
   const [copyStatus, setCopyStatus] = useState<'copied' | 'copyError'>();
+  const [errorMessage, setErrorMessage] = useState<string>();
   const [confirmLeave, setConfirmLeave] = useState(false);
 
   const g = gameTranslations[language];
@@ -111,10 +111,7 @@ function WaitingLobby({ session }: { session: RoomSession }) {
         await navigator.share({ text: message });
       } else await Share.share({ message });
     } catch {
-      Alert.alert(
-        t.network.error,
-        t.network.serverError
-      );
+      setErrorMessage(t.network.serverError);
     }
   }
 
@@ -149,10 +146,7 @@ function WaitingLobby({ session }: { session: RoomSession }) {
                 t.network
               ));
 
-      Alert.alert(
-        t.network.error,
-        message
-      );
+      setErrorMessage(message);
 
     } finally {
 
@@ -186,13 +180,7 @@ function WaitingLobby({ session }: { session: RoomSession }) {
         return;
       }
 
-      Alert.alert(
-        t.network.error,
-        getApiErrorMessage(
-          error,
-          t.network
-        )
-      );
+      setErrorMessage(getApiErrorMessage(error, t.network));
 
     } finally {
 
@@ -256,6 +244,8 @@ function WaitingLobby({ session }: { session: RoomSession }) {
       </View>}
       {!isHost && <CaseDocument><DocumentText>{copy.waiting}</DocumentText></CaseDocument>}
       <InvestigationButton label={t.lobby.leave} variant="destructiveOutline" onPress={showLeave} disabled={stopLeave} loading={leaving} />
+      {errorMessage && <InvestigationErrorDialog title={t.network.error} message={errorMessage}
+        dismissLabel={t.reconnection.dismiss} onDismiss={() => setErrorMessage(undefined)} />}
       <InvestigationDialog visible={confirmLeave} title={t.lobby.leaveTitle} cancelLabel={t.lobby.cancel}
         onDismiss={() => setConfirmLeave(false)}
         confirm={{ label: t.lobby.leave, destructive: true, onPress: () => { setConfirmLeave(false); void leaveRoom(); } }}>

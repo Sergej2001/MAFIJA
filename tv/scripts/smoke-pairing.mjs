@@ -206,6 +206,52 @@ async function verifyPublishedLabels(snapshot) {
         assert.equal(result[0], row[column]);
         if (language === 'sr') await capture('winner-' + winner.toLowerCase());
       }
+      for (const count of [4, 6, 12, 16, 20]) {
+        const roster = state.roster.slice(0, count).map((player, index) => ({
+          ...player, nickname: 'W'.repeat(18) + index,
+        }));
+        const finalDossiers = roster.map(({ nickname }, index) => ({
+          nickname, finalRole: 'SERIAL_KILLER', finalTeam: 'NEUTRAL',
+          finalStatus: ['SURVIVED', 'ELIMINATED', 'DEPARTED'][index % 3],
+        }));
+        await render({ ...state, gameId: 'layout-fixture', phase: 'GAME_OVER', winner: 'SERIAL_KILLER',
+          roster, finalDossiers }, language, revision++);
+        for (const [width, height] of [[1280, 720], [1920, 1080], [3840, 2160]]) {
+          await setViewport(width, height);
+          assert.equal(await evaluate("document.querySelectorAll('#roster .member-role').length"), count);
+          assert.equal(await evaluate("document.querySelectorAll('#roster .member-team, #roster .member-status').length"), 0);
+          assert.equal(await evaluate("document.querySelectorAll('#roster [data-life=departed] .departure-mark').length"), Math.floor(count / 3));
+          assert.ok(await evaluate(`[...document.querySelectorAll('#roster .dossier')].every(card => {
+            const role = card.querySelector('.member-role');
+            const name = card.querySelector('.member-name');
+            const portrait = card.querySelector('.portrait');
+            const crossed = getComputedStyle(portrait, '::after').backgroundImage !== 'none';
+            return crossed === (card.dataset.life === 'out') &&
+              role.dataset.team === 'NEUTRAL' && getComputedStyle(role).color === 'rgb(102, 63, 120)' &&
+              getComputedStyle(name).textAlign === 'center' && getComputedStyle(role).textAlign === 'center' &&
+              portrait.getBoundingClientRect().bottom <= name.getBoundingClientRect().top + 1;
+          })`), 'Final role alignment, neutral color or elimination mark differs from the snapshot');
+          assert.equal(await evaluate("getComputedStyle(document.querySelector('#roster')).gridTemplateColumns.split(' ').length"),
+            count <= 6 ? 3 : count <= 12 ? 4 : 5);
+          assert.ok(await evaluate(`
+            document.documentElement.scrollHeight === innerHeight && document.documentElement.scrollWidth === innerWidth &&
+            [...document.querySelectorAll('#roster .dossier')].every(card => {
+              const bounds = card.getBoundingClientRect();
+              return bounds.top >= 0 && bounds.bottom <= innerHeight && bounds.left >= 0 && bounds.right <= innerWidth;
+            })`), `${count} revealed dossiers must fit at ${width} × ${height} in ${language}`);
+        }
+      }
+      await setViewport(1920, 1080);
+      const colorFixture = state.roster.slice(0, 3).map(({ nickname }, index) => ({
+        nickname, finalRole: ['FRAMER', 'DETECTIVE', 'JESTER'][index],
+        finalTeam: ['MAFIA', 'TOWN', 'NEUTRAL'][index], finalStatus: 'SURVIVED',
+      }));
+      const scoped = { ...state, gameId: 'color-fixture', finalDossiers: colorFixture };
+      await render({ ...scoped, phase: 'GAME_OVER', winner: 'DRAW' }, language, revision++);
+      assert.deepEqual(await evaluate("[...document.querySelectorAll('#roster .member-role')].map(role => getComputedStyle(role).color)"),
+        ['rgb(124, 37, 31)', 'rgb(54, 90, 55)', 'rgb(102, 63, 120)']);
+      await render({ ...scoped, phase: 'NIGHT' }, language, revision++);
+      assert.equal(await evaluate("document.querySelectorAll('#roster .member-role').length"), 0);
       for (const row of outcomes) {
         const [outcome] = row;
         const result = await render({ ...state, phase: 'VOTE_RESULTS', ballot: { outcome, eliminated: null } }, language, revision++);
@@ -466,7 +512,9 @@ async function verifyProjection() {
   await waitPhase('VOTE_RESULTS');
   await assertRenderedTimer();
   await capture('vote-elimination');
-  const ballot = (await snapshot()).state.ballot;
+  const ballotState = (await snapshot()).state;
+  assert.equal(Object.hasOwn(ballotState, 'finalDossiers'), false);
+  const ballot = ballotState.ballot;
   assert.equal(ballot.outcome, 'ELIMINATED');
   assert.deepEqual(keys(ballot), ['eliminated', 'outcome', 'skipVotes', 'totals']);
   assert.equal(ballot.skipVotes, 1);
@@ -474,11 +522,22 @@ async function verifyProjection() {
   assert.ok(ballot.totals.every(total => keys(total).join(',') === 'nickname,votes'));
   await waitPhase('GAME_OVER', 13500);
   await capture('game-over');
-  assert.equal((await snapshot()).state.winner, 'TOWN');
+  const final = (await snapshot()).state;
+  assert.equal(final.winner, 'TOWN');
+  assert.equal(final.finalDossiers.length, players.length);
+  assert.ok(final.finalDossiers.every(dossier => keys(dossier).join(',') === 'finalRole,finalStatus,finalTeam,nickname'));
+  assert.ok(final.finalDossiers.some(dossier => dossier.finalRole === 'MAFIOSO'
+    && dossier.finalTeam === 'MAFIA' && dossier.finalStatus === 'ELIMINATED'));
+  assert.equal(await evaluate("document.querySelectorAll('#roster .member-role').length"), players.length);
+  await send('Page.reload');
+  await waitPhase('GAME_OVER', 6000);
+  assert.equal(await evaluate("document.querySelectorAll('#roster .member-role').length"), players.length);
   assert.equal(await evaluate("document.querySelector('#phase').textContent"), 'Town wins');
   await game('/reset', { gameId });
   await waitPhase('WAITING');
   await capture('rematch-lobby');
+  assert.equal(Object.hasOwn((await snapshot()).state, 'finalDossiers'), false);
+  assert.equal(await evaluate("document.querySelectorAll('#roster .member-role').length"), 0);
   assert.equal((await snapshot()).cinemaGeneration, lobby.cinemaGeneration);
   const rematchId = (await (await game('/start', {})).json()).gameId;
   assert.notEqual(rematchId, gameId);

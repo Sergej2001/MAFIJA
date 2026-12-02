@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { InvestigationIcon } from './InvestigationIcon';
 import { roomCodeInput } from './presentation';
 import { investigation as theme } from './theme';
 
@@ -169,7 +170,17 @@ export function InvestigationDialog({ visible, title, children, onDismiss, onClo
   );
 }
 
+export function InvestigationErrorDialog({ title, message, dismissLabel, onDismiss }: {
+  title: string; message: string; dismissLabel: string; onDismiss: () => void;
+}) {
+  return <InvestigationDialog visible title={title} cancelLabel={dismissLabel} onDismiss={onDismiss}
+    titleIcon={<InvestigationIcon name="warning" color={color.destructive} />}>
+    <Text accessibilityRole="alert" style={styles.dialogMessage}>{message}</Text>
+  </InvestigationDialog>;
+}
+
 const styles = StyleSheet.create({
+  dialogMessage: { color: color.ink, fontSize: text.body },
   button: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm,
     minHeight: size.touch, minWidth: size.touch, paddingHorizontal: space.lg, paddingVertical: space.sm,

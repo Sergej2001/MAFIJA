@@ -727,6 +727,10 @@ class DayGameServiceTest {
     void shouldReturnGameWinner() {
 
         setPhase(GamePhase.GAME_OVER);
+        players.forEach(player -> when(game.getPlayerRole(player.getId())).thenReturn(Role.CIVILIAN));
+        when(game.getPlayerRole(jester.getId())).thenReturn(Role.JESTER);
+        when(game.getInitialRole(jester.getId())).thenReturn(Role.EXECUTIONER);
+        when(game.departureStatus(doctor.getId())).thenReturn(GameState.DepartureStatus.DEPARTED);
 
         when(game.getGameResult())
                 .thenReturn(
@@ -744,10 +748,13 @@ class DayGameServiceTest {
                 doctor.getSessionToken()
         );
 
-        assertEquals(
-                Winner.JESTER,
-                response.winner()
-        );
+        assertEquals(Winner.JESTER, response.winner());
+        var finalJester = response.playerRoles().stream().filter(row -> row.id().equals(jester.getId())).findFirst().orElseThrow();
+        assertEquals(Role.EXECUTIONER, finalJester.initialRole());
+        assertEquals(Role.JESTER, finalJester.finalRole());
+        assertEquals(Team.NEUTRAL, finalJester.finalTeam());
+        assertEquals(com.mafija.backend.dto.FinalPlayerStatus.DEPARTED,
+                response.playerRoles().stream().filter(row -> row.id().equals(doctor.getId())).findFirst().orElseThrow().finalStatus());
 
         assertEquals(
                 1,

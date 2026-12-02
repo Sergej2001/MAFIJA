@@ -26,9 +26,19 @@ import { dayService } from '../../services/dayService';
 import { getDayApiErrorMessage } from '../../services/dayApiError';
 
 import type {
+  FinalPlayerStatus,
   GameResult,
   Winner,
 } from '../../types/day';
+
+const dossierStatus: Record<FinalPlayerStatus, DossierStatus> = {
+  SURVIVED: 'active', ELIMINATED: 'eliminated', DEPARTED: 'departed',
+};
+const finalCopy = {
+  sr: { title: 'Otkriveni dosijei', SURVIVED: 'Preživeo', ELIMINATED: 'Eliminisan', DEPARTED: 'Napustio partiju' },
+  en: { title: 'Revealed dossiers', SURVIVED: 'Survived', ELIMINATED: 'Eliminated', DEPARTED: 'Left the game' },
+};
+const teamColors = { MAFIA: investigation.team.mafia, TOWN: investigation.team.town, NEUTRAL: investigation.team.neutral };
 
 interface Props {
   compact?: boolean;
@@ -50,7 +60,7 @@ export default function GameOverResultView({
 
   const d = dayTranslations[language];
 
-  const [result, setResult] =
+  const [loadedResult, setResult] =
     useState<GameResult | null>(null);
 
   const [error, setError] =
@@ -133,6 +143,10 @@ export default function GameOverResultView({
     },
   };
 
+  const result = loadedResult?.gameId === gameId && session?.room.gameId === gameId
+    && session.room.status === 'FINISHED' ? loadedResult : null;
+  const copy = finalCopy[language];
+  const { roles } = gameTranslations[language];
   const info =
     result ? winnerInfo[result.winner] : null;
 
@@ -141,16 +155,15 @@ export default function GameOverResultView({
       player => player.id === session?.playerId
     ) ?? false;
 
-  const roster = session?.room.gameId === gameId ? session.room.players : [];
-  function statusFor(playerId: string): DossierStatus {
-    const player = roster.find(entry => entry.id === playerId);
-    return player?.departed ? 'departed' : player?.alive === false ? 'eliminated' : 'active';
-  }
-
   function goToMainMenu() {
     clearSession(sessionToken);
     router.replace('/');
   }
+
+  const actions = <>
+    {rematch}
+    <InvestigationButton label={d.mainMenu} variant="outline" onPress={goToMainMenu} />
+  </>;
 
   return (
     <View style={styles.container}>
@@ -159,7 +172,10 @@ export default function GameOverResultView({
         <InvestigationButton label={d.retry} variant="paper" onPress={() => setRefreshKey(previous => previous + 1)} />
       </CaseDocument>}
 
-      {!result || !info ? <ActivityIndicator size="large" color={investigation.color.light} /> : <>
+      {!result || !info ? <>
+        <ActivityIndicator size="large" color={investigation.color.light} />
+        {actions}
+      </> : <>
         {!compact && <CaseFolder>
           <CaseDocument title={d.gameOver}
             stamp={<EvidenceStamp label={language === 'sr' ? 'SLUČAJ ZATVOREN' : 'CASE CLOSED'} />}>
@@ -169,24 +185,16 @@ export default function GameOverResultView({
         </CaseFolder>}
         {result.winner !== 'DRAW' &&
           <InvestigationNotice message={hasWon ? d.youWon : d.youLost} tone={hasWon ? 'success' : 'info'} />}
-        {!compact && result.winners.length > 0 && <CaseDocument title={d.winners}>
-          <PlayerDossierGrid players={result.winners.map(player => ({
-            id: player.id, name: player.nickname, language, status: statusFor(player.id), detail: info.title,
+        {actions}
+        <CaseDocument title={copy.title}>
+          <PlayerDossierGrid players={result.playerRoles.map(player => ({
+            id: player.id, name: player.nickname, language, status: dossierStatus[player.finalStatus],
+            publicStatusLabel: copy[player.finalStatus],
+            revealedRole: { name: roles[player.finalRole].name, color: teamColors[player.finalTeam] },
           }))} />
-        </CaseDocument>}
-        {result.playerRoles?.length > 0 && <CaseDocument title={d.playerRoles}>
-          <PlayerDossierGrid players={result.playerRoles.map(player => {
-            const roles = gameTranslations[language].roles;
-            return {
-              id: player.id, name: player.nickname, language, status: statusFor(player.id),
-              detail: `${d.initialRole} · ${roles[player.initialRole].name} / ${d.finalRole} · ${roles[player.finalRole].name}`,
-            };
-          })} />
-        </CaseDocument>}
+        </CaseDocument>
         {!compact && <CaseDocument title={d.roundsPlayed}><DocumentText>{result.round}</DocumentText></CaseDocument>}
       </>}
-      {rematch}
-      <InvestigationButton label={d.mainMenu} variant="outline" onPress={goToMainMenu} />
     </View>
   );
 }

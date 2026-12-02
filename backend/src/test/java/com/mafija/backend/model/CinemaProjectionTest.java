@@ -1,6 +1,7 @@
 package com.mafija.backend.model;
 
 import com.mafija.backend.dto.CinemaSnapshot;
+import com.mafija.backend.dto.FinalPlayerStatus;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -146,12 +147,14 @@ class CinemaProjectionTest {
         assertTrue(lobby.publicRevision() > finished.publicRevision());
         assertTrue(lobby.audioSequence() > finished.audioSequence());
         assertNull(lobby.state().gameId());
+        assertNull(lobby.state().finalDossiers());
+        assertEquals(4, finished.state().finalDossiers().size());
         assertEquals(RoomCinema.State.CONNECTED, f.room.cinema().readSession(f.credential, true));
     }
 
     @ParameterizedTest
     @EnumSource(Winner.class)
-    void publishesOnlyThePublicWinner(Winner winner) {
+    void publishesWinnerAndFinalDossiersOnlyAtGameOver(Winner winner) {
         var f = new Fixture(GameMode.CLASSIC, false, Role.DETECTIVE);
         f.room.getGameState().finishAtDepartureBoundary(new GameResult(winner, 1, List.of()));
         var state = f.read().state();
@@ -160,6 +163,17 @@ class CinemaProjectionTest {
         assertNull(state.deadline());
         assertNull(state.morning());
         assertNull(state.ballot());
+        assertEquals(4, state.finalDossiers().size());
+    }
+
+    @ParameterizedTest
+    @EnumSource(Role.class)
+    void publishesFinalRoleAndTeamForEveryRole(Role role) {
+        var f = new Fixture(GameMode.EXTENDED, false, role);
+        assertNull(f.read().state().finalDossiers());
+        f.room.getGameState().finishAtDepartureBoundary(new GameResult(Winner.DRAW, 1, List.of()));
+        assertEquals(new CinemaSnapshot.FinalDossier("Host", role, role.getTeam(), FinalPlayerStatus.SURVIVED),
+                f.read().state().finalDossiers().getFirst());
     }
 
     @ParameterizedTest
@@ -203,6 +217,12 @@ class CinemaProjectionTest {
             assertEquals(List.of(new CinemaSnapshot.Elimination("Third", reveal ? Role.BODYGUARD : null)),
                     morning.eliminated());
             assertEquals(List.of("Fourth"), morning.revived());
+            assertNull(f.read().state().finalDossiers());
+            game.finishGame(new GameResult(Winner.TOWN, 1, List.of()));
+            var dossier = f.read().state().finalDossiers();
+            assertEquals(new CinemaSnapshot.FinalDossier("Host", Role.BODYGUARD, Team.TOWN, FinalPlayerStatus.SURVIVED),
+                    dossier.getFirst());
+            assertEquals(FinalPlayerStatus.ELIMINATED, dossier.get(2).finalStatus());
         }
     }
 
@@ -245,6 +265,9 @@ class CinemaProjectionTest {
         var after = f.read();
         assertTrue(after.state().roster().getFirst().departed());
         assertEquals(List.of(), after.state().morning().eliminated());
+        assertNull(after.state().finalDossiers());
+        f.room.getGameState().finishGame(new GameResult(Winner.DRAW, 1, List.of()));
+        assertEquals(FinalPlayerStatus.DEPARTED, f.read().state().finalDossiers().getFirst().finalStatus());
     }
 
     private static void unchanged(CinemaSnapshot before, CinemaSnapshot after) {

@@ -187,3 +187,42 @@ progress::-webkit-progress-value { background: var(--case-accent); }
 }
 #board:is([data-phase="ROLE_REVEAL"], [data-phase="GAME_OVER"]) #timer-progress { margin-inline: auto; }
 #board[data-phase="GAME_OVER"] .roster-card { width: min(100%, 55rem); justify-self: center; }
+
+/* Final roles use a vertical dossier at every density. */
+#board[data-revealed="true"] .roster-card { width: min(100%, 67rem); }
+[data-revealed="true"] #roster .dossier { padding-bottom: .15rem; }
+[data-revealed="true"] #roster .dossier[data-life] {
+  background: repeating-linear-gradient(17deg, #574b3510 0 1px, transparent 1px 5px),
+    linear-gradient(135deg, #f0e9d8, var(--paper) 70%, #cec2a9);
+}
+[data-revealed="true"] .member-role {
+  display: block; overflow-wrap: anywhere; line-height: 1.12; font-size: .8rem; font-weight: 700; margin-top: .15rem;
+}
+.member-role[data-team="MAFIA"] { color: #7c251f; }
+.member-role[data-team="TOWN"] { color: #365a37; }
+.member-role[data-team="NEUTRAL"] { color: #663f78; }
+.dossier-status-accessible {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.departure-mark {
+  position: absolute; top: .3rem; left: .3rem; width: .62rem; height: .62rem;
+  border: 1px solid var(--secondary); border-right: 0; color: var(--secondary);
+}
+.departure-mark::before {
+  content: ""; position: absolute; left: 45%; top: 50%; width: .4rem; border-top: 1px solid currentColor;
+}
+.departure-mark::after {
+  content: ""; position: absolute; left: 67%; top: 28%; width: .24rem; height: .24rem;
+  border-top: 1px solid currentColor; border-right: 1px solid currentColor; transform: rotate(45deg);
+}
+#board[data-revealed="true"]:is([data-layout="compact"], [data-layout="dense"]) .phase-card {
+  width: min(100%, 67rem); padding: .45rem .85rem;
+}
+#board[data-revealed="true"]:is([data-layout="compact"], [data-layout="dense"]) #phase {
+  font-size: clamp(1.45rem, 4.4vh, 2.3rem);
+}
+#board[data-revealed="true"] #case-stamp { position: static; margin-top: .22rem; }
+#board[data-revealed="true"]:is([data-layout="compact"], [data-layout="dense"]) .stamp { font-size: .9rem; transform: rotate(-3deg); }
+#board[data-revealed="true"]:is([data-layout="compact"], [data-layout="dense"]) .rematch-note { margin-top: .2rem; font-size: .82rem; }
+#board[data-revealed="true"][data-layout="compact"] #roster .portrait { height: 3rem; width: 3rem; }
+#board[data-revealed="true"][data-layout="dense"] #roster .portrait { height: 1.75rem; width: 1.75rem; }

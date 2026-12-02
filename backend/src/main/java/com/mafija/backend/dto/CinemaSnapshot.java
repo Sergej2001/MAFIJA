@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.mafija.backend.model.GameMode;
 import com.mafija.backend.model.GamePhase;
 import com.mafija.backend.model.Role;
+import com.mafija.backend.model.Team;
 import com.mafija.backend.model.VoteOutcome;
 import com.mafija.backend.model.Winner;
 
@@ -22,9 +23,15 @@ public record CinemaSnapshot(int schemaVersion, UUID cinemaGeneration, long publ
 
     public record PublicState(String roomCode, GameMode mode, int capacity, UUID gameId, Phase phase,
                               int round, Instant deadline, List<Member> roster, Morning morning,
-                              Ballot ballot, Winner winner) {
-        public PublicState { roster = List.copyOf(roster); }
+                              Ballot ballot, Winner winner,
+                              @JsonInclude(JsonInclude.Include.NON_NULL) List<FinalDossier> finalDossiers) {
+        public PublicState {
+            roster = List.copyOf(roster);
+            if (finalDossiers != null) finalDossiers = List.copyOf(finalDossiers);
+        }
     }
+
+    public record FinalDossier(String nickname, Role finalRole, Team finalTeam, FinalPlayerStatus finalStatus) {}
 
     public record Member(String nickname, boolean host, boolean alive, boolean departed) {}
     public record Elimination(String nickname, @JsonInclude(JsonInclude.Include.NON_NULL) Role role) {}

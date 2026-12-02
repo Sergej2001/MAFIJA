@@ -47,6 +47,35 @@ const investigationUI = {
   investigation: { color: {}, space: {}, text: {}, border: {}, phase: {} }, displayFont: 'monospace',
 };
 
+test('all 19 cards retain the same neutral back and localized team-colored fronts', async () => {
+  const { investigation } = await import('../src/components/investigation/theme.ts');
+  const { gameTranslations } = await import('../src/i18n/gameTranslations.ts');
+  const { roleDossiers } = await import('../src/i18n/roleDossiers.ts');
+  const catalogue = JSON.parse(await readFile(new URL('../assets/visual/index.json', import.meta.url)));
+  const { RoleCard, roleCardFrame } = await load('../src/components/investigation/RoleCard.tsx', {
+    ...ui, catalogue, gameTranslations, investigation, Image:'Image', Grain:'Grain',
+    displayFont:'monospace', require: asset => asset, roleIllustration: role => `${role}-portrait.webp`,
+  });
+  const back = nodes(RoleCard({face:'back'}));
+  assert.deepEqual(back[0].props.style[0], roleCardFrame);
+  assert.equal(roleCardFrame.aspectRatio, 1025 / 1534);
+  assert.match(back.find(node => node.type === 'Image').props.source, /mafija-role-card-back\.png$/);
+  assert.ok(back.every(node => node.type !== 'Text'));
+  const ink = {MAFIA:investigation.team.mafia, TOWN:investigation.team.town, NEUTRAL:investigation.team.neutral};
+  for (const language of ['sr', 'en']) {
+    for (const [index, role] of Object.keys(catalogue).entries()) {
+      const { team } = roleDossiers[role];
+      const front = nodes(RoleCard({face:'front', role, team, language}));
+      const copy = gameTranslations[language];
+      assert.deepEqual(front[0].props.style[0], back[0].props.style[0]);
+      assert.deepEqual(front.filter(node => node.type === 'Text').map(node => node.children.join('')),
+        [`${copy.roleDossier} ${String(index + 1).padStart(2, '0')}`, copy.roles[role].name, copy.teams[team]]);
+      assert.equal(front.find(node => node.props?.accessibilityRole === 'header').props.style.at(-1).color, ink[team]);
+      assert.equal(front.find(node => node.type === 'Image').props.source, `${role}-portrait.webp`);
+    }
+  }
+});
+
 test('home keeps real navigation, reports the configured version and gates room actions during restore', async () => {
   const navigated = [];
   let restoring = false;

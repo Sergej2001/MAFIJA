@@ -1,5 +1,6 @@
 import { investigation } from '../components/investigation/theme';
-import { InvestigationNotice, RoleDossier } from '../components/investigation/dossiers';
+import { InvestigationNotice } from '../components/investigation/dossiers';
+import { RoleCard } from '../components/investigation/RoleCard';
 import { CaseDocument, DocumentText, EvidenceStamp, InvestigationScreen } from '../components/investigation/surfaces';
 import FollowOnTv from '../components/game/FollowOnTv';
 import { CinemaHostPanel } from '../components/cinema/CinemaHostPanel';
@@ -36,6 +37,8 @@ import { useLanguage } from '../i18n/LanguageContext';
 
 import { departureTranslations } from '../i18n/departureTranslations';
 import { gameTranslations } from '../i18n/gameTranslations';
+import { helpCopy } from '../i18n/helpTranslations';
+import { roleDossiers } from '../i18n/roleDossiers';
 
 import { roomService } from '../services/roomService';
 import { getApiErrorMessage } from '../services/apiError';
@@ -249,13 +252,19 @@ export default function GameScreen() {
     gameId: game.gameId,
   };
 
-  function renderPrivateRole() {
+  const privateCard = { face: 'front', role: privateRole.role, team: privateRole.team, language } as const;
+
+  function renderPrivateRoleDocument() {
+    const { role, team } = privateCard;
+    const help = helpCopy[language];
+    const victory = roleDossiers[role][language].victory ?? (team === 'MAFIA' ? help.mafiaWin : help.townWin);
     return (
       <>
-        <RoleDossier title={roleInfo.name} description={roleInfo.description} role={privateRole!.role}
-          team={privateRole!.team === 'MAFIA' ? 'mafia' : privateRole!.team === 'TOWN' ? 'town' : 'neutral'}
+        <CaseDocument title={help.ability}
           stamp={<EvidenceStamp label={language === 'sr' ? 'POVERLJIVO' : 'CONFIDENTIAL'} />}>
-          <DocumentText>{g.teams[privateRole!.team]}</DocumentText>
+          <DocumentText>{roleInfo.description}</DocumentText>
+          <Text accessibilityRole="header" style={styles.privateLabel}>{help.victory}</Text>
+          <DocumentText>{victory}</DocumentText>
           {mimicTarget && (
             <CaseDocument>
               <Text style={styles.privateLabel}>{g.executionerTarget}</Text>
@@ -315,7 +324,7 @@ export default function GameScreen() {
 
             </CaseDocument>
           )}
-        </RoleDossier>
+        </CaseDocument>
 
         <Text style={styles.warning}>{g.keepSecret}</Text>
       </>
@@ -397,7 +406,8 @@ export default function GameScreen() {
 
             {!isReady ? (
               <>
-                {renderPrivateRole()}
+                <RoleCard {...privateCard} />
+                {renderPrivateRoleDocument()}
 
                 <InvestigationButton
                   label={
@@ -509,7 +519,8 @@ export default function GameScreen() {
             />
             {visibleRoleGameId === game.gameId && (
               <>
-                {renderPrivateRole()}
+                <RoleCard {...privateCard} />
+                {renderPrivateRoleDocument()}
                 {(privateRole.reportRoles ?? []).map(role => (
                   <PrivateNightReportsView
                     key={`${game.gameId}-${role}`}

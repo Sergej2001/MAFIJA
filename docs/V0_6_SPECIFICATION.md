@@ -55,6 +55,21 @@ i celu CUSTOM Cinema partiju sa TV zvukom nad upakovanim JAR-om.
 Prikazi splash-a i ikona za odobrenje su simulacije. Fizički izgled
 na iOS-u, Androidu i Philips TV-u ostaje za proveru.
 
+## Etapa D — Criminal Dossier
+
+Korisnik je odobrio koncept B, Criminal Dossier. Zajednički RoleCard
+koristi odobrenu ilustraciju, papir sa teksturom, oznaku tima i broj
+dosijea iz redosleda zajedničkog kataloga. Naziv i tim dolaze iz SR/EN
+prevoda. Sposobnost i uslov pobede nalaze se u zasebnom dokumentu.
+Završni dosijei zadržavaju kompaktni prikaz.
+
+Obe strane koriste isti okvir sa odnosom izvornog PNG-a 1025:1534.
+Poleđina je identična za svih 19 uloga i koristi originalni fajl.
+Automatizovano su provereni svi prednji prikazi u oba jezika, jedinstvena
+poleđina, dimenzije okvira, timske boje i odvajanje teksta sposobnosti.
+Prošlo je 163 mobilna testa, TypeScript i ESLint. Fizička i konačna
+vizuelna provera čeka objedinjeni prolaz nakon etape E.
+
 ## Gde se grafika danas prikazuje
 
 | Površina | Izvor i trenutno ponašanje |

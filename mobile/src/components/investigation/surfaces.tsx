@@ -9,7 +9,7 @@ import { investigation as theme } from './theme';
 const { color, space, text, size, border, shadow } = theme;
 export const displayFont = Platform.select({ ios: 'Courier New', android: 'monospace', web: 'Courier New, Courier, monospace', default: 'monospace' });
 
-function Grain({ paper = false }: { paper?: boolean }) {
+export function Grain({ paper = false }: { paper?: boolean }) {
   return (
     <View pointerEvents="none" accessible={false} style={StyleSheet.absoluteFill}>
       {[6, 19, 34, 58, 77, 94].map(top => (

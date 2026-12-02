@@ -8,7 +8,8 @@ import { dossierRoles, roleDossiers, rolesForTeam } from '../../i18n/roleDossier
 import { useLanguage } from '../../i18n/LanguageContext';
 import type { Role, Team } from '../../types/game';
 import { InvestigationButton } from '../investigation/controls';
-import { PlayerDossierGrid, RoleDossier } from '../investigation/dossiers';
+import { PlayerDossierGrid } from '../investigation/dossiers';
+import { RoleCard } from '../investigation/RoleCard';
 import { CaseDocument, CaseFolder, DocumentText, EvidenceStamp } from '../investigation/surfaces';
 import { investigation } from '../investigation/theme';
 
@@ -70,8 +71,9 @@ export function RoleDetails({ role }: { role: Role }) {
   const victory = entry.victory ?? (dossier.team === 'MAFIA' ? copy.mafiaWin : copy.townWin);
 
   return <CaseFolder>
-    <RoleDossier role={role} title={description.name} description={description.description} team={teamTone[dossier.team]}
-      stamp={<EvidenceStamp label={copy[dossier.team]} />}>
+    <RoleCard face="front" role={role} team={dossier.team} language={language} />
+    <CaseDocument stamp={<EvidenceStamp label={copy[dossier.team]} />}>
+      <DocumentText>{description.description}</DocumentText>
       {([
         ['ability', entry.ability], ['timing', entry.timing], ['limits', entry.limits],
         ['interactions', entry.interactions], ['transformation', entry.transformation],
@@ -82,7 +84,7 @@ export function RoleDetails({ role }: { role: Role }) {
           <DocumentText>{body}</DocumentText>
         </View>
       ))}
-    </RoleDossier>
+    </CaseDocument>
   </CaseFolder>;
 }
 

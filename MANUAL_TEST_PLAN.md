@@ -681,3 +681,20 @@ Etapa I je vizuelno odobrena sa 11/11 potvrđenih stavki, uključujući vodič,
 19 dosijea i filtere na oba jezika, završne dosijee telefona i TV-a i
 tematske dijaloge. Provere uređaja specifične za v0.5 i stvarnu grupnu
 partiju evidentirati posebno. Prati [kratku fizičku checklistu kandidata](docs/RELEASE_NOTES_V0_5_0_ALPHA.md#otvorene-fizičke-provere).
+
+## v0.6 etapa B — nativni brending
+
+Korisnik je vizuelno odobrio samostalni logo, mobilni početni ekran,
+splash, app icon i Cinema Party TV lobi. Prikazi ikona i splash-a
+u vizuelnom pregledu bili su simulacije.
+
+- **iOS, otvoreno.** Instalirati preview ili distribucioni build.
+  Proveriti launcher ikonu pri uobičajenoj veličini i potpuno ugasiti
+  aplikaciju. Pri ponovnom pokretanju proveriti položaj samostalnog znaka
+  i natpisa MAFIJA i prelaz na početni ekran.
+- **Android, otvoreno.** U odgovarajućem buildu proveriti adaptivnu
+  ikonu, uključujući kružnu ili tematsku masku gde je dostupna. Pri
+  hladnom startu proveriti da sistemska maska propušta ceo znak i natpis.
+- **Philips, otvoreno.** Na TV-u proveriti čitljivost znaka u lobiju
+  preko Screen Mirroringa. Browser provera u 1080p je evidentirana
+  zasebno u [specifikaciji v0.6](docs/V0_6_SPECIFICATION.md).

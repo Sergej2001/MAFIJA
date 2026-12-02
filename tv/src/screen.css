@@ -30,7 +30,10 @@ main { height: 100dvh; display: flex; flex-direction: column; gap: .45rem; paddi
 .controls { flex-wrap: wrap; justify-content: flex-end; }
 :is(h1,h2,h3,p,ul) { margin: 0; }
 h1 { color: #f2e8d5; font-size: 1.25rem; letter-spacing: .12em; }
-h1 span { color: #dacbb5; font-size: .7em; letter-spacing: .03em; }
+.topbar h1 { display: flex; align-items: center; gap: .45rem; }
+h1 > span:not(.brand-label), .brand-label small { color: #dacbb5; font-size: .7em; letter-spacing: .03em; }
+.brand-mark { width: 2.65rem; height: 2.65rem; object-fit: contain; }
+body:has(#board[data-phase]:not([data-phase="WAITING"]):not([hidden])) .brand-mark { display: none; }
 button, input, select { font: inherit; }
 button {
   padding: .35em .65em; min-height: 1.9rem; color: #f2e8d5; background: #302b26;

@@ -52,6 +52,7 @@ test('home keeps real navigation, reports the configured version and gates room 
   let restoring = false;
   const { default: Home } = await load('../src/app/index.tsx', {
     ...ui, ...investigationUI, Constants: { expoConfig: { version: '3.2.1' } },
+    Image: 'Image', require: asset => asset,
     useRouter: () => ({ push: route => navigated.push(route) }),
     useLanguage: () => ({ t: translations.sr }), useRoom: () => ({ restoring }),
   });
@@ -62,6 +63,8 @@ test('home keeps real navigation, reports the configured version and gates room 
   assert.deepEqual(navigated, ['/settings', '/create-room', '/join-room']);
   assert.ok(home.some(node => node.children.includes('3.2.1')));
   assert.ok(home.some(node => node.type === 'HelpRouteLinks'));
+  assert.ok(home.some(node => node.type === 'Image'
+    && node.props.source.endsWith('/mafija-mark.png') && node.props['aria-hidden']));
   restoring = true;
   assert.equal(nodes(Home()).find(n => n.props?.label === 'Kreiraj sobu').props.disabled, true);
 });

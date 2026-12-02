@@ -64,14 +64,14 @@ function prepareAudio() {
 }
 
 function versionResources(directory) {
-  const files = readdirSync(directory, { recursive: true }).filter(file => /\.(?:js|mjs|css|html)$/.test(file)).sort();
+  const files = readdirSync(directory, { recursive: true }).filter(file => /\.(?:js|mjs|css|html|png)$/.test(file)).sort();
   const hash = createHash('sha256');
   for (const file of files) hash.update(file).update('\0').update(readFileSync(`${directory}/${file}`));
   const version = hash.digest('hex').slice(0, 16);
-  for (const file of files) {
+  for (const file of files.filter(file => !file.endsWith('.png'))) {
     const path = `${directory}/${file}`;
     const source = readFileSync(path, 'utf8');
-    writeFileSync(path, source.replace(/(["'])(\.{1,2}\/[^"'\s]+\.(?:m?js|css))\1/g,
+    writeFileSync(path, source.replace(/(["'])(\.{1,2}\/[^"'\s]+\.(?:m?js|css|png))\1/g,
       (_, quote, url) => `${quote}${url}?v=${version}${quote}`));
   }
 }
@@ -87,6 +87,10 @@ try {
     copyFileSync(`src/${asset}`, `${staging}/dist/${asset}`);
   }
   copyFileSync('node_modules/qrcode-generator/dist/qrcode.mjs', `${staging}/dist/qrcode.mjs`);
+  mkdirSync(`${staging}/dist/visual`);
+  for (const name of ['mafija-mark.png', 'mafija-favicon.png']) {
+    copyFileSync(`../mobile/assets/visual/brand/${name}`, `${staging}/dist/visual/${name}`);
+  }
   versionResources(`${staging}/dist`);
   rmSync(output, { recursive: true, force: true });
   renameSync(`${staging}/dist`, output);

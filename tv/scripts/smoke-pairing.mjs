@@ -755,6 +755,12 @@ try {
     const [, version] = html.match(/screen\.js\?v=([a-f0-9]{16})/) ?? [];
     assert.ok(version, 'TV entry must reference a versioned JS bundle');
     assert.ok(html.includes(`screen.css?v=${version}`));
+    for (const name of ['mafija-mark.png', 'mafija-favicon.png']) {
+      assert.ok(html.includes(`./visual/${name}?v=${version}`));
+      const asset = await fetch(`${origin}/tv/visual/${name}?v=${version}`);
+      assert.equal(asset.status, 200);
+      assert.equal(asset.headers.get('content-type'), 'image/png');
+    }
     const bundle = await (await fetch(`${origin}/tv/screen.js?v=${version}`)).text();
     assert.ok(bundle.includes(`./audio/room-output.js?v=${version}`));
   }
@@ -762,6 +768,8 @@ try {
   if (process.env.CINEMA_STANDARD_ONLY === '1') await verifyStandardGames();
   else await verifyProjection();
   const allowed = new Set(['/tv/', '/tv/board.js', '/tv/investigation.js', '/tv/projection.js', '/tv/qrcode.mjs', '/api/cinema/snapshot', '/tv/screen.css', '/tv/screen.js', '/favicon.ico', '/api/cinema/pair', '/api/cinema/session']);
+  allowed.add('/tv/visual/mafija-mark.png');
+  allowed.add('/tv/visual/mafija-favicon.png');
   for (const path of ['/tv/audio/room-output.js', '/tv/audio/browser-adapter.js', '/tv/audio/public-player.js',
     ...['lease','manager','effects','narration','preferences','scenes','catalog'].map(name => `/tv/shared-audio/${name}.js`)]) allowed.add(path);
   if (audioRun) allowed.add('/api/cinema/audio');

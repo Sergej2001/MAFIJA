@@ -11,7 +11,49 @@ Obim v0.6 je vizuelni sloj mobilne aplikacije i Cinema Party TV-a.
 Polazna tačka je odobreni Criminal Investigation izgled. Pravila igre,
 autoritet servera, autorizacija, rokovi, audio lease i javna audio sekvenca
 ostaju postojeći. Na početku svake vizuelne etape odobravaju se predloženi
-uzorci, a na kraju stvarni prikaz. Etapa B počinje po odobrenju koncepta.
+uzorci, a na kraju stvarni prikaz.
+
+## Odobreni kreativni pravac i stanje etape B
+
+**Etapa B je završena uz korisničko vizuelno odobrenje.** Potvrđeni su
+samostalni logo, mobilni početni ekran, splash, app icon i Cinema Party
+TV lobi. Fizička provera nativnih ikona i splash-a na iOS-u i Androidu
+ostaje otvorena.
+
+Korisnik je odobrio **Cinematic Noir**, vizuelne reference iz perioda
+**1920–1940** i **umerene filmske animacije**. Odobreni raspored i
+Criminal Investigation UI/UX ostaju osnova prikaza.
+
+Samostalni logo sastoji se od centralnog metalik slova **M**,
+nakrivljenog crnog šešira sa crvenom trakom i originalnog lovorovog
+venca. Maska providnosti zadržava originalne RGB piksele znaka i
+uklanja podlogu, ukrase i okvir, uključujući prostor između listova,
+slova i šešira. Uređajske varijante izvode se iz tog providnog znaka.
+
+[Odobrena poleđina karte](../mobile/assets/visual/originals/mafija-role-card-back.png)
+je zaseban resurs za etapu D, sačuvan bajt za bajt, 1025 × 1534 px, sa SHA-256
+`f292da17464500906ccd17a0b99dc0c42911ffbfc9a4755be35f06d5dffdabe1`.
+Poleđina sadrži puni art deco okvir i crnu, tamnocrvenu i metalik
+srebrno-zlatnu paletu. Ostaje u arhivi grafike do etape D.
+
+Brending je povezan sa početnim ekranom, Expo konfiguracijom i
+zaglavljem TV lobija i uparivanja. TV dobija marku i favicon iz
+istog direktorijuma kao telefon. Ikone imaju namensku tamnu podlogu
+i margine prema sistemu. Oba splash-a koriste centriran providni znak
+i natpis **MAFIJA** ispod. Za proveru hladnog starta i sistemskih maski
+koristi [fizički test plan](../MANUAL_TEST_PLAN.md#v06-etapa-b--nativni-brending).
+
+Devet izvedenih fajlova zauzima ukupno 720.350 B, uključujući
+punu bezgubitnu verziju za grafički pregled. Početni ekran i TV lobi
+koriste kompaktni izvoz. TV znak i favicon zajedno zauzimaju 26.066 B.
+Kod punog providnog PNG-a provereno je da svih 132.153 vidljivih ili
+delimično vidljivih piksela zadržava iste RGB vrednosti kao izvor.
+Prošli su 654 backend, 161 mobilni i 15 TV testova, TypeScript,
+ESLint, TV build, Expo export za iOS, Android i web i `git diff --check`.
+Chrome provera obuhvatila je 240 rasporeda, 30 javnih varijanti ishoda
+i celu CUSTOM Cinema partiju sa TV zvukom nad upakovanim JAR-om.
+Prikazi splash-a i ikona za odobrenje su simulacije. Fizički izgled
+na iOS-u, Androidu i Philips TV-u ostaje za proveru.
 
 ## Gde se grafika danas prikazuje
 
@@ -22,7 +64,7 @@ uzorci, a na kraju stvarni prikaz. Etapa B počinje po odobrenju koncepta.
 | Javna arhiva uloga | [HelpContent.tsx](../mobile/src/components/help/HelpContent.tsx) koristi `PlayerDossierGrid` za katalog i `RoleDossier` za detalj. [roleDossiers.ts](../mobile/src/i18n/roleDossiers.ts) mapira svih 19 ID-jeva na statički opis i tim, a lokalizovani nazivi dolaze iz `gameTranslations`. Zapisi arhive nemaju veze sa dodelama igračima. |
 | Završni mobilni dosijei | [GameOverResultView.tsx](../mobile/src/components/game/GameOverResultView.tsx) koristi `finalRole`, `finalTeam` i `finalStatus` iz autentifikovanog rezultata. Prikaz je ograničen na odgovarajući `gameId` i završenu sobu. Trenutno samo tekst uloge i boja prate ulogu. |
 | TV dosijei | [investigation.ts](../tv/src/investigation.ts) gradi `PlayerDossier`, običnu i završnu mrežu i izdvojene kartice. [screen.css](../tv/src/screen.css) crta neutralni portret gradijentima. [board.ts](../tv/src/board.ts) koristi javnu projekciju, lokalizovane nazive i završne uloge samo pri `GAME_OVER`. Jutro i rezultat glasanja dobijaju imena i eventualne već javno objavljene uloge. |
-| Logo i identitet | [Mobilni početni ekran](../mobile/src/app/index.tsx) ima privremeno slovo M i tekstualni naslov. [TV HTML](../tv/src/index.html) ima tekstualno zaglavlje. Zamena se planira na početnom ekranu, u TV zaglavlju i na ulazu za uparivanje ako zaglavlje nije zajedničko. Web faviconi i nativne launcher ikone imaju posebne izvoze odabranog znaka. Tokom igre zadržati prostor za fazu i tajmer. |
+| Logo i identitet | [Mobilni početni ekran](../mobile/src/app/index.tsx) prikazuje kompaktni znak i postojeći tekstualni naslov. [TV HTML](../tv/src/index.html) koristi isti znak u lobiju i pri uparivanju. Postojeći prikaz aktivnih faza zadržava tekstualno zaglavlje. Web favicon i nativne ikone koriste namenske izvoze. |
 
 Autoritativni ključ kataloga ilustracija je [serverski enum Role](../backend/src/main/java/com/mafija/backend/model/Role.java).
 Lokalizovani tekst ostaje u interfejsu. Arhiva prima katalog ID, privatni
@@ -32,12 +74,11 @@ server vratio za taj prikaz.
 
 ### Pakovanje po platformama
 
-- Aplikacija je na Expo SDK 58. [app.json](../mobile/app.json) navodi opšti
-  PNG od 1024 × 1024 i iOS [Icon Composer](../mobile/assets/expo.icon/icon.json)
-  sa postojećim Expo znakom i mrežom. Android koristi adaptivni foreground
-  i background od 512 × 512 i monochrome od 432 × 432. Web koristi favicon
-  PNG od 48 × 48. `expo-splash-screen` trenutno koristi PNG od 228 × 213,
-  `imageWidth: 76` i pozadinu `#208AEF`. Expo Router generiše server
+- Aplikacija je na Expo SDK 58. [app.json](../mobile/app.json) koristi
+  PNG od 1024 × 1024 za opštu i iOS ikonu, tri kvadratna adaptivna
+  Android sloja od 1024 px i PNG favicon od 48 px. Nativni splash
+  koristi pozadinu `#0A0607`, samostalni znak i naziv aplikacije na
+  obe platforme, sa širim marginama na Androidu. Expo Router generiše server
   web export. Nativne ikone i splash odobravaju se u sopstvenom nativnom
   buildu, uz hladan start na oba sistema. Expo Go i web ne potvrđuju nativni
   izgled. [Expo konfiguracija](https://docs.expo.dev/versions/v58.0.0/config/app/) · [Expo ikone i splash](https://docs.expo.dev/develop/user-interface/splash-screen-and-app-icon/)
@@ -50,11 +91,11 @@ server vratio za taj prikaz.
 - TV već preuzima zajedničke audio resurse iz mobilnog izvora preko
   [build.mjs](../tv/scripts/build.mjs). Isti obrazac predlaže se za
   grafiku. TV build iz statičkog manifesta kopira samo odobrene
-  resurse u `tv/dist/visual/`, generiše same-origin URL katalog sa
-  digestom sadržaja, a Maven profil `cinema-tv` pakuje ih pod
-  `/tv/visual/`. Trenutno TV build verzioniše JS, CSS i HTML, pa treba
-  izričito obuhvatiti slike i manifest. Izlazni direktorijumi, radni
-  masteri i neodobrene varijante ostaju izvan produkcijskih buildova.
+  resurse u `tv/dist/visual/`, a Maven profil `cinema-tv` pakuje ih pod
+  `/tv/visual/`. TV build etape B kopira dva eksplicitno navedena PNG
+  fajla, uključuje ih u digest i verzioniše reference u HTML-u.
+  Manifest za ilustracije planiran je za C. Izvorni PNG i pregledne
+  varijante nisu deo produkcijskih buildova.
 - Jedan kanonski direktorijum `mobile/assets/visual/` i manifest
   `mobile/assets/visual/index.json` za oba klijenta. Manifest beleži ID,
   putanje, dimenzije, hash i zapis o poreklu i pravima korišćenja.
@@ -71,16 +112,15 @@ tekst, nadimak ili identitet igrača.
 
 | Resurs i predložena putanja | Format, dimenzije i providnost | Maksimum | Optimizacija i upotreba |
 | --- | --- | ---: | --- |
-| `brand/mafija-logo.svg`, `brand/mafija-mark.svg` | SVG, `viewBox` 1200 × 400 (3:1) i 512 × 512 (1:1), providna pozadina | 32 / 16 | Očistiti metapodatke, pretvoriti slova iz odobrenog logotipa u putanje, bez spoljnih slika ili fontova. TV zaglavlje i favicon derivati. |
-| `brand/mafija-logo.png`, `brand/mafija-mark.png` | PNG 1200 × 400 i 512 × 512, alfa | 100 / 60 | Izvezeni iz istih vektora za mobilno renderovanje kroz postojeći `Image`. Logo služi početnom ekranu, znak malim površinama. |
-| `mobile/assets/images/icon.png` | neproziran PNG 1024 × 1024, 1:1 | 220 | Opšti Expo fallback. Očuvati čitljivost znaka po smanjenju. |
-| `mobile/assets/expo.icon/Assets/mafija-mark.svg`, `mobile/assets/expo.icon/icon.json` | SVG 1024 × 1024, 1:1, providan sloj. JSON opis slojeva | 32 / 8 | Ponovo izvesti kroz Icon Composer kad se potvrdi izgled u nativnom iOS buildu. |
-| `mobile/assets/images/android-icon-{foreground,background,monochrome}.png` | 3 PNG sloja od 1024 × 1024, 1:1. Foreground i monochrome sa alfom, background neproziran | 100 / 100 / 40 | Kritični oblik unutar sigurne zone adaptivne maske. Proveriti kružne, kvadratne i tematske launcher prikaze. |
-| `mobile/assets/images/splash-icon.png` | PNG 512 × 512, 1:1, alfa. Pozadinu zadaje Expo konfiguracija | 80 | Pozadina i prikaz bez bljeska pri otvaranju početnog ekrana. |
+| `brand/mafija-logo.png`, `brand/mafija-mark.png` | PNG 651 × 595 i PNG 256 × 256, oba sa alfom | 360 / 60 | Izvorni pikseli izdvojenog znaka u većem izvozu za pregled i izradu manjih varijanti. Kompaktni PNG za mobilni početni ekran, TV lobi i uparivanje. |
+| `brand/mafija-app-icon.png` | Neproziran PNG 1024 × 1024, 1:1 | 220 | Opšta i iOS ikona iz odobrenog rasterskog izvora. |
+| `brand/mafija-android-{foreground,background,monochrome}.png` | 3 PNG sloja od 1024 × 1024, 1:1. Foreground i monochrome sa alfom, background neproziran | 100 / 100 / 40 | Znak unutar sigurne zone adaptivne maske. Proveriti kružne, kvadratne i tematske launcher prikaze. |
+| `brand/mafija-splash-{ios,android}.png` | PNG 512 × 512, 1:1, alfa. Pozadinu zadaje Expo konfiguracija | 80 po platformi | Centriran samostalni logo sa natpisom MAFIJA. Android ima dodatne sistemske margine. |
 | `brand/mafija-favicon.png` | PNG 48 × 48, 1:1, alfa | 12 | Zajednički izvozni izvor za TV favicon i Expo web. Proveriti čitljivost u tabu pri 16 i 32 px. |
 | `roles/<slug>-portrait.webp` × 19 | WebP 768 × 1024, 3:4, neproziran | 160 | sRGB, lice u zajedničkoj sigurnoj zoni centralnog kvadratnog izreza. Mobilni privatni dosije i detalj arhive. Izvesti iz radnog mastera od najmanje 1536 × 2048. |
 | `roles/<slug>-thumb.webp` × 19 | WebP 256 × 256, 1:1, neproziran | 32 | Izrez iz istog ilustrativnog mastera, proveriti čitljivost na 44 dp i u 4K TV mreži. Mobilna arhiva, dozvoljeni javni prikazi i završne mreže oba klijenta. |
-| Poleđina karte, okviri i statusi | Postojeći RN/CSS slojevi sa odnosom 3:4 za pozornicu preklopa. Tamponi i statusi prate postojeći prilagodljivi raspored | 0 | Ponovo koristiti neutralnu siluetu, X, znak odlaska i pečate. Osvetljenje i prelazi iz programskih slojeva uz iste boje i tipografiju. |
+| `originals/mafija-role-card-back.png` | Arhivski PNG 1025 × 1534, neproziran, izvorni uspravni odnos oko 2:3 | Izvor 2.373.761 B | Odobrena poleđina za etapu D. Budžet i izvedeni prikaz utvrditi u toj etapi. Izvor se čuva neizmenjen. |
+| Okviri i statusi | Postojeći RN/CSS slojevi. Tamponi i statusi prate postojeći prilagodljivi raspored | 0 | Ponovo koristiti neutralnu siluetu, X, znak odlaska i pečate. Osvetljenje i prelazi iz programskih slojeva uz iste boje i tipografiju. |
 | Opciono `fx/paper-grain.webp` | Tiling WebP 256 × 256, 1:1, neproziran | 16 | Samo ako postojeća programska tekstura nije dovoljna za odobreni uzorak. Porediti čitljivost i trošak iscrtavanja na oba klijenta. |
 
 Putanje `brand/`, `roles/` i `fx/` nastavljaju se na
@@ -197,9 +237,9 @@ sekvence ili novi animacioni paketi. [Expo SDK 58 i Reanimated](https://docs.exp
 | Etapa i cilj | Tehnički zadaci, zavisnosti i potrebni resursi | Kriterijum prihvatanja | Automatizovane i fizičke provere | Korisničko vizuelno odobrenje |
 | --- | --- | --- | --- | --- |
 | **A — Priprema i specifikacija.** Fiksirati polaznu verziju i tehničke granice. | Verifikovati v0.5 i evidenciju, napraviti anotirani tag i novu granu. Popisati prikaze, pakovanje, privatnost i budžete. Zavisi od v0.5 checkpointa. Resursi su postojeći ekran, teme i release evidencija. | Tag vodi na v0.5, plan A–J i kataloški inventar dostupni su na v0.6, fizičke provere ostaju otvorene. | Git status, tip i cilj taga, sadržaj dokumentacije, Markdown veze i diff. Fizički rezultati se samo prenose iz v0.5. | Odobrenje obima, pravca brendinga i početnih budžeta pre B. |
-| **B — Finalni logo i brending.** Odabrati prepoznatljiv znak u postojećoj temi. | Pripremiti koncepte znaka i logotipa, male verzije i kontrast na papiru i tamnoj pozadini. Posle izbora primeniti početni ekran i TV, izvesti PNG, SVG, Icon Composer, adaptivne ikone, favicon i splash. Zavisi od A i odobrenja koncepta. | Dupli ili privremeni znakovi uklonjeni sa odobrenih površina. Srpski i engleski ostaju čitljivi. Očuvane su postojeće rute, dimenzije kontrola i naziv projekta. | Provera metapodataka, putanja i asset budžeta, Expo export i TV build. Nativni hladan start, launcher maska i splash na iOS i Android, Chrome favicon i Philips TV zaglavlje. | Izbor koncepta, zatim odobrenje stvarnog znaka, ikona i splash-a na uređajima. |
-| **C — Ilustracije 19 uloga.** Ujednačiti likove unutar odobrenog sveta. | Odobriti uzorke iz sva tri tima. Pripremiti 19 mastera, 19 portreta i 19 minijatura, manifest, validaciju i evidenciju prava. Zavisi od stilske odluke B. | Svaki serverski ID ima dva derivata, lik je prepoznatljiv u malom formatu, raspored je dosledan i prava su dokumentovana. Zajednički fajlovi imaju iste bajtove u oba klijenta. | Test pokrivenosti enum-a, dekodiranja, dimenzija, budžeta, hash-a i fallbacka. Pregled na malom telefonu i TV-u iz realne udaljenosti. | Kontrolna tabla uzoraka pre izrade ostatka, zatim odobrenje svih 19 likova i njihovih izreza. |
-| **D — Dizajn karata uloga.** Smestiti portrete u postojeće dosijee. | Proširiti deljene mobilne dosijee i TV karticu preko eksplicitnog vizuelnog izvora. Definisati neutralnu poleđinu, portret, tipografiju, polja svojstava i kompaktne prikaze. Zavisi od C. Resursi su portreti, minijature i postojeći pečati i statusi. | Ispravan portret u arhivi, privatnom dosijeu i završnici. Tokom igre neutralan roster i tačan kontekst javnih eliminacija. Glasanje, potvrde i čitanje teksta ostaju dostupni. | 19 uloga, oba jezika, transformacije, 4–20 igrača, dugi nazivi, disabled i nedostajući asset. VoiceOver i TalkBack, veliki tekst, aktivna partija i završnica na TV-u. | Odobrenje poleđine, privatne karte, kataloške kartice i završnog dosijea pre Flip-a. |
+| **B — Finalni logo i brending.** Primeniti odabrani originalni znak u postojećoj temi. | Potvrditi i sačuvati original. Izvesti transparentni i mali prikaz, klijentske logotipe, iOS ikonu, adaptivnu Android ikonu, favicon i splash. Integrisati na razvojnoj grani i pripremiti odvojene prikaze za odobrenje. Zavisi od A i dostupnosti originala. | Očuvani oblik slova M, ugao šešira i proporcije venca. Prikazi čitljivi u oba jezika i na maloj ikoni, uz postojeći raspored i kontrole. | Provera metapodataka, putanja i budžeta, Expo export i TV build posle integracije. Nativni hladan start, launcher maska i splash na iOS-u i Androidu, Chrome favicon i Philips TV zaglavlje. | Korisnik je odobrio svih pet prikaza. Fizičke provere ostaju otvorene. |
+| **C — Ilustracije 19 uloga.** Ujednačiti likove unutar odobrenog sveta. | Odobriti uzorke iz sva tri tima. Pripremiti 19 mastera, 19 portreta i 19 minijatura, manifest, validaciju i evidenciju prava. Zavisi od stilske odluke B. [Plan za C](V0_6_ROLE_ILLUSTRATIONS.md) | Svaki serverski ID ima dva derivata, lik je prepoznatljiv u malom formatu, raspored je dosledan i prava su dokumentovana. Zajednički fajlovi imaju iste bajtove u oba klijenta. | Test pokrivenosti enum-a, dekodiranja, dimenzija, budžeta, hash-a i fallbacka. Pregled na malom telefonu i TV-u iz realne udaljenosti. | Kontrolna tabla uzoraka pre izrade ostatka, zatim odobrenje svih 19 likova i njihovih izreza. |
+| **D — Dizajn karata uloga.** Smestiti portrete u postojeće dosijee. | Proširiti deljene mobilne dosijee i TV karticu preko eksplicitnog vizuelnog izvora. Prilagoditi odobrenu poleđinu prikazu karte. Definisati portret, tipografiju, polja svojstava i kompaktne prikaze. Zavisi od C. Resursi su portreti, minijature i postojeći pečati i statusi. | Ispravan portret u arhivi, privatnom dosijeu i završnici. Tokom igre neutralan roster i tačan kontekst javnih eliminacija. Glasanje, potvrde i čitanje teksta ostaju dostupni. | 19 uloga, oba jezika, transformacije, 4–20 igrača, dugi nazivi, disabled i nedostajući asset. VoiceOver i TalkBack, veliki tekst, aktivna partija i završnica na TV-u. | Odobrenje primene poleđine, privatne karte, kataloške kartice i završnog dosijea pre Flip-a. |
 | **E — Cinematic Flip.** Uvesti kontrolisano privatno otkrivanje. | Prototip od oko 1,1 s sa trenutno dostupnim otkrivanjem, neutralnom poleđinom i blagim timskim svetlom na licu. Otkazivanje pri odlasku i novom stanju. Zavisi od D. Resursi su karta i tri stilizovana timska svetla. | Samo vlasnik vidi ulogu, potvrda se šalje postojećim putem, aktivne kontrole i tajmeri ostaju dostupni. Reduced Motion daje statički rezultat. | Test inicijalnog stanja, ulaska pred istek, brzog dodira, pozadine, reconnect-a, isteka i revanša. iPhone i Android uz VoiceOver/TalkBack i promenjeno podešavanje pokreta tokom rada. | Odobrenje tempa, tačke otkrivanja, načina preskakanja, svetla i statičkog prikaza. |
 | **F — Animacije faza igre.** Obeležiti promene bez ometanja akcija. | Veži mobilne efekte za prihvaćenu fazu, rundu i igru. Koristi postojeće pozadine i rasvetu, sloj dekoracije bez fokusa i animiranje opacity/transform. Zavisi od D i obrazaca otkazivanja iz E. | Novi naslov, tajmer i akcije stižu u istom prikazu. Nema ponavljanja pri osvežavanju, promeni jezika, navigaciji u pomoć ili Controller Mode prebacivanju. | Kontrolisani događaji i vreme, podudarni rokovi i payload, privatna meta i glas, reconnect, kratke i uzastopne faze. Puna obična i Cinema partija na fizičkim uređajima. | Odobrenje intenziteta i čitljivosti svih prelaza u kontekstu cele partije. |
 | **G — Eliminacije, rezultati i završnica.** Vizuelno istaknuti javni ishod. | Veži efekat za objavljene jutarnje i glasačke događaje i serverski rezultat. Koristi postojeći X, oznaku odlaska, izveštaj i pečat uz završne portrete. Zavisi od D i F. | Svih šest završnih ishoda, oživljavanje, nerešeno i izostanak eliminacije ostaju razlikovani. Prikaz i revanš su odmah dostupni, a privatni nalazi zadržavaju postojeće granice. | Test svih ishoda, statusa, transformacija i ponovljenih odgovora. Fizički pregled jutra, rezultata i završnice sa 6 i 20 igrača na malom i većem ekranu. | Odobrenje efekta eliminacije i oživljavanja, svih završnih prikaza i pečata. |
@@ -234,9 +274,8 @@ sekvence ili novi animacioni paketi. [Expo SDK 58 i Reanimated](https://docs.exp
 
 | Odluka | Predlog za odobrenje | Potrebno pre |
 | --- | --- | --- |
-| Logo, znak i opseg brendinga | Usaglasiti odnos tipografskog logotipa i samostalnog znaka, stepen noir stilizacije, tamnu i svetlu primenu, podrazumevani splash i da li naziv launchera glasi „MAFIJA“. | B |
 | Ilustracije | Odobriti medijum i nivo stilizacije, kompoziciju lica, raznolikost likova, prihvatljiv nivo mračnih motiva i poreklo/prava materijala. Prvo odobriti po jedan portret iz svakog tima. | C |
-| Karte i objavljene eliminacije | Potvrditi poleđinu i tekstualnu hijerarhiju. Predlog je portret u objavljenom rezultatu samo kada je uloga već javno odobrena, uz neutralne aktivne rostere. | D |
+| Karte i objavljene eliminacije | Potvrditi primenu postojeće poleđine i tekstualnu hijerarhiju. Predlog je portret u objavljenom rezultatu samo kada je uloga već javno odobrena, uz neutralne aktivne rostere. | D |
 | Otkrivanje i pokret | Potvrditi eksplicitno otvaranje, trenutni prikaz na zahtev, trajanje oko 1,1 s, timsko svetlo i statički Reduced Motion prikaz. Dogovoriti stil i intenzitet javnih prelaza pre implementacije. | E i F |
 | TV i ciljni uređaji | Potvrditi Philips preko Screen Mirroringa kao referencu za fizički prikaz, modele starijeg iPhone-a i Androida i najnižu podržanu rezoluciju. Potvrditi budžete posle prototipa. | H i I |
 | Status izdanja | Potvrditi rezultatsku evidenciju otvorenih fizičkih provera i posebno odobriti svaki naredni korak izdavanja. | J |

@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const output = '.preview/dist';
 mkdirSync(output, { recursive: true });
@@ -7,6 +7,7 @@ for (const name of ['board.js', 'investigation.js', 'projection.js', 'qrcode.mjs
 }
 copyFileSync('scripts/preview.mjs', `${output}/preview.mjs`);
 copyFileSync('scripts/preview.css', `${output}/preview.css`);
+cpSync('dist/visual', `${output}/visual`, { recursive: true });
 const shell = readFileSync('dist/index.html', 'utf8')
   .replace(/src="\.\/screen\.js[^"]*"/, 'src="./preview.mjs"')
   .replace('</head>', '  <link rel="stylesheet" href="./preview.css">\n</head>')

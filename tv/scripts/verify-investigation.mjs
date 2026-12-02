@@ -72,6 +72,7 @@ async function check(phase, players) {
       columns: getComputedStyle(roster).gridTemplateColumns.split(' ').length,
       allVisible: [...members, ...document.querySelectorAll('#detail li'), document.querySelector('.phase-card')].every(visible),
       noScroll: document.documentElement.scrollHeight === innerHeight && document.documentElement.scrollWidth === innerWidth,
+      brandVisible: document.querySelector('.brand-mark').getBoundingClientRect().width > 0,
       timer: !document.querySelector('#timer').hidden,
       timerSize: parseFloat(getComputedStyle(document.querySelector('#timer')).fontSize),
       tally: document.querySelectorAll('.tally-row').length,
@@ -84,6 +85,7 @@ async function check(phase, players) {
   assert.equal(board.count, players);
   assert.equal(board.columns, players <= 6 ? 3 : players <= 12 ? 4 : 5);
   assert.ok(board.allVisible && board.noScroll && !board.overlaps, JSON.stringify(board));
+  assert.equal(board.brandVisible, phase === 'WAITING');
   assert.equal(board.timer, !['WAITING', 'GAME_OVER'].includes(phase));
   assert.ok(board.sameDossiers, 'All dossier variants must show a portrait, name and status');
   if (board.timer) assert.ok(board.timerSize >= 44);

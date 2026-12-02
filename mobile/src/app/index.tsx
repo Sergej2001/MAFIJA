@@ -1,7 +1,7 @@
 import { HelpRouteLinks } from '../components/help/HelpNavigation';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { InvestigationButton } from '../components/investigation/controls';
 import { InvestigationNotice } from '../components/investigation/dossiers';
@@ -26,9 +26,8 @@ export default function HomeScreen() {
           icon={<InvestigationIcon name="settings" color={color.light} />} onPress={() => router.push('/settings')} />
       </View>
       <View style={styles.brand}>
-        <View aria-hidden style={styles.mark}>
-          <Text style={styles.monogram}>M</Text>
-        </View>
+        <Image aria-hidden source={require('../../assets/visual/brand/mafija-mark.png')}
+          style={styles.mark} resizeMode="contain" />
         <Text accessibilityRole="header" style={styles.title}>MAFIJA</Text>
         <Text style={styles.subtitle}>{t.home.subtitle}</Text>
       </View>
@@ -64,8 +63,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   tools: { alignItems: 'flex-end' },
   brand: { alignItems: 'center', gap: space.sm, paddingBottom: space.lg },
-  mark: { borderWidth: border.strong, borderColor: color.red, paddingHorizontal: space.md, paddingVertical: space.xs },
-  monogram: { color: color.light, fontFamily: displayFont, fontSize: text.title, fontWeight: '700' },
+  mark: { width: 80, height: 80 },
   title: { color: color.light, fontFamily: displayFont, fontSize: 44, fontWeight: '700', letterSpacing: 3, textAlign: 'center' },
   subtitle: { color: color.paper, fontFamily: displayFont, fontSize: text.body, textAlign: 'center' },
   pin: { width: 8, height: 8, borderRadius: 4, backgroundColor: color.red, alignSelf: 'center' },

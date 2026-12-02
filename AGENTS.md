@@ -800,7 +800,7 @@ Address these incrementally.
 - v0.4.0-alpha introduces audio, music, ambience, sound effects and a narrator. See [V0_4_SPECIFICATION.md](V0_4_SPECIFICATION.md).
 - v0.4.1-alpha adds functional LAN Cinema Party TV using the current MAFIJA visual identity.
 - v0.5.0-alpha covers the mobile and TV UI/UX redesign, tutorial and wider QR integration.
-- v0.6.0-alpha covers visual identity, illustrations for all 19 roles, cards and animations for mobile and TV. See [the Stage A–J specification](docs/V0_6_SPECIFICATION.md). Stage B requires visual concept approval.
+- v0.6.0-alpha covers visual identity, illustrations for all 19 roles, cards and animations for mobile and TV. Stage B is visually approved. Native icon and splash checks remain open. See [the Stage A–J specification](docs/V0_6_SPECIFICATION.md) and [the Stage C illustration plan](docs/V0_6_ROLE_ILLUSTRATIONS.md).
 - v0.7.0-alpha and later retain the plan for online backend deployment, persistent storage, production security, larger beta testing, store publication and monetization.
 
 Do not prioritize monetization or major visual

@@ -55,6 +55,14 @@ i celu CUSTOM Cinema partiju sa TV zvukom nad upakovanim JAR-om.
 Prikazi splash-a i ikona za odobrenje su simulacije. Fizički izgled
 na iOS-u, Androidu i Philips TV-u ostaje za proveru.
 
+## Etapa C — ilustracije uloga
+
+Integrisano je 19 od 19 odobrenih ilustracija. Isporučuje se 38 WebP
+fajlova ukupne veličine 2,92 MiB, uključujući 362 KiB minijatura za TV.
+Checkpoint etape C beleži 832 uspešna automatizovana testa. Objedinjeni
+fizički pregled i konačno vizuelno odobrenje C–E ostaju otvoreni.
+[Evidencija ilustracija](V0_6_ROLE_ILLUSTRATIONS.md)
+
 ## Etapa D — Criminal Dossier
 
 Korisnik je odobrio koncept B, Criminal Dossier. Zajednički RoleCard
@@ -68,17 +76,56 @@ Poleđina je identična za svih 19 uloga i koristi originalni fajl.
 Automatizovano su provereni svi prednji prikazi u oba jezika, jedinstvena
 poleđina, dimenzije okvira, timske boje i odvajanje teksta sposobnosti.
 Prošlo je 163 mobilna testa, TypeScript i ESLint. Fizička i konačna
-vizuelna provera čeka objedinjeni prolaz nakon etape E.
+vizuelna provera čeka objedinjeni prolaz C–E.
+
+## Etapa E — privatni Cinematic Flip
+
+Mobilni prikaz tokom `ROLE_REVEAL` prvo postavlja zajedničku poleđinu.
+Prednja strana montira se nakon dodira karte ili dugmeta za otkrivanje.
+Reanimated okreće kartu za 180° oko vertikalne ose tokom približno 1100 ms.
+Na prednjoj strani kratko se pojavljuje prigušena boja tima. Opis sposobnosti
+i uslov pobede postaju vidljivi po završetku pokreta. Igrač može odmah
+potvrditi ulogu ili izabrati „Prikaži odmah“.
+
+Server i dalje određuje trenutak prelaska faze i rok za potvrdu. Animacija
+se prekida pri izlasku iz faze, a zahtev za trenutno otvaranje, Reduced
+Motion, pozadina, istek ili gubitak veze završavaju tekući pokret. U okviru
+otvorenog prikaza stanje se pamti prema ID-ju sobe, igrača i partije.
+Nova partija dobija istu neutralnu poleđinu. Privatna ilustracija koristi
+trenutnu autorizovanu ulogu koju je vratio server.
+
+Dodir za otkrivanje pokreće postojeći lokalni zvuk i haptički efekat prema
+ličnim preferencama, jednako za sva tri tima. TV nema pristup toj
+interakciji ili povratnoj informaciji. Ponovno iscrtavanje i preskakanje
+animacije ne ponavljaju efekat.
+
+Automatizovano su provereni normalni pokret, neposredna potvrda, prekid i
+Reduced Motion, privatna i lokalno podesiva povratna informacija, svih 19
+karata na oba jezika i regresije C–E. Prošlo je 654 backend, 164 mobilna
+i 16 TV testova, uz 21 dodatni Python test. Prošli su TypeScript, ESLint,
+TV build i Expo export za iOS, Android i web. Chrome je proverio detalje
+svih 19 uloga u SR/EN, privatni preklop i potvrdu, završne dosijee u
+stvarnim CUSTOM partijama sa 6 i 20 igrača, 240 TV rasporeda i 30
+varijanti javnih događaja i završnica. Fizički i konačni vizuelni pregled
+sledi prema [objedinjenom planu](../MANUAL_TEST_PLAN.md#v06--objedinjena-fizička-provera-etapa-ce).
+
+### Nastavak nakon pauze
+
+Prvo evidentirati rezultate fizičkog pregleda C–E. Po odobrenju nastaviti
+etapu F iz checkpointa E na istoj grani. Za F polazni događaji su
+autoritativne promene javne faze i runde. Najpre proveriti prelaz na
+diskusiju i glasanje, bez vezivanja završetka prikaza za serverski tajmer
+ili audio. Primeni isti princip oporavka i Reduced Motion kao u etapi E.
 
 ## Gde se grafika danas prikazuje
 
 | Površina | Izvor i trenutno ponašanje |
 | --- | --- |
 | Mobilni `PlayerDossier` i `PlayerDossierGrid` | [dossiers.tsx](../mobile/src/components/investigation/dossiers.tsx) crta glavu i ramena od React Native elemenata, sa okvirom od 68 ili 44 dp iz [theme.ts](../mobile/src/components/investigation/theme.ts). Isti dosije koriste lobi, noćne i dnevne mete, diskusija, jutro, rezultati glasanja i završnica. Crveni X i oznaka odlaska pripadaju statusu kartice. |
-| Mobilni `RoleDossier` | [dossiers.tsx](../mobile/src/components/investigation/dossiers.tsx) koristi istu neutralnu siluetu, okvir u boji tima, naslov, opis i sadržaj. U [game.tsx](../mobile/src/app/game.tsx) koristi autorizovanu privatnu ulogu tokom otkrivanja i pri ponovnom otvaranju ličnog dosijea. |
-| Javna arhiva uloga | [HelpContent.tsx](../mobile/src/components/help/HelpContent.tsx) koristi `PlayerDossierGrid` za katalog i `RoleDossier` za detalj. [roleDossiers.ts](../mobile/src/i18n/roleDossiers.ts) mapira svih 19 ID-jeva na statički opis i tim, a lokalizovani nazivi dolaze iz `gameTranslations`. Zapisi arhive nemaju veze sa dodelama igračima. |
-| Završni mobilni dosijei | [GameOverResultView.tsx](../mobile/src/components/game/GameOverResultView.tsx) koristi `finalRole`, `finalTeam` i `finalStatus` iz autentifikovanog rezultata. Prikaz je ograničen na odgovarajući `gameId` i završenu sobu. Trenutno samo tekst uloge i boja prate ulogu. |
-| TV dosijei | [investigation.ts](../tv/src/investigation.ts) gradi `PlayerDossier`, običnu i završnu mrežu i izdvojene kartice. [screen.css](../tv/src/screen.css) crta neutralni portret gradijentima. [board.ts](../tv/src/board.ts) koristi javnu projekciju, lokalizovane nazive i završne uloge samo pri `GAME_OVER`. Jutro i rezultat glasanja dobijaju imena i eventualne već javno objavljene uloge. |
+| Mobilna karta uloge | [RoleCard.tsx](../mobile/src/components/investigation/RoleCard.tsx) koristi zajedničku poleđinu i ilustrovanu prednju stranu prema ID-ju uloge. [game.tsx](../mobile/src/app/game.tsx) koristi autorizovanu privatnu ulogu za otkrivanje i za lični dosije. |
+| Javna arhiva uloga | [HelpContent.tsx](../mobile/src/components/help/HelpContent.tsx) koristi minijature u mreži i `RoleCard` u detalju. [roleDossiers.ts](../mobile/src/i18n/roleDossiers.ts) mapira svih 19 ID-jeva na statički opis i tim, a lokalizovani nazivi dolaze iz `gameTranslations`. Zapisi arhive nemaju veze sa dodelama igračima. |
+| Završni mobilni dosijei | [GameOverResultView.tsx](../mobile/src/components/game/GameOverResultView.tsx) koristi `finalRole`, `finalTeam` i `finalStatus` iz autentifikovanog rezultata. Prikaz minijature, teksta i boje ograničen je na odgovarajući `gameId` i završenu sobu. |
+| TV dosijei | [investigation.ts](../tv/src/investigation.ts) gradi običnu i završnu mrežu i izdvojene kartice. [board.ts](../tv/src/board.ts) koristi javnu projekciju. Minijature su dostupne uz dozvoljeno javno otkrivanje uloge u jutarnjem ili glasačkom ishodu i za sve završne uloge pri `GAME_OVER`. Ostali prikazi zadržavaju neutralni portret. |
 | Logo i identitet | [Mobilni početni ekran](../mobile/src/app/index.tsx) prikazuje kompaktni znak i postojeći tekstualni naslov. [TV HTML](../tv/src/index.html) koristi isti znak u lobiju i pri uparivanju. Postojeći prikaz aktivnih faza zadržava tekstualno zaglavlje. Web favicon i nativne ikone koriste namenske izvoze. |
 
 Autoritativni ključ kataloga ilustracija je [serverski enum Role](../backend/src/main/java/com/mafija/backend/model/Role.java).

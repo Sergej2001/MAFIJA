@@ -1,6 +1,7 @@
 import { investigation } from '../components/investigation/theme';
 import { InvestigationNotice } from '../components/investigation/dossiers';
 import { RoleCard } from '../components/investigation/RoleCard';
+import { RoleRevealFlip } from '../components/investigation/RoleRevealFlip';
 import { CaseDocument, DocumentText, EvidenceStamp, InvestigationScreen } from '../components/investigation/surfaces';
 import FollowOnTv from '../components/game/FollowOnTv';
 import { CinemaHostPanel } from '../components/cinema/CinemaHostPanel';
@@ -61,6 +62,7 @@ export default function GameScreen() {
   const [confirmingGameId, setConfirmingGameId] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now);
   const [visibleRoleGameId, setVisibleRoleGameId] = useState<string | null>(null);
+  const [openedRoleScope, setOpenedRoleScope] = useState<string | null>(null);
 
   const sessionToken = session?.sessionToken;
   const roomGameId = session?.room.gameId;
@@ -88,11 +90,6 @@ export default function GameScreen() {
         (Date.parse(roleRevealDeadline) - (now + clockOffset)) / 1000
       )))
     : 0;
-
-  useEffect(() => {
-    if (game?.phase !== 'ROLE_REVEAL' || !privateRole || privateRole.ready) return;
-    audio?.feedback('reveal');
-  }, [audio, game, privateRole]);
 
   if (!session) {
     return <Redirect href="/" />;
@@ -253,6 +250,7 @@ export default function GameScreen() {
   };
 
   const privateCard = { face: 'front', role: privateRole.role, team: privateRole.team, language } as const;
+  const revealScope = `${session.room.id}/${session.playerId}/${game.gameId}`;
 
   function renderPrivateRoleDocument() {
     const { role, team } = privateCard;
@@ -405,20 +403,20 @@ export default function GameScreen() {
             />}
 
             {!isReady ? (
-              <>
-                <RoleCard {...privateCard} />
-                {renderPrivateRoleDocument()}
-
-                <InvestigationButton
-                  label={
-                    confirming
-                      ? g.confirming
-                      : g.ready
-                  }
+              <RoleRevealFlip key={revealScope} role={privateCard.role} team={privateCard.team} language={language}
+                opened={openedRoleScope === revealScope}
+                motionAvailable={roleRevealSeconds > 0 && !connectionError}
+                onOpen={() => {
+                  setOpenedRoleScope(revealScope);
+                  if (roleRevealSeconds > 0) audio?.feedback('reveal');
+                }}
+                documentBody={renderPrivateRoleDocument}
+                confirmation={<InvestigationButton
+                  label={confirming ? g.confirming : g.ready}
                   onPress={confirmRole}
                   disabled={confirming || roleRevealSeconds <= 0}
-                />
-              </>
+                />}
+              />
             ) : controllerMode ? <FollowOnTv /> : (
               <View style={styles.waitingCard}>
 

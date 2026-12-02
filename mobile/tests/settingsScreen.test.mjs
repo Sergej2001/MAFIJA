@@ -76,6 +76,99 @@ test('all 19 cards retain the same neutral back and localized team-colored front
   }
 });
 
+test('private flip reveals once, preserves confirmation, settles on interruption and resumes without replay', async () => {
+  const { investigation } = await import('../src/components/investigation/theme.ts');
+  const { gameTranslations } = await import('../src/i18n/gameTranslations.ts');
+  const hooks = [];
+  let next = 0;
+  let animated;
+  let calls = 0;
+  let cancelled = 0;
+  let reducedListener;
+  let appStateListener;
+  const useRef = value => (hooks[next] ??= {current:value}, hooks[next++]);
+  const changes = [];
+  const useEffect = (effect, dependencies) => {
+    const index = next++;
+    if (hooks[index]?.dependencies.length === dependencies.length
+      && dependencies.every((value, i) => Object.is(value, hooks[index].dependencies[i]))) return;
+    changes.push(() => {
+      hooks[index]?.cleanup?.();
+      hooks[index] = {dependencies, cleanup:effect()};
+    });
+  };
+  const { RoleRevealFlip } = await load('../src/components/investigation/RoleRevealFlip.tsx', {
+    ...ui, investigation, gameTranslations, Platform:{OS:'ios'},
+    AccessibilityInfo:{isReduceMotionEnabled: async () => false,
+      addEventListener: (_, listener) => {reducedListener=listener;return {remove(){}};}},
+    AppState:{currentState:'active', addEventListener: (_, listener) => {appStateListener=listener;return {remove(){}};}},
+    useEffect, useRef, useCallback: callback => useRef(callback).current,
+    useState: value => { const state = useRef(value); return [state.current, newValue => {state.current=newValue;}]; },
+    useSharedValue: value => (hooks[next] ??= {set() {}, get: () => value}, hooks[next++]), useAnimatedStyle: () => ({}),
+    withTiming: (value, options, complete) => { animated={value, options, complete}; return value; },
+    cancelAnimation: () => {cancelled++;}, Easing:{inOut: value => value, cubic:1}, ReduceMotion:{Never:'never'},
+    scheduleOnRN: callback => callback(), Animated:{View:'AnimatedView'}, RoleCard:'RoleCard',
+    roleCardFrame:{}, InvestigationButton:'InvestigationButton',
+  });
+  const props = {
+    role:'DETECTIVE',team:'TOWN',language:'en',opened:false,motionAvailable:true,
+    onOpen: () => {calls++; props.opened=true;},
+    confirmation:{type:'Confirm',props:{},children:[]},
+    documentBody:() => ({type:'PrivateDocument',props:{},children:[]}),
+  };
+  const render = () => {
+    next = 0;
+    const result = nodes(RoleRevealFlip(props));
+    changes.splice(0).forEach(update => update());
+    return result;
+  };
+  const button = (tree, label) => tree.find(node => node.type === 'InvestigationButton' && node.props.label === label);
+  const has = (tree,type) => tree.some(node => node.type === type);
+  const closed = render();
+  assert.deepEqual(closed.filter(node=>node.type==='RoleCard').map(node=>node.props), [{face:'back'}]);
+  assert.ok(!has(closed,'PrivateDocument') && !has(closed,'Confirm'));
+  await Promise.resolve();
+  button(render(),'Reveal role').props.onPress();
+  assert.equal(animated.options.duration,1100);
+  const opening = render();
+  assert.ok(has(opening,'Confirm') && !has(opening,'PrivateDocument'));
+  button(opening,'Reveal now').props.onPress();
+  assert.ok(has(render(),'PrivateDocument'));
+  assert.equal(calls,1);
+  animated.complete(true);
+  assert.equal(cancelled,1);
+
+  function reset(opened = false) {
+    for (const hook of hooks) hook.cleanup?.();
+    hooks.length=0;
+    props.opened=opened;
+    props.motionAvailable=true;
+    animated=undefined;
+    return render();
+  }
+  assert.ok(has(reset(true),'PrivateDocument'));
+  for (const interrupt of [
+    () => appStateListener('background'),
+    () => { props.motionAvailable=false; },
+    () => reducedListener(true),
+  ]) {
+    reset();
+    await Promise.resolve();
+    button(render(),'Reveal role').props.onPress();
+    assert.ok(animated);
+    interrupt();
+    render();
+    assert.ok(has(render(),'PrivateDocument'));
+  }
+  reset();
+  await Promise.resolve();
+  reducedListener(true);
+  button(render(),'Reveal role').props.onPress();
+  assert.equal(animated,undefined);
+  assert.ok(has(render(),'PrivateDocument'));
+  assert.equal(calls,5);
+});
+
 test('home keeps real navigation, reports the configured version and gates room actions during restore', async () => {
   const navigated = [];
   let restoring = false;

@@ -698,3 +698,67 @@ u vizuelnom pregledu bili su simulacije.
 - **Philips, otvoreno.** Na TV-u proveriti čitljivost znaka u lobiju
   preko Screen Mirroringa. Browser provera u 1080p je evidentirana
   zasebno u [specifikaciji v0.6](docs/V0_6_SPECIFICATION.md).
+
+## v0.6 — objedinjena fizička provera etapa C–E
+
+Status je otvoren. Lokalni checkpointovi i Chrome snimci prate
+automatizovanu proveru. Konačan vizuelni pregled i provere na fizičkim
+uređajima evidentiraju se posle korisničke potvrde.
+
+### Pokretanje sa iPhone-om, MacBook-om i Philips TV-om
+
+Na istoj lokalnoj mreži otvori dva terminala. Ako zavisnosti još nisu
+instalirane, pokreni `npm ci` u direktorijumima `tv` i `mobile`.
+
+```sh
+cd ~/Documents/MAFIJA/tv && npm run build &&
+  cd ~/Documents/MAFIJA/backend &&
+  ./mvnw -Pcinema-tv clean package -DskipTests &&
+  caffeinate -di java -jar target/backend-0.0.1-SNAPSHOT.jar \
+    --server.address=0.0.0.0 --server.port=18082 \
+    --mafija.cinema.tv-audio-experimental=true
+```
+
+```sh
+cd ~/Documents/MAFIJA/mobile
+LAN_IP="$(ipconfig getifaddr en0)"
+EXPO_PUBLIC_API_URL="http://${LAN_IP}:18082/api" EXPO_PUBLIC_AUDIO_SCENES=1 \
+  npx expo start --go --lan --port 18083 --clear
+```
+
+Otvori Expo QR na telefonu i kreiraj sobu sa šest mesta. U trećem
+terminalu zameni `123456` kodom sobe i dodaj pet botova.
+
+```sh
+cd ~/Documents/MAFIJA
+python3 backend/scripts/simulate_players.py --room 123456 --bots 5 \
+  --base-url http://127.0.0.1:18082/api/rooms
+```
+
+Za proveru punog roka otkrivanja za novu sobu koristi istu komandu sa
+`--no-confirm-roles` i ostavi kartu neotvorenu do početka noći. Za TV
+uključi Screen Mirroring ka Philips-u i otvori običan Chrome prozor.
+
+```sh
+open -a "Google Chrome" http://127.0.0.1:18082/tv/
+```
+
+U lobiju aktiviraj Cinema Party TV, u Chrome-u unesi kod sobe i
+jednokratni TV kod, pa potvrdi povezivanje na telefonu. Za proveru
+privatnog zvuka uz odvojeni javni izlaz prati uparivanje i dodelu zvuka
+iz [LAN uputstva](docs/CINEMA_PARTY_LAN_GUIDE.md).
+
+### Redosled zajedničke provere
+
+| Provera | Očekivano ponašanje |
+| --- | --- |
+| C i D · Arhiva | Otvori arhivu i detalje svih 19 uloga. U SR/EN proveri prepoznavanje lica i minijatura, boju i naziv tima, broj dosijea i odvojen dokument sposobnosti i uslova pobede. Na užem ekranu sve je čitljivo pri skrolovanju. |
+| E · Prvi dodir | Pokreni CLASSIC. Na telefonu prvo vidiš zajedničku poleđinu. Dodir karte ili dugmeta pokreće pojedinačan preklop od oko 1,1 s i diskretno svetlo. Ponovni dodir tokom pokreta odmah otvara kartu. Dugme za potvrdu koristi postojeći tok i dostupno je tokom pokreta. TV ima samo javne podatke. |
+| E · Rok i životni ciklus | Na novom startu pusti da rok istekne. Ponovi uz povratak iz pozadine i prekid Wi-Fi veze. Tok igre ostaje na serverskom roku. Već otvorena karta u prikazu ne pokreće se ponovo pri osvežavanju ili povratku veze. Proveri novu neutralnu poleđinu posle revanša. |
+| E · Pristupačnost i zvuk | Ponovi sa uključenim Reduce Motion, pa proveri VoiceOver i TalkBack na odgovarajućem uređaju. Prednja strana pojavljuje se odmah. Isključi SFX i vibracije zajedno, pa ih proveri nezavisno. TV i javni audio izlaz ne emituju privatni efekat. |
+| C · Noć i javni ishodi | U EXTENDED i CUSTOM proveri sopstvenu ulogu pri noćnoj akciji, neutralne tuđe dosijee i ilustraciju samo uz dozvoljeno javno otkrivanje. U završnici proveri stvarne završne uloge, uključujući transformaciju, crveni X i oznaku odlaska. Revanš uklanja prethodne dosijee. |
+| C–E · Veličina sobe | Prođi rasporede za 4, 6, 12, 16 i 20 igrača uz duge nadimke. Telefon omogućava skrolovanje, a svi završni TV dosijei staju u isti kadar. Proveri publiku na Philips-u i čitljivost pri 720p, 1080p i 4K na odgovarajućem izlazu. |
+
+Fizički iOS, Android, kvalitativna provera na Philips-u i konačno
+vizuelno prihvatanje upisuju se zasebno. Provere nativne ikonice i
+splash-a iz etape B ostaju zasebne.

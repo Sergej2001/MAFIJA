@@ -173,4 +173,22 @@ test('hydration and read failures block local SFX without replay, then vibration
   useFeedback(manager, true, null, true).feedback('selectPlayer');
   assert.deepEqual(audio, ['click', 'click']);
   assert.deepEqual(pulses, ['light']);
+
+  phase = 'ROLE_REVEAL';
+  let finishFlip;
+  manager.play = async (_, key, options) => {
+    assert.ok(options.canStart());
+    audio.push(key);
+    if (key === 'card-flip') finishFlip = options.onFinish;
+    return true;
+  };
+  useFeedback(manager, false, null, true).feedback('reveal');
+  finishFlip();
+  assert.deepEqual(audio.slice(-2), ['card-flip', 'role-reveal']);
+  assert.deepEqual(pulses, ['light']);
+  useFeedback(manager, true, null, true).feedback('reveal');
+  assert.deepEqual(pulses, ['light', 'heavy']);
+  phase = 'NIGHT';
+  useFeedback(manager, true, null, true).feedback('reveal');
+  assert.equal(audio.filter(key => key === 'card-flip').length, 2);
 });

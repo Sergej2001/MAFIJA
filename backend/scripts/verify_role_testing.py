@@ -38,6 +38,11 @@ def verify_saved_pair(actual, expected):
     require(actual == expected, "Unexpected Journalist pair after reconnect")
 
 
+def verify_final_dossier_fields(rows):
+    public_fields = {"id", "nickname", "initialRole", "finalRole", "finalTeam", "finalStatus"}
+    require(all(set(row) == public_fields for row in rows), "Unexpected final dossier fields")
+
+
 def wait_for(check, label, seconds=65):
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
@@ -280,6 +285,7 @@ def check_executioner_scenario(game, number):
         bots = game.bots()
         target_id = bots["Target"]["id"]
         secret_snapshot(target_id)
+        api.request(game.room + "/game/result", token=game.host, expected=(409,))
         require(not game.get("/game/night")["actions"], "Unexpected scenario result")
         for player in bots.values():
             require("executionerTargetId" not in game.get("/game/session", player["token"])["privateRole"], 'Unexpected private/session response')
@@ -316,12 +322,16 @@ def check_executioner_scenario(game, number):
 
         game.phase("GAME_OVER")
         result = game.get("/game/result")
-        require(result["winner"] == expected_winner, "Unexpected scenario result")
+        require(result["winner"] == expected_winner, "Unexpected Executioner scenario winner")
+        require(result["gameId"] == first_id, "Final dossiers belong to a different game")
+        verify_final_dossier_fields(result["playerRoles"])
         rows = {row["nickname"]: row for row in result["playerRoles"]}
         require(set(rows) == {"Tester", *bots}, "Unexpected scenario result")
         require(rows["Tester"]["initialRole"] == "EXECUTIONER", "Unexpected scenario result")
         require(rows["Tester"]["finalRole"] == ("JESTER" if number in (30, 33) else "EXECUTIONER"), "Unexpected scenario result")
-        require(all(set(row) == {"id", "nickname", "initialRole", "finalRole"} for row in rows.values()), "Unexpected scenario result")
+        require(rows["Tester"]["finalTeam"] == "NEUTRAL", "Unexpected Executioner final team")
+        require(rows["Tester"]["finalStatus"] == ("SURVIVED" if number == 29 else "ELIMINATED"),
+                "Unexpected Executioner final status")
         require("executionerTargetId" not in result and "executionerBecameJester" not in result, "Unexpected scenario result")
         if number in (29, 30, 33):
             require([player["nickname"] for player in result["winners"]] == ["Tester"], "Unexpected scenario result")
@@ -332,6 +342,7 @@ def check_executioner_scenario(game, number):
             require(game.bots() == bots, 'Unexpected private/session response')
             require(game.start() != first_id, "Unexpected scenario result")
             secret_snapshot(target_id)
+            api.request(game.room + "/game/result", token=game.host, expected=(409,))
             require("executionerBecameJester" not in game.get("/game/day"), "Unexpected scenario result")
     game.verify_no_session_leak()
     return game.path.stem

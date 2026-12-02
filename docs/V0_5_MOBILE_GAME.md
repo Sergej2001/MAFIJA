@@ -7,8 +7,7 @@ papirnim dokumentima, izabranim opcijama u tamnocrvenoj boji i tematskim
 prekidačima. Isti postojeći editor čuva CLASSIC, EXTENDED i CUSTOM
 podešavanja. CUSTOM uloge i vreme imaju odvojene nacrte, potvrdu i reset.
 Validacija koristi isti kapacitet i aktuelan broj igrača kao do sada.
-Prošlo je 29 ciljanih testova, TypeScript i ESLint. Korisnički vizuelni
-pregled i fizička provera čekaju zajednički pregled etapa D–H.
+Prošlo je 29 ciljanih testova, TypeScript i ESLint. Korisnik je pregledao objedinjene prikaze D–H.
 
 ## Etapa F — Uloge i privatne akcije
 
@@ -18,7 +17,7 @@ ostaju uz dosije. Raspoložive mete sa servera prikazuju se u zajedničkim
 dosijeima, sa tamnocrvenim okvirom i kvačicom za izbor. Privatni nalazi
 koriste papirni dokument. Kontrole koriste postojeće zahteve i
 autorizaciju. Prošlo je 29 ciljanih testova, TypeScript i ESLint.
-Vizuelni i fizički pregled čekaju objedinjenu proveru.
+Korisnik je pregledao objedinjene prikaze D–H.
 
 ## Etapa G — Aktivne faze
 
@@ -31,8 +30,7 @@ Zajednički RoomControls otvara iste stvarne audio i globalne kontrole u
 lobiju i partiji. Fazni prikaz ostaje montiran dok je panel otvoren.
 Cinema Controller Mode zadržava prikaz privatne akcije i sažeti tajmer,
 poruku za praćenje igre na TV-u i automatski povratak punog prikaza.
-Prošla su 33 ciljana testa, TypeScript i ESLint. Fizički i vizuelni
-pregled ostaju otvoreni.
+Prošla su 33 ciljana testa, TypeScript i ESLint. Korisnik je pregledao objedinjene prikaze D–H.
 
 ## Etapa H — Glasanje, završnica i revanš
 
@@ -45,8 +43,7 @@ zasebne tekstove.
 Završnica koristi dokument **SLUČAJ ZATVOREN / CASE CLOSED** i
 tematske boje za šest postojećih ishoda. Telefon i dalje prikazuje
 dozvoljeni završni pregled uloga i lični ishod. Domaćin koristi
-postojeći povratak u lobi i start revanša. Vizuelno odobrenje i
-fizički pregled cele etape čekaju zajedničku proveru etapa D–H.
+postojeći povratak u lobi i start revanša. Korisnik je potvrdio završni izgled u vizuelnom pregledu etape I.
 
 ## Dorade pre etape I
 
@@ -74,7 +71,7 @@ lokalnim JAR-om potvrdile su završne dosijee sa šest i 20 učesnika na
 oba jezika, odsustvo kompletnog spiska u aktivnim fazama, osvežavanje
 TV sesije i uklanjanje završnih podataka pri povratku u lobi. Dodatna
 Chrome provera rasporeda pokrila je 4, 6, 12, 16 i 20 dosijea na 720p,
-1080p i 4K. Fizički pregled ovih dorada ostaje otvoren.
+1080p i 4K. Korisnik je potvrdio izgled ovih dorada u vizuelnom pregledu 11/11. Fizički pregled ostaje otvoren.
 
 ## Objedinjena automatizovana regresija
 
@@ -100,6 +97,8 @@ Chrome provera rasporeda pokrila je 4, 6, 12, 16 i 20 dosijea na 720p,
   produkcijskih ruta i faza, uključujući završnicu na oba jezika.
 
 ## Objedinjeni fizički pregled D–H
+
+Za završnu proveru koristi [kratku fizičku checklistu kandidata](RELEASE_NOTES_V0_5_0_ALPHA.md#otvorene-fizičke-provere). Ispod ostaje istorijski plan za pojedinačne etape D–H.
 
 Koristi [LAN komande etape D](V0_5_MOBILE_LOBBY.md#fizička-lan-provera)
 za backend, Expo Go, Chrome TV i simulirane igrače. Fizičke provere

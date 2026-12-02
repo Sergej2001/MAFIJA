@@ -674,3 +674,10 @@ Za večernju partiju koristi [LAN uputstvo](docs/CINEMA_PARTY_LAN_GUIDE.md).
 Dovoljna je kratka provera ulaska najmanje dva telefona, prvog noćnog
 tajmera i jednog javnog audio izlaza. Rezultat grupne partije, fizičkog
 Androida i fizičkog TV QR skeniranja upisuje se nakon potvrde korisnika.
+
+## v0.5.0-alpha — završna fizička provera
+
+Etapa I je vizuelno odobrena sa 11/11 potvrđenih stavki, uključujući vodič,
+19 dosijea i filtere na oba jezika, završne dosijee telefona i TV-a i
+tematske dijaloge. Provere uređaja specifične za v0.5 i stvarnu grupnu
+partiju evidentirati posebno. Prati [kratku fizičku checklistu kandidata](docs/RELEASE_NOTES_V0_5_0_ALPHA.md#otvorene-fizičke-provere).
